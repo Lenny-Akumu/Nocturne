@@ -87,6 +87,9 @@ fun main(args: Array<String>) {
     args.firstOrNull { it.startsWith("nocturne:", ignoreCase = true) }?.let { url ->
         if (LinkForwarder.forward(url)) exitProcess(0)
         app.nocturne.party.PartyLinks.handle(url)
+    } ?: run {
+        // already running (maybe in the tray): bring that one up instead of starting a second copy
+        if (System.getenv("NOCTURNE_SHOT") == null && LinkForwarder.forward(LinkForwarder.SHOW)) exitProcess(0)
     }
     LinkForwarder.listen()
     app.nocturne.ui.PanelSupport.available = PanelWidget.supported
@@ -172,12 +175,37 @@ private fun launchApp() {
         if (settings.lyricsWidget && playing.current != null) app.nocturne.ui.LyricsWidgetWindow()
         if (isWindows && settings.customTitleBar) app.nocturne.ui.WindowMorphOverlay(settings.iconPalette)
 
+        val quit = {
+            graph.player.pause()
+            app.nocturne.data.Persist.flushAll()
+            graph.engine.release()
+            exitApplication()
+        }
+        LaunchedEffect(settings.closeToTray) {
+            if (settings.closeToTray) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                AppTray.start(AppTray.Actions(
+                    show = { MainWindow.show() },
+                    playPause = { graph.player.toggle() },
+                    next = { graph.player.next() },
+                    previous = { graph.player.previous() },
+                    quit = { javax.swing.SwingUtilities.invokeLater { quit() } },
+                ))
+            }
+        }
+        LaunchedEffect(playing.isPlaying, playing.current?.key) {
+            AppTray.update(playing.isPlaying, playing.current?.let { t -> t.title + (t.artists.firstOrNull()?.let { " — ${it.name}" } ?: "") })
+        }
+
         Window(
             onCloseRequest = {
-                graph.player.pause()
-                app.nocturne.data.Persist.flushAll()
-                graph.engine.release()
-                exitApplication()
+                val w = MainWindow.window
+                if (settings.closeToTray && AppTray.available && w != null) {
+                    w.isVisible = false
+                    if (!settings.trayHintShown) {
+                        graph.settings.update { it.copy(trayHintShown = true) }
+                        AppTray.notify(app.nocturne.i18n.t("Nocturne is still running"), app.nocturne.i18n.t("Music keeps playing. Open Nocturne or quit it from the tray icon."))
+                    }
+                } else quit()
             },
             title = "Nocturne",
             icon = icon,
@@ -243,6 +271,7 @@ private fun launchApp() {
                 val spooky = settings.halloweenIcon
                 val images = AppIcon.update(settings.iconBackground, settings.iconPalette, spooky)
                 images.takeIf { it.isNotEmpty() }?.let { window.iconImages = it }
+                AppTray.refreshIcon()
                 // Start menu / desktop shortcuts follow too (Windows)
                 val isDefault = !spooky && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

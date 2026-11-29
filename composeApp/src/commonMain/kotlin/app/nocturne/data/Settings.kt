@@ -138,6 +138,8 @@ data class Settings(
 
     val hotkeys: Map<String, String> = emptyMap(),
     val globalHotkeys: Boolean = true,
+    val closeToTray: Boolean = true,
+    val trayHintShown: Boolean = false,
     val floatingPlayer: Boolean = false,
     /** Linux: 0 floating window, 1 Waybar panel widget. */
     val floatingMode: Int = 0,

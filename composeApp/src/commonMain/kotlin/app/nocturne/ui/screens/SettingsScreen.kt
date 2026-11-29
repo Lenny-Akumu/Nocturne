@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Minimize
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Web
@@ -339,6 +340,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         }) { v -> set { it.copy(uiLanguage = v) } }
                         if (desktop) {
                             Toggle("Frameless window", "Window buttons in a frosted capsule (Windows) · restart to apply", Icons.Rounded.Web, s.customTitleBar) { v -> set { it.copy(customTitleBar = v) } }
+                            Toggle("Close to tray", "Closing the window keeps Nocturne playing in the tray", Icons.Rounded.Minimize, s.closeToTray) { v -> set { it.copy(closeToTray = v) } }
                             SliderPref("Interface scale", "${(s.uiScale * 100).roundToInt()}%  ·  Ctrl + / Ctrl −", s.uiScale, 0.6f..1.8f, 11) { v -> set { it.copy(uiScale = (v * 10).roundToInt() / 10f) } }
                         }
                         Header("Theme")

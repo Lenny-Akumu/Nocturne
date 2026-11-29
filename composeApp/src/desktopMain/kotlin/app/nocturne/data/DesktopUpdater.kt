@@ -24,22 +24,9 @@ actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress:
 }
 
 private object Tray {
-    private var icon: java.awt.TrayIcon? = null
-
     fun show(title: String, text: String) {
-        if (!java.awt.SystemTray.isSupported()) return
-        val tray = java.awt.SystemTray.getSystemTray()
-        val tIcon = icon ?: run {
-            val image = app.nocturne.AppIcon.forSize(tray.trayIconSize.width)
-                ?: java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_ARGB)
-            java.awt.TrayIcon(image, "Nocturne").apply {
-                isImageAutoSize = true
-                tray.add(this)
-                icon = this
-            }
-        }
-        app.nocturne.AppIcon.forSize(tray.trayIconSize.width)?.let { tIcon.image = it }
-        tIcon.displayMessage(title, text, java.awt.TrayIcon.MessageType.INFO)
+        app.nocturne.AppTray.ensureForNotify()
+        app.nocturne.AppTray.notify(title, text)
     }
 }
 

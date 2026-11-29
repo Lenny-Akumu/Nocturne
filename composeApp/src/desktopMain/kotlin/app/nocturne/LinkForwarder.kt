@@ -10,6 +10,7 @@ import kotlin.concurrent.thread
 
 /** nocturne:// links on desktop: a second launch hands its link to the running instance over a localhost socket. */
 object LinkForwarder {
+    const val SHOW = "nocturne://show"
     private val portFile get() = File(AppDirs.root, "instance.port")
 
     /** True if a running Nocturne accepted [url]. */
@@ -40,7 +41,8 @@ object LinkForwarder {
                         val line = it.getInputStream().bufferedReader().readLine().orEmpty()
                         it.getOutputStream().apply { write('k'.code); flush() }
                         val op = line.substringAfter("nocturne://control/", "")
-                        if (op.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { runCatching { PanelWidget.command(op.trim()) } }
+                        if (line.trim().equals(SHOW, ignoreCase = true)) MainWindow.show()
+                        else if (op.isNotEmpty()) javax.swing.SwingUtilities.invokeLater { runCatching { PanelWidget.command(op.trim()) } }
                         else {
                             PartyLinks.handle(line)
                             MainWindow.show()
