@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.BarLazyVerticalGrid
 import app.nocturne.ui.textInput
 import app.nocturne.i18n.t
 import androidx.compose.foundation.clickable
@@ -275,7 +277,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         val typing = s.query.isNotBlank() && s.query != s.submitted
         when {
             typing || (s.submitted == null && s.query.isBlank()) -> {
-                LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+                BarLazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
                     if (s.query.startsWith("http")) {
                         item { SuggestionRow(Icons.Rounded.Link, t("Open link")) { submit() } }
                     }
@@ -309,7 +311,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             s.byLyrics -> {
                 val hits = s.lyricHits.orEmpty()
                 if (hits.isEmpty()) MessageBox(Icons.Rounded.SearchOff, "No results", "Type a line you remember, as exact as you can.")
-                else LazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = contentPadding.calculateBottomPadding())) {
+                else BarLazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = contentPadding.calculateBottomPadding())) {
                     items(hits.size, key = { "lyr$it" }) { i ->
                         val h = hits[i]
                         ListItem(
@@ -340,13 +342,13 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     val searchStyle = LocalDesignStyle.current
                     if (searchStyle.dashboardPages) SplitSongResults(s.submitted ?: s.query, tracks, contentPadding.calculateBottomPadding()) { i -> playFromSearch(tracks[i], tracks, i) }
                     else if (searchStyle == DesignStyle.ARCH) ArchSongResults(tracks, contentPadding.calculateBottomPadding()) { i -> playFromSearch(tracks[i], tracks, i) }
-                    else LazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = contentPadding.calculateBottomPadding())) {
+                    else BarLazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = contentPadding.calculateBottomPadding())) {
                         items(tracks.size, key = { tracks[it].key + it }) { i ->
                             TrackRow(tracks[i], onClick = { playFromSearch(tracks[i], tracks, i) })
                         }
                     }
                 } else {
-                    LazyVerticalGrid(
+                    BarLazyVerticalGrid(
                         columns = GridCells.Adaptive(150.dp),
                         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = contentPadding.calculateBottomPadding()),
                     ) {

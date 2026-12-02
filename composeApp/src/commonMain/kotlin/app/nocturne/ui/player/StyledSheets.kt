@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.textInput
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.hoverable
@@ -211,7 +212,7 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
     val (copied, copy) = rememberCopy()
     LinuxCard(440.dp) {
         LinuxHeader(t("Listen together"), t("Friends anywhere hear the same song at the same moment."), onDismiss)
-        Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.heightIn(max = 560.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
                 hosting.isNotEmpty() -> {
                     Column(
@@ -299,7 +300,7 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             Spacer(Modifier.width(6.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(150.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.width(150.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 presetNames(settings.customEqPresets).forEach { n ->
                     val on = settings.eqPreset == n
                     Text(
@@ -596,7 +597,7 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
         Row {
-            Column(Modifier.width(190.dp).heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(8.dp)) {
+            Column(Modifier.width(190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(8.dp)) {
                 names.forEach { n ->
                     val on = n == settings.eqPreset
                     Text(
@@ -651,7 +652,7 @@ private fun TermMeter(label: String, value: Float, text: String, color: Color, o
 @Composable
 internal fun StyledMenuFrame(style: DesignStyle, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Popup(onDismiss) {
-        val scroll = Modifier.heightIn(max = 620.dp).verticalScroll(rememberScrollState())
+        val scroll = Modifier.heightIn(max = 620.dp).scrollWithBar(rememberScrollState())
         when (style) {
             DesignStyle.LINUX -> LinuxCard(400.dp) { Column(scroll, content = content) }
             DesignStyle.ARCH -> ArchFrame("track", 440.dp) { Column(scroll, content = content) }

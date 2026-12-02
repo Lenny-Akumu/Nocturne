@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.withLink
@@ -185,7 +186,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                         if (!soundcloud) OpenOnYouTube(videoId)
                     }
                     comments.isEmpty() -> MessageBox(Icons.Rounded.ChatBubbleOutline, "No comments yet")
-                    else -> LazyColumn(Modifier.fillMaxSize(), state = list) {
+                    else -> BarLazyColumn(Modifier.fillMaxSize(), state = list) {
                         items(comments, key = { it.id }) { CommentRow(it, ::seek) }
                         val more = buffer.isNotEmpty() || next != null
                         if (more || err != null) item(key = "footer") {

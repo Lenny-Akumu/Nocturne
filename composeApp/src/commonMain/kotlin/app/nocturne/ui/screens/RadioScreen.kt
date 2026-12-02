@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -83,7 +84,7 @@ fun RadioView(padding: PaddingValues) {
 
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
     app.nocturne.ui.components.JumpBox(jumpState) {
-    LazyColumn(state = jumpState, contentPadding = padding) {
+    BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(
@@ -106,7 +107,7 @@ fun RadioView(padding: PaddingValues) {
             item { RadioHeader("Results") }
             if (list.isEmpty()) item { MessageBox(Icons.Rounded.Radio, "Nothing found", null) }
             items(list, key = { "f" + it.id }) { st -> StationRow(st, st.id == playingId, settings.radioFavorites.any { it.id == st.id }) { Radio.play(list, list.indexOf(st)) } }
-            return@LazyColumn
+            return@BarLazyColumn
         }
 
         if (settings.radioFavorites.isNotEmpty()) {
@@ -201,7 +202,7 @@ private fun CountryPicker(countries: List<RadioCountry>, current: String, onDism
                 if (countries.isEmpty()) LoadingBox()
                 else {
                     val shown = countries.filter { filter.isBlank() || it.name.contains(filter.trim(), ignoreCase = true) || it.code.equals(filter.trim(), ignoreCase = true) }
-                    LazyColumn(Modifier.heightIn(max = 420.dp).padding(top = 8.dp)) {
+                    BarLazyColumn(Modifier.heightIn(max = 420.dp).padding(top = 8.dp)) {
                         items(shown, key = { it.code }) { c ->
                             Row(
                                 Modifier.fillMaxWidth().clickable { onPick(c.code) }.padding(vertical = 10.dp, horizontal = 4.dp),

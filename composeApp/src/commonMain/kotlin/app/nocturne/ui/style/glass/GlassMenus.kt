@@ -1,5 +1,6 @@
 package app.nocturne.ui.style.glass
 
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.spring
@@ -112,7 +113,7 @@ fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, o
                     Column(
                         Modifier.width(menuW).heightIn(max = maxH)
                             .glassPane(shape, elevation = 30.dp, overlay = true)
-                            .verticalScroll(rememberScrollState())
+                            .scrollWithBar(rememberScrollState())
                             .padding(vertical = 4.dp),
                         content = content,
                     )

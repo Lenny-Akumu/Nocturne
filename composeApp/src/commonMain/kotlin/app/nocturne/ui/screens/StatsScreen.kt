@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.background
@@ -57,7 +58,7 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
     val from = if (days == 0L) 0L else nowMillis() - days * 86_400_000L
     val plays = library.plays.filter { it.t >= from }
     if (library.plays.isEmpty()) {
-        LazyColumn(contentPadding = padding) {
+        BarLazyColumn(contentPadding = padding) {
             header()
             item { MessageBox(Icons.Rounded.BarChart, "No stats yet", "Listen to some music and your stats will show up here.") }
         }
@@ -70,7 +71,7 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
         .groupBy { it.first }.entries.sortedByDescending { it.value.size }.take(10)
         .map { (name, list) -> Triple(name, list.size, graph.library.trackFor(list.first().second)?.artworkUrl) }
 
-    LazyColumn(contentPadding = padding) {
+    BarLazyColumn(contentPadding = padding) {
         header()
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

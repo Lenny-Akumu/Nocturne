@@ -1,5 +1,7 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -229,7 +231,7 @@ private fun LanguageCard(onDone: (String) -> Unit, onSkip: () -> Unit) {
         Text("Welcome to Nocturne", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(t("Choose your language"), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
-        LazyColumn(Modifier.heightIn(max = 340.dp).fillMaxWidth()) {
+        BarLazyColumn(Modifier.heightIn(max = 340.dp).fillMaxWidth()) {
             items(I18n.languages) { (code, name) ->
                 val on = picked == code
                 Row(
@@ -353,7 +355,7 @@ private fun SidePanel(
                     Text(t(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(t(subtitle), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    Column(Modifier.heightIn(max = if (phone) 330.dp else 520.dp).verticalScroll(rememberScrollState())) {
+                    Column(Modifier.heightIn(max = if (phone) 330.dp else 520.dp).scrollWithBar(rememberScrollState())) {
                         options.forEach { o -> OptionRow(o) }
                         extra?.invoke()
                     }

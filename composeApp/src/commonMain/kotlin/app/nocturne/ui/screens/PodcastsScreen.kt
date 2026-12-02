@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,7 @@ fun PodcastsView(padding: PaddingValues) {
 
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
     app.nocturne.ui.components.JumpBox(jumpState) {
-    LazyColumn(state = jumpState, contentPadding = padding) {
+    BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             OutlinedTextField(
                 query, { query = it }, singleLine = true, placeholder = { Text(t("Find a podcast")) },
@@ -148,7 +149,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
     val subscribed = settings.podcasts.any { it.feedUrl == sub.feedUrl }
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
     app.nocturne.ui.components.JumpBox(jumpState) {
-    LazyColumn(state = jumpState, contentPadding = padding) {
+    BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back")) }

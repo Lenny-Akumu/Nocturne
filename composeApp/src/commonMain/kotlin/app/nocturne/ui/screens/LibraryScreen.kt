@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.BarLazyVerticalGrid
 import androidx.compose.material.icons.rounded.Groups
 import app.nocturne.ui.components.rowMotion
 import androidx.compose.foundation.layout.Box
@@ -175,7 +177,7 @@ private fun TrackList(
     val playing by player.state.collectAsState()
     val active = playing.current?.key?.let { k -> tracks.indexOfFirst { it.key == k } }?.takeIf { it >= 0 }?.plus(1)
     app.nocturne.ui.components.JumpBox(listState, active) {
-    LazyColumn(state = listState, contentPadding = padding) {
+    BarLazyColumn(state = listState, contentPadding = padding) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalButton(onClick = { player.play(tracks, 0, title) }) {
@@ -200,7 +202,7 @@ private fun TrackList(
 @Composable
 private fun CollectionGrid(refs: List<CollectionRef>, padding: PaddingValues) {
     val nav = AppGraph.instance.navigator
-    LazyVerticalGrid(columns = GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = padding.calculateBottomPadding())) {
+    BarLazyVerticalGrid(columns = GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = padding.calculateBottomPadding())) {
         items(refs.distinctBy { it.key }, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = null) }
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
     }
@@ -240,7 +242,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
             }
         }
     }
-    LazyColumn(contentPadding = padding) {
+    BarLazyColumn(contentPadding = padding) {
         sources.forEach { src ->
             val lib = libs[src]
             val err = errors[src]

@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ internal fun LiveTranscriptView(track: Track, modifier: Modifier = Modifier.fill
     Column(modifier) {
         if (lines.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Text(if (busy) t("Listening…") else if (song) t("Listening for the words…") else t("Text will appear in a few seconds"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
-        } else LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 24.dp)) {
+        } else BarLazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 24.dp)) {
             items(lines.size) { i ->
                 val last = i == currentIdx
                 Text(

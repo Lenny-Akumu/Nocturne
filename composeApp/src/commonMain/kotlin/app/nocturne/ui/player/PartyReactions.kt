@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -186,7 +188,7 @@ fun PartyChatSheet(onDismiss: () -> Unit) {
             PartyMembers(Modifier.padding(bottom = 10.dp))
             PartyInviteLink(Modifier.fillMaxWidth().padding(bottom = 10.dp))
             Suggestions()
-            LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            BarLazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(chat, key = { it.id }) { m ->
                     Column(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(m.from, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -215,7 +217,7 @@ private fun Suggestions() {
     if (open.isEmpty()) return
     val cs = MaterialTheme.colorScheme
     Text(t("Suggested songs"), style = MaterialTheme.typography.titleSmall, color = cs.primary, modifier = Modifier.padding(bottom = 4.dp))
-    Column(Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
+    Column(Modifier.heightIn(max = 200.dp).scrollWithBar(rememberScrollState()).padding(bottom = 8.dp)) {
         open.forEach { s ->
             val mine = party.myVoteName in s.voters
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

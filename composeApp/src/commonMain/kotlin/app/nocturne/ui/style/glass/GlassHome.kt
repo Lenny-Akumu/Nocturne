@@ -1,5 +1,6 @@
 package app.nocturne.ui.style.glass
 
+import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.seasonalStop
 import app.nocturne.ui.demo
 import app.nocturne.ui.components.EdgeArrows
@@ -130,7 +131,7 @@ fun GlassHome(
         // Below the status bar: the glass home has no top bar above it.
         indicator = { PullToRefreshDefaults.Indicator(state = ptr, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter).padding(top = contentPadding.calculateTopPadding())) },
     ) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
+        BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(greeting, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)

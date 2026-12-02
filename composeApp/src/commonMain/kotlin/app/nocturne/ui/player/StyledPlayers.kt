@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -250,7 +251,7 @@ private fun LyricList(track: Track, pos: Long, now: Color, idle: Color, sub: Col
         return
     }
     LaunchedEffect(st.current) { if (st.current > 1) list.animateScrollToItem(st.current - 1) }
-    LazyColumn(modifier, state = list) {
+    BarLazyColumn(modifier, state = list) {
         items(st.lines.size) { i ->
             val on = i == st.current
             Column(Modifier.fillMaxWidth().then(st.times.getOrNull(i)?.let { tm -> Modifier.clickable { AppGraph.instance.player.seekTo(tm) } } ?: Modifier).padding(vertical = 3.dp)) {
@@ -496,7 +497,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                     TuiBox("[3] ${t("queue")} — ${state.queue.size}", Modifier.weight(1f).fillMaxWidth()) {
                         val list = rememberLazyListState()
                         LaunchedEffect(Unit) { if (state.index > 2) list.scrollToItem(state.index - 2) }
-                        LazyColumn(state = list) {
+                        BarLazyColumn(state = list) {
                             items(state.queue.size) { i ->
                                 val q = state.queue[i]
                                 val on = i == state.index
@@ -689,7 +690,7 @@ private fun TermQueue() {
     val state by p.state.collectAsState()
     val list = rememberLazyListState()
     LaunchedEffect(Unit) { if (state.index > 1) list.scrollToItem(state.index - 1) }
-    LazyColumn(state = list) {
+    BarLazyColumn(state = list) {
         items(state.queue.size) { i ->
             val q = state.queue[i]
             val on = i == state.index

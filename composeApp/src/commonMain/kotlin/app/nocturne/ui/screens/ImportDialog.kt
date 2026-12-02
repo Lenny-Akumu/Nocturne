@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -169,7 +170,7 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
                             when {
                                 list == null -> CircularProgressIndicator(Modifier.size(28.dp).align(Alignment.CenterHorizontally), strokeWidth = 2.dp)
                                 list.isEmpty() && error == null -> Text(t("No playlists found"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                else -> Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                                else -> Column(Modifier.heightIn(max = 320.dp).scrollWithBar(rememberScrollState())) {
                                     list.forEach { ref ->
                                         Row(
                                             Modifier.fillMaxWidth().clickable { importPlaylist(ref) }.padding(vertical = 6.dp),

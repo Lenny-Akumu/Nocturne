@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -121,7 +122,7 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                     }
                     return@Column
                 }
-                LazyColumn(state = list, modifier = Modifier.weight(1f, fill = false).heightIn(max = 380.dp)) {
+                BarLazyColumn(state = list, modifier = Modifier.weight(1f, fill = false).heightIn(max = 380.dp)) {
                     itemsIndexed(lines) { i, line ->
                         val stamped = times.getOrNull(i)
                         Row(
@@ -259,7 +260,7 @@ fun LyricCardDialog(track: Track, lines: List<String>, initial: Int, onDismiss: 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                         CardLook.entries.forEach { l -> FilterChip(look == l, { look = l }, label = { Text(t(l.label)) }) }
                     }
-                    LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (wide) 420.dp else 220.dp)) {
+                    BarLazyColumn(Modifier.weight(1f, fill = false).heightIn(max = if (wide) 420.dp else 220.dp)) {
                         itemsIndexed(lines) { i, line ->
                             val on = i in picked
                             Text(

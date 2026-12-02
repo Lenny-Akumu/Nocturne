@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.demo
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -173,7 +174,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
     val fluent = LocalDesignStyle.current == DesignStyle.WINDOWS
     if (LocalDesignStyle.current.dashboardPages) { CardSettings(contentPadding); return }
     if (LocalDesignStyle.current == DesignStyle.ARCH) { ConfigSettings(contentPadding); return }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    BarLazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item {
             Text(t("Settings"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 18.dp, top = 8.dp, bottom = 12.dp))
         }
@@ -221,7 +222,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
     val set: ((Settings) -> Settings) -> Unit = { graph.settings.update(it) }
     val desktop = platformKind == PlatformKind.DESKTOP
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    BarLazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item {
             Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { graph.navigator.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }

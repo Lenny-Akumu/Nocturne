@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.layout.Box
 import app.nocturne.ui.seasonalStop
 import app.nocturne.i18n.t
@@ -174,7 +175,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         return
     }
     app.nocturne.ui.components.RefreshBox(isRefreshing = refreshing, onRefresh = { reload++ }, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
+        BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item {
                 Text(
                     greeting(),

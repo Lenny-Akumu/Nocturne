@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +54,7 @@ fun WhatsNewDialog() {
         onDismissRequest = close,
         title = { Text(t("What's new in %s", BuildInfo.VERSION)) },
         text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.heightIn(max = 420.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 entries.forEach { e ->
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (entries.size > 1) Text(e.version, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)

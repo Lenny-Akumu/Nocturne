@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -254,7 +255,7 @@ private fun Queue() {
     val player by p.state.collectAsState()
     val list = rememberLazyListState()
     LaunchedEffect(player.index) { if (player.index > 2) list.scrollToItem(player.index - 2) }
-    LazyColumn(state = list) {
+    BarLazyColumn(state = list) {
         items(player.queue.size) { i ->
             val t = player.queue[i]
             val on = i == player.index

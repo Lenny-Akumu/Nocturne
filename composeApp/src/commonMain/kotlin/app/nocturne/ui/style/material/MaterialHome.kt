@@ -1,5 +1,6 @@
 package app.nocturne.ui.style.material
 
+import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.seasonalStop
 import app.nocturne.ui.demo
 import app.nocturne.ui.components.EdgeArrows
@@ -108,7 +109,7 @@ fun MaterialHome(
     val library by graph.library.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
     app.nocturne.ui.components.RefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
+        BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item {
                 MaterialSearchBar(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
                 Text(greeting, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Normal, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp))

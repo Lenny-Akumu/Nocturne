@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,7 +99,7 @@ internal fun DashboardHome(contentPadding: PaddingValues, listState: LazyListSta
     val recs = recommended.filterNot { graph.library.isBlocked(it) }.ifEmpty { graph.library.mostPlayed(12) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
+        BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item { Text(greeting, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 12.dp)) }
             item {
                 val picks: @Composable (Modifier) -> Unit = { m ->
@@ -206,7 +207,7 @@ internal fun ArchHome(contentPadding: PaddingValues, listState: LazyListState, r
     val mixes = smartMixes()
     val recs = recommended.filterNot { graph.library.isBlocked(it) }
     val hero = mixes.firstOrNull()?.let { t(it.first) to it.second } ?: recs.takeIf { it.isNotEmpty() }?.let { t("Recommended for you") to it }
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
+    BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
         hero?.let { (title, tracks) ->
             item {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -255,7 +256,7 @@ internal fun SplitSongResults(query: String, tracks: List<Track>, bottom: Dp, on
             .filterIsInstance<app.nocturne.model.MediaEntry.Collection>().take(10)
     }
     val top = tracks.firstOrNull() ?: return
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom)) {
+    BarLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom)) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 StyledBox(t("Top result"), Modifier.width(300.dp)) {
@@ -299,7 +300,7 @@ internal fun ArchSongResults(tracks: List<Track>, bottom: Dp, onPlay: (Int) -> U
         val wide = maxWidth >= 820.dp
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             app.nocturne.ui.TuiBox("[" + t("results") + " · ${tracks.size}]", Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(contentPadding = PaddingValues(bottom = bottom)) {
+                BarLazyColumn(contentPadding = PaddingValues(bottom = bottom)) {
                     items(tracks.size) { i ->
                         val tr = tracks[i]
                         val hover = remember { MutableInteractionSource() }
@@ -373,7 +374,7 @@ internal fun CardSettings(contentPadding: PaddingValues) {
     val cats = visibleCategories().filter { c -> q.isEmpty() || t(c.title).contains(q, true) || t(c.summary).contains(q, true) || quickFor(c, s).any { it.label.contains(q, true) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cols = when { maxWidth >= 1100.dp -> 3; maxWidth >= 640.dp -> 2; else -> 1 }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        BarLazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
             item { Text(t("Settings"), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(start = 18.dp, top = 8.dp, bottom = 10.dp)) }
             item {
                 app.nocturne.ui.kit.OutlinedTextField(
@@ -430,7 +431,7 @@ internal fun ConfigSettings(contentPadding: PaddingValues) {
         val wide = maxWidth >= 900.dp
         Row(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding(), start = 10.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             app.nocturne.ui.TuiBox("[~/.config/nocturne/config.toml]", Modifier.weight(1f).fillMaxHeight()) {
-                LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
+                BarLazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
                     visibleCategories().forEach { c ->
                         item {
                             Text(

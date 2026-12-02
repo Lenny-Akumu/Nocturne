@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.foundation.clickable
@@ -198,7 +200,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     if (splitStyle && maxWidth >= 900.dp) SplitCollection(p, header, error, local, editable, ref, contentPadding, topBar, headerInfo) { attempt++ }
     else {
     app.nocturne.ui.components.JumpBox(listState, active) {
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+    BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
         item { topBar() }
         item { headerInfo() }
         when {
@@ -280,7 +282,7 @@ private fun SplitCollection(
     val graph = AppGraph.instance
     var filter by remember(ref.key) { mutableStateOf("") }
     Row(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        Column(Modifier.width(340.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+        Column(Modifier.width(340.dp).fillMaxHeight().scrollWithBar(rememberScrollState()).padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
             topBar()
             headerInfo()
         }
@@ -302,7 +304,7 @@ private fun SplitCollection(
                 all.isEmpty() && p.sections.isEmpty() -> MessageBox(Icons.Rounded.MusicOff, "No songs here yet")
                 else -> app.nocturne.ui.components.JumpBox(listState, active) {
                     val keys = app.nocturne.ui.components.occurrenceKeys(all)
-                    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
+                    BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                         items(shown.size, key = { keys[shown[it]] }) { n ->
                             val i = shown[n]
                             TrackRow(

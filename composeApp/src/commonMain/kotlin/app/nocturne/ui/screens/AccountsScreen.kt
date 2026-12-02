@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -205,7 +206,7 @@ fun AccountsSettings() {
             icon = { SourceBadge(Source.SPOTIFY, size = 32.dp) },
             title = { Text(t("Set up Spotify once")) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.scrollWithBar(androidx.compose.foundation.rememberScrollState())) {
                     Text(t("Spotify lets apps sign you in only through a registered app. It takes about a minute and you only do it once:"), style = MaterialTheme.typography.bodyMedium)
                     Step(1, "Open the Spotify dashboard and create an app (any name, select “Web API”).")
                     TextButton(onClick = { uri.openUri("https://developer.spotify.com/dashboard/create") }) { Text(t("Open Spotify dashboard")) }

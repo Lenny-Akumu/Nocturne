@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.i18n.t
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -99,7 +100,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                         i.notes.replace(Regex("[#*`]"), "").trim(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 10.dp).heightIn(max = 180.dp).verticalScroll(rememberScrollState()),
+                        modifier = Modifier.padding(top = 10.dp).heightIn(max = 180.dp).scrollWithBar(rememberScrollState()),
                     )
                 }
                 when (val s = state) {

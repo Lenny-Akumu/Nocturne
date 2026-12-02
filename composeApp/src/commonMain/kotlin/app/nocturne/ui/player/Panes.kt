@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.components.rowMotion
 import androidx.compose.ui.zIndex
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -144,7 +146,7 @@ fun LyricsView() {
                     Icon(Icons.Rounded.Fullscreen, "Karaoke", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = edge / 2, bottom = edge)) {
+            BarLazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = edge / 2, bottom = edge)) {
                 itemsIndexed(lines) { i, line ->
                     val active = i == current
                     val alpha by animateFloatAsState(if (active) 1f else if (i < current) 0.35f else 0.5f, label = "a")
@@ -185,8 +187,8 @@ fun LyricsView() {
                 lineHeight = (settings.lyricsTextSize * 1.1f).sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = align,
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
-            ) else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp)) {
+                modifier = Modifier.fillMaxSize().scrollWithBar(rememberScrollState()).padding(vertical = 24.dp),
+            ) else Column(Modifier.fillMaxSize().scrollWithBar(rememberScrollState()).padding(vertical = 24.dp)) {
                 l.plain.orEmpty().lines().forEachIndexed { i, line ->
                     Text(line, fontSize = (settings.lyricsTextSize * 0.75f).sp, lineHeight = (settings.lyricsTextSize * 1.1f).sp,
                         fontWeight = FontWeight.SemiBold, textAlign = align, modifier = Modifier.fillMaxWidth())
@@ -217,7 +219,7 @@ fun QueueView() {
         val settings by graph.settings.state.collectAsState()
         val keys = remember(state.queue) { app.nocturne.ui.components.occurrenceKeys(state.queue) }
         app.nocturne.ui.components.JumpBox(listState, state.index) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+        BarLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
             itemsIndexed(state.queue, key = { i, _ -> keys[i] }) { i, qt ->
                 val dim by androidx.compose.animation.core.animateFloatAsState(if (i < state.index) 0.5f else 1f, label = "played")
                 androidx.compose.foundation.layout.Box(rowMotion().alpha(dim)) {

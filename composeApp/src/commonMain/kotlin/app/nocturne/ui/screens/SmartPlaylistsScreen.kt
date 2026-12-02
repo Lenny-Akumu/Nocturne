@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.BarLazyColumn
+import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +88,7 @@ fun SmartPlaylistsView(padding: PaddingValues) {
     val o = open
     if (o != null) {
         val tracks = remember(o, library.plays.size, library.liked.size) { SmartPlaylists.evaluate(o, library, nowMillis()) }
-        LazyColumn(contentPadding = padding) {
+        BarLazyColumn(contentPadding = padding) {
             item {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { open = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back")) }
@@ -113,7 +115,7 @@ fun SmartPlaylistsView(padding: PaddingValues) {
                 TrackRow(tracks[i], onClick = { graph.player.play(tracks, i, o.name) }, modifier = Modifier.padding(horizontal = 4.dp), menuContext = TrackMenuContext())
             }
         }
-    } else LazyColumn(contentPadding = padding) {
+    } else BarLazyColumn(contentPadding = padding) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 FilledTonalButton(onClick = { editing = SmartPlaylist("s" + nowMillis(), "", listOf(Rule(RuleField.LIKED, RuleOp.IS))) }) {
@@ -169,7 +171,7 @@ private fun RuleEditor(initial: SmartPlaylist, onDismiss: () -> Unit, onSave: (S
         onDismissRequest = onDismiss,
         title = { Text(t("Smart playlist")) },
         text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.heightIn(max = 520.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(t("Name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(all, { all = true }, label = { Text(t("Match all")) })

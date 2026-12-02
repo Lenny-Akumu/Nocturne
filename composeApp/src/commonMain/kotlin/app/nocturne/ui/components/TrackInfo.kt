@@ -78,7 +78,7 @@ fun TrackInfoDialog(track: Track, onDismiss: () -> Unit) {
             }
         },
         text = {
-            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.heightIn(max = 460.dp).scrollWithBar(rememberScrollState())) {
                 rows.forEach { (k, v) -> InfoRow(k, v) }
                 if (details == null) Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)

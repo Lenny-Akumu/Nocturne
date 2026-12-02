@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.demo
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -78,7 +79,7 @@ fun ConnectSheet(onDismiss: () -> Unit, onCarMode: () -> Unit) {
     // promo walkthrough: bring "Listen together" into view
     if (app.nocturne.ui.Demo.enabled) LaunchedEffect(Unit) { delay(900); scroll.animateScrollTo(scroll.maxValue / 2) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
-        Column(Modifier.demo("sheet_close", onDismiss).navigationBarsPadding().verticalScroll(scroll).padding(bottom = 24.dp)) {
+        Column(Modifier.demo("sheet_close", onDismiss).navigationBarsPadding().scrollWithBar(scroll).padding(bottom = 24.dp)) {
             app.nocturne.ui.YourDevicesSection()
             OptionGroup(t("Play on a device"), icon = Icons.Rounded.Cast) {
                 if (device != null) {
