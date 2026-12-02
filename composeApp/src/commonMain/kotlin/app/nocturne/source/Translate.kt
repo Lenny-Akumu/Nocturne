@@ -14,7 +14,7 @@ import kotlinx.serialization.json.jsonArray
 /** Line-by-line lyric translation through Google's public web endpoint. */
 class Translator(private val http: HttpClient) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val cache = mutableMapOf<String, List<String>?>()
+    private val cache = app.nocturne.data.Lru<String, List<String>?>(40)
 
     /** null when the text is already in [target] or the service failed. */
     suspend fun lines(lines: List<String>, target: String): List<String>? {

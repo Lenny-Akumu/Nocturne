@@ -33,7 +33,7 @@ data class Lyrics(val synced: List<LyricLine>?, val plain: String?, val source: 
 
 class LyricsProvider(private val http: HttpClient, private val innerTube: InnerTube? = null) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val cache = mutableMapOf<String, Lyrics>()
+    private val cache = app.nocturne.data.Lru<String, Lyrics>(60)
 
     fun clearCache() = cache.clear()
 

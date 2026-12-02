@@ -181,11 +181,11 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "app.nocturne.MainKt"
-        // lean heap: G1 hands unused memory back to the OS while idle
+        // lean heap: live data is ~30-80 MB, G1 hands the rest back to the OS while idle
         jvmArgs += listOf(
             "-Dfile.encoding=UTF-8",
-            "-Xms256m", "-Xmx1024m",
-            "-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=20000", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=25",
+            "-Xms48m", "-Xmx512m",
+            "-XX:+UseG1GC", "-XX:G1PeriodicGCInterval=15000", "-XX:MinHeapFreeRatio=10", "-XX:MaxHeapFreeRatio=20",
             "-XX:+UseStringDeduplication", "-XX:ReservedCodeCacheSize=96m",
         )
 

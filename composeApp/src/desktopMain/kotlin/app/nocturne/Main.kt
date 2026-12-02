@@ -111,6 +111,13 @@ fun main(args: Array<String>) {
     }
 }
 
+// nothing is drawn from the tray: drop decoded artwork and caches, then let G1 return the heap
+private fun trimWhileHidden(graph: AppGraph) {
+    runCatching { coil3.SingletonImageLoader.get(coil3.PlatformContext.INSTANCE).memoryCache?.clear() }
+    runCatching { graph.clearMemoryCaches() }
+    Thread { Thread.sleep(1500); System.gc() }.apply { isDaemon = true }.start()
+}
+
 private fun launchApp() {
     val icon = runCatching {
         Thread.currentThread().contextClassLoader.getResourceAsStream("nocturne.png")!!.use {
@@ -201,6 +208,7 @@ private fun launchApp() {
                 val w = MainWindow.window
                 if (settings.closeToTray && AppTray.available && w != null) {
                     w.isVisible = false
+                    trimWhileHidden(graph)
                     if (!settings.trayHintShown) {
                         graph.settings.update { it.copy(trayHintShown = true) }
                         AppTray.notify(app.nocturne.i18n.t("Nocturne is still running"), app.nocturne.i18n.t("Music keeps playing. Open Nocturne or quit it from the tray icon."))

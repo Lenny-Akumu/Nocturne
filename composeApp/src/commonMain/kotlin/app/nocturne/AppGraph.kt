@@ -280,14 +280,15 @@ class AppGraph(val engine: AudioEngine) {
         youtube.clearVideoCache()
         lyrics.clearCache()
         recommendationCache = null
+        commentsCache.clear()
     }
 
     fun enabledProviders(): List<MusicProvider> =
         app.nocturne.data.orderedSources(settings.value.sourceOrder).filter { it in settings.value.enabledSources }.map { allProviders.getValue(it) }
 
-    private val commentsCache = mutableMapOf<String, app.nocturne.source.CommentsPage>()
+    private val commentsCache = app.nocturne.data.Lru<String, app.nocturne.source.CommentsPage>(20)
     private val altComments = app.nocturne.source.AltComments(http)
-    private val musicVideos = mutableMapOf<String, String?>()
+    private val musicVideos = app.nocturne.data.Lru<String, String?>(500)
 
     private suspend fun musicVideoOf(videoId: String): String? =
         if (videoId in musicVideos) musicVideos[videoId]
@@ -407,7 +408,7 @@ class AppGraph(val engine: AudioEngine) {
                 runCatching {
                     coil3.SingletonImageLoader.setSafe { ctx ->
                         coil3.ImageLoader.Builder(ctx)
-                            .memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(ctx, if (platformKind == PlatformKind.DESKTOP) 0.12 else 0.18).build() }
+                            .memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(ctx, if (platformKind == PlatformKind.DESKTOP) 0.12 else 0.14).build() }
                             .build()
                     }
                 }

@@ -30,7 +30,7 @@ val Track.isPodcast: Boolean get() = source == Source.LOCAL && (id.startsWith("h
 
 object Podcasts {
     private val json = Json { ignoreUnknownKeys = true }
-    private val feeds = mutableMapOf<String, List<Episode>>()
+    private val feeds = Lru<String, List<Episode>>(15)
 
     suspend fun search(term: String): List<PodcastSub> = runCatching {
         val body = AppGraph.instance.http.get("https://itunes.apple.com/search") {

@@ -81,7 +81,7 @@ import app.nocturne.ui.components.displayTitle
 import app.nocturne.ui.components.fallbackIcon
 import app.nocturne.ui.components.shape
 
-private val pageCache = mutableMapOf<String, CollectionPage>()
+private val pageCache = app.nocturne.data.Lru<String, CollectionPage>(20)
 
 @Composable
 fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {

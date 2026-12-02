@@ -39,7 +39,7 @@ class RemotePlaylists(
     private val _revisions = MutableStateFlow<Map<String, Int>>(emptyMap())
     val revisions: StateFlow<Map<String, Int>> = _revisions.asStateFlow()
     private var loadedAt = 0L
-    private val matches = mutableMapOf<String, Track>()
+    private val matches = Lru<String, Track>(2000)
 
     fun services(): List<Source> = accounts().map { it.source }
 

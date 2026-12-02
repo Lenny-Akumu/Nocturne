@@ -66,7 +66,7 @@ class SpotifyProvider(
     private var token: String? = null
     private var tokenFor: Pair<String, String>? = null
     private var tokenExpiry = 0L
-    private val matches = mutableMapOf<String, Track>()
+    private val matches = app.nocturne.data.Lru<String, Track>(2000)
 
     val isConfigured: Boolean
         get() = accounts.value.spotifySignedIn || credentials().let { it.first.isNotBlank() && it.second.isNotBlank() }
@@ -566,8 +566,8 @@ class SpotifyProvider(
 
     private class PublicEntity(val ref: CollectionRef, val tracks: List<Track>)
 
-    private val publicCache = mutableMapOf<String, Pair<Long, PublicEntity>>()
-    private val artCache = mutableMapOf<String, String?>()
+    private val publicCache = app.nocturne.data.Lru<String, Pair<Long, PublicEntity>>(30)
+    private val artCache = app.nocturne.data.Lru<String, String?>(2000)
     private val cacheLock = Mutex()
     private val browserUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"
 
