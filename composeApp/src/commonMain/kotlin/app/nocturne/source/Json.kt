@@ -70,3 +70,17 @@ fun parseClock(text: String?): Long {
     if (parts.isEmpty()) return 0
     return parts.fold(0L) { acc, v -> acc * 60 + v } * 1000
 }
+
+/** The same artwork at a size close to [px] (only for hosts that serve sizes), so list thumbnails don't decode 800 px covers. */
+fun artworkForSize(url: String, px: Int): String {
+    if (px <= 0) return url
+    return when {
+        url.contains("googleusercontent.com") || url.contains("ggpht.com") -> {
+            val side = listOf(120, 240, 360, 544).firstOrNull { it >= px } ?: return url
+            url.replace(Regex("=w\\d+-h\\d+(-l90-rj)?$"), "=w$side-h$side-l90-rj")
+        }
+        url.contains("i.ytimg.com/vi/") && url.endsWith("/hq720.jpg") && px <= 320 -> url.removeSuffix("hq720.jpg") + "mqdefault.jpg"
+        url.contains("sndcdn.com") && url.contains("-t500x500.") && px <= 300 -> url.replace("-t500x500.", "-t300x300.")
+        else -> url
+    }
+}

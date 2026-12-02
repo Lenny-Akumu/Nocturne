@@ -400,6 +400,16 @@ class AppGraph(val engine: AudioEngine) {
     companion object {
         lateinit var instance: AppGraph
             private set
+
+        // asks the CDN for a cover about as big as it's drawn
+        private object SizedArtwork : coil3.intercept.Interceptor {
+            override suspend fun intercept(chain: coil3.intercept.Interceptor.Chain): coil3.request.ImageResult {
+                val url = chain.request.data as? String ?: return chain.proceed()
+                val px = maxOf((chain.size.width as? coil3.size.Dimension.Pixels)?.px ?: 0, (chain.size.height as? coil3.size.Dimension.Pixels)?.px ?: 0)
+                val sized = app.nocturne.source.artworkForSize(url, px)
+                return if (sized == url) chain.proceed() else chain.withRequest(chain.request.newBuilder().data(sized).build()).proceed()
+            }
+        }
         val ready: Boolean get() = ::instance.isInitialized
 
         fun init(engine: AudioEngine): AppGraph {
@@ -408,6 +418,7 @@ class AppGraph(val engine: AudioEngine) {
                 runCatching {
                     coil3.SingletonImageLoader.setSafe { ctx ->
                         coil3.ImageLoader.Builder(ctx)
+                            .components { add(SizedArtwork) }
                             .memoryCache { coil3.memory.MemoryCache.Builder().maxSizePercent(ctx, if (platformKind == PlatformKind.DESKTOP) 0.12 else 0.14).build() }
                             .build()
                     }

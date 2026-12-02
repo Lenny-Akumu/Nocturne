@@ -38,6 +38,7 @@ internal object FxLogin {
             frame.setLocationRelativeTo(null)
             frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
             var done = false
+            var view: WebView? = null
             val timer = java.util.Timer(true)
             fun check(): Boolean {
                 if (done) return true
@@ -57,16 +58,18 @@ internal object FxLogin {
             frame.addWindowListener(object : WindowAdapter() {
                 override fun windowClosed(e: WindowEvent?) {
                     timer.cancel()
+                    // WebKit keeps the whole page in memory until it's told to drop it
+                    Platform.runLater { view?.engine?.load(null); panel.scene = null; view = null }
                     if (!check()) onClose()
                 }
             })
             frame.isVisible = true
             Platform.setImplicitExit(false)
             Platform.runLater {
-                val view = WebView()
-                setup(view.engine) { check() }
-                view.engine.load(url)
-                panel.scene = Scene(view)
+                val v = WebView().also { view = it }
+                setup(v.engine) { check() }
+                v.engine.load(url)
+                panel.scene = Scene(v)
             }
         }
     }
