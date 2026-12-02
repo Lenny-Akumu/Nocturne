@@ -370,6 +370,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                                 set { if (v == null) it.copy(christian = true, designStyle = app.nocturne.data.defaultDesignStyle()) else it.copy(christian = false, designStyle = v) }
                             }
                             if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
+                            if (s.christian) Choice("Startup sound", Icons.Rounded.MusicNote, s.christianChoir, listOf(false, true), { if (it) "Angel choir" else "“Glory to Jesus Christ”" }) { v -> set { it.copy(christianChoir = v) } }
                         } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
                         Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         // desktop follows the monitor through vsync

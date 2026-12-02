@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Church
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FitnessCenter
@@ -52,7 +53,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 /** A vibe: title, emoji, gradient and what to ask YouTube Music for. */
-class Mood(val title: String, val icon: ImageVector, val a: Long, val b: Long, val query: String)
+class Mood(val title: String, val icon: ImageVector, val a: Long, val b: Long, val query: String, val only: List<String> = emptyList())
 
 val Moods = listOf(
     Mood("Chill", Icons.Rounded.Waves, 0xFF2E8BC0, 0xFF6DD5ED, "chill"),
@@ -65,6 +66,12 @@ val Moods = listOf(
     Mood("Sleep", Icons.Rounded.Bedtime, 0xFF0F2027, 0xFF2C5364, "sleep ambient"),
 )
 
+/** Christian Edition: worship of repentance and recorded church services, nothing from the user's usual taste. */
+val Repentance = Mood("Repentance", Icons.Rounded.Church, 0xFF2B1A12, 0xFF8A5A2B, "", listOf(
+    "repentance worship song", "Psalm 51 worship", "Kyrie eleison choir", "Lord have mercy worship", "I Surrender All worship",
+    "Покаянні пісні", "Господи помилуй хор", "Пісні покаяння християнські", "Божественна Літургія хор", "Богослужіння запис хор",
+))
+
 /**
  * Mood mix from the user's own taste: the mood searched together with their most played artists,
  * the plain mood, and radio from the first hits, shuffled together.
@@ -72,6 +79,13 @@ val Moods = listOf(
 suspend fun buildMoodMix(mood: Mood): List<Track> = coroutineScope {
     val g = AppGraph.instance
     val yt = g.provider(Source.YOUTUBE_MUSIC)
+    if (mood.only.isNotEmpty()) {
+        val hits = mood.only.map { q ->
+            async { runCatching { yt.search(q, SearchFilter.SONGS).mapNotNull { (it as? MediaEntry.Song)?.track }.take(6) }.getOrDefault(emptyList()) }
+        }.awaitAll()
+        val mixed = buildList { for (i in 0 until 6) hits.forEach { l -> l.getOrNull(i)?.let(::add) } }
+        return@coroutineScope mixed.distinctBy { it.key }
+    }
     val artists = g.library.state.value.plays.flatMap { it.a.split(", ") }.filter { it.isNotBlank() }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3).map { it.key }
     val queries = artists.map { "$it ${mood.query}" } + mood.query
@@ -98,7 +112,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
         val state = rememberLazyListState()
         Box {
             LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(Moods, key = { it.title }) { m ->
+                items(if (app.nocturne.ui.christian.Christian.active) listOf(Repentance) + Moods else Moods, key = { it.title }) { m ->
                     Box(
                         Modifier.size(132.dp, 84.dp).clip(RoundedCornerShape(18.dp))
                             .background(Brush.linearGradient(listOf(Color(m.a), Color(m.b))))

@@ -13,9 +13,13 @@ object Sfx {
     private val startup by lazy { decode(SfxData.startup) }
     private val voice by lazy { decode(SfxData.voice) }
     private val choir by lazy { decode(SfxData.choir) }
+    private val glory by lazy { decode(SfxData.glory) }
 
     fun startup() = runCatching {
-        if (app.nocturne.ui.christian.Christian.active) playClip("choir", choir, 0.8f) else playClip("startup", startup, 0.7f)
+        val c = app.nocturne.ui.christian.Christian
+        if (!c.active) playClip("startup", startup, 0.7f)
+        else if (c.choir) playClip("choir", choir, 0.8f)
+        else playClip("glory", glory, 0.9f)
     }
     fun voice() = runCatching { playClip("voice", voice, 1f) }
 }

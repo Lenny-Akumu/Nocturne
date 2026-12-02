@@ -46,10 +46,12 @@ import app.nocturne.i18n.t
 object Christian {
     var active by mutableStateOf(false)
     var theme by mutableStateOf(ChristianTheme.CATHEDRAL)
+    var choir = false
 
     fun sync(s: Settings) {
         active = s.christianUnlocked && s.christian
         theme = s.christianTheme
+        choir = s.christianChoir
     }
 
     fun unlocked(s: Settings, now: Long): Settings = if (s.christianUnlocked) s else s.copy(
@@ -205,12 +207,14 @@ private val Verses = listOf(
     Verse("Fear thou not; for I am with thee.", "Не бійся, бо Я із тобою!", "Isaiah 41:10", "Ісаї 41:10"),
 )
 
-/** Verse of the day at the top of Home. */
+// a new verse every time the app opens
+private val launchVerse = kotlin.random.Random.nextInt(Verses.size)
+
+/** Verse at the top of Home. */
 @Composable
 fun VerseCard(modifier: Modifier = Modifier) {
     val p = Christian.theme.palette()
-    val day = remember { (app.nocturne.nowMillis() / 86_400_000L).toInt() }
-    val v = Verses[day.mod(Verses.size)]
+    val v = Verses[launchVerse]
     val uk = I18n.lang == "uk"
     val shape = RoundedCornerShape(16.dp)
     Box(

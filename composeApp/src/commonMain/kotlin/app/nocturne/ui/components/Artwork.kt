@@ -35,6 +35,12 @@ fun Artwork(
     shape: Shape = MaterialTheme.shapes.small,
     fallback: ImageVector = Icons.Rounded.MusicNote,
 ) {
+    if (app.nocturne.ui.christian.Christian.active) app.nocturne.ui.christian.Nailed(modifier) { PlainArtwork(url, Modifier.fillMaxSize(), shape, fallback) }
+    else PlainArtwork(url, modifier, shape, fallback)
+}
+
+@Composable
+private fun PlainArtwork(url: String?, modifier: Modifier, shape: Shape, fallback: ImageVector) {
     Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         if (isGeneratedCover(url)) GeneratedCover(url!!, Modifier.fillMaxSize())
         else if (url != null) {

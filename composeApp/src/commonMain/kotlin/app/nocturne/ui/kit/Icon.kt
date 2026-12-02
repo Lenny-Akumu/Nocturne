@@ -20,6 +20,8 @@ val LocalFluentIcons = staticCompositionLocalOf { false }
 @Composable
 fun Icon(imageVector: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
     val v = when {
+        app.nocturne.ui.christian.Christian.active -> app.nocturne.ui.christian.christianFor(imageVector)
+            ?: (if (LocalFluentIcons.current) app.nocturne.ui.icons.fluentFor(imageVector) else null) ?: imageVector
         LocalPixelIcons.current -> pixelFor(imageVector) ?: imageVector
         LocalFluentIcons.current -> app.nocturne.ui.icons.fluentFor(imageVector) ?: imageVector
         else -> imageVector

@@ -147,6 +147,7 @@ data class Settings(
     val christianTheme: ChristianTheme = ChristianTheme.CATHEDRAL,
     val christianSince: Long = 0,
     val christianPlaylist: Boolean = false,
+    val christianChoir: Boolean = false,
     val trayHintShown: Boolean = false,
     val floatingPlayer: Boolean = false,
     /** Linux: 0 floating window, 1 Waybar panel widget. */
