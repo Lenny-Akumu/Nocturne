@@ -127,6 +127,12 @@ private fun launchApp() {
 
     application {
         val graph = remember { AppGraph.init(if (System.getenv("NOCTURNE_SHOT")?.startsWith("demo") == true) app.nocturne.player.DemoAudioEngine() else VlcAudioEngine()) }
+        remember {
+            val marker = app.nocturne.data.appInstallDir()?.let { File(it, "christian.edition") }
+            if (marker?.exists() == true || System.getenv("NOCTURNE_CHRISTIAN") != null) graph.settings.update { app.nocturne.ui.christian.Christian.unlocked(it, System.currentTimeMillis()) }
+            app.nocturne.ui.christian.Christian.sync(graph.settings.value)
+            Unit
+        }
         androidx.compose.runtime.LaunchedEffect(Unit) { app.nocturne.ui.runPromoShot(graph, System.getenv("NOCTURNE_SHOT"), System.getenv("NOCTURNE_STYLE")) }
         // the "Nocturne" slider in the Windows / Linux volume mixer and the app's volume follow each other
         remember { app.nocturne.player.MixerSync.start(graph, graph.engine as? VlcAudioEngine); Unit }
@@ -275,15 +281,16 @@ private fun launchApp() {
                 java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(listener, java.awt.AWTEvent.MOUSE_EVENT_MASK)
                 onDispose { java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(listener) }
             }
-            LaunchedEffect(settings.iconBackground, settings.iconPalette, settings.halloweenIcon) {
+            val christian = settings.christianUnlocked && settings.christian
+            LaunchedEffect(settings.iconBackground, settings.iconPalette, settings.halloweenIcon, christian, settings.christianTheme) {
                 val spooky = settings.halloweenIcon
                 val images = AppIcon.update(settings.iconBackground, settings.iconPalette, spooky)
                 images.takeIf { it.isNotEmpty() }?.let { window.iconImages = it }
                 AppTray.refreshIcon()
                 // Start menu / desktop shortcuts follow too (Windows)
-                val isDefault = !spooky && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
+                val isDefault = !spooky && !christian && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    ShellIcon.sync(if (spooky) "halloween" else "${settings.iconBackground}-${settings.iconPalette}", isDefault, images)
+                    ShellIcon.sync(if (christian) "christian-${settings.iconBackground}" else if (spooky) "halloween" else "${settings.iconBackground}-${settings.iconPalette}", isDefault, images)
                 }
             }
             MainWindow.window = window

@@ -136,8 +136,12 @@ fun GlassHome(
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(greeting, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     // other styles already have the avatar in the top bar
+                    if (app.nocturne.ui.christian.Christian.active) app.nocturne.ui.christian.SinlessBadge(graph.settings.value.christianSince)
                     if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) GlassAvatar({ graph.navigator.push(Screen.Profile) })
                 }
+            }
+            if (app.nocturne.ui.christian.Christian.active) item(key = "verse") {
+                app.nocturne.ui.christian.VerseCard(Modifier.padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 4.dp))
             }
             if (mixes.isNotEmpty()) item(key = "mixes") { MixCarousel(mixes) { m -> play(m.tracks, 0, m.title) } }
             item(key = "moods") { app.nocturne.ui.components.MoodRow() }

@@ -23,6 +23,8 @@ import app.nocturne.data.DesignStyle
 import app.nocturne.data.Settings
 import app.nocturne.data.ThemeMode
 import app.nocturne.ui.kit.LocalDesignStyle
+import app.nocturne.ui.christian.christianSerif
+import app.nocturne.ui.christian.palette
 import app.nocturne.ui.kit.LocalPixelIcons
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
@@ -301,7 +303,7 @@ private val DefaultAccent = Settings().accentColor
 private val IosRipple = RippleConfiguration(rippleAlpha = RippleAlpha(draggedAlpha = 0.04f, focusedAlpha = 0.04f, hoveredAlpha = 0.03f, pressedAlpha = 0.07f))
 
 @Composable
-fun isDark(settings: Settings): Boolean = when (settings.themeMode) {
+fun isDark(settings: Settings): Boolean = if (settings.christianUnlocked && settings.christian) settings.christianTheme.palette().dark else when (settings.themeMode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
@@ -315,6 +317,7 @@ fun NocturneTheme(
     backdrop: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val christianOn = settings.christianUnlocked && settings.christian
     val dark = forceDark ?: isDark(settings)
     val platformScheme = if (settings.dynamicColor && seedOverride == null) platformDynamicColorScheme(dark) else null
     val seed = seedOverride
@@ -352,7 +355,9 @@ fun NocturneTheme(
             else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
         }
     }
-    val typography = when (style) {
+    val christian = christianOn
+    if (christian) scheme = app.nocturne.ui.christian.christianColorScheme(settings.christianTheme)
+    val baseTypography = when (style) {
         DesignStyle.GLASS -> iosTypography(settings.fontStyle)
         DesignStyle.WINDOWS -> fluentTypography(settings.fontStyle)
         DesignStyle.ARCH -> archTypography()
@@ -360,6 +365,7 @@ fun NocturneTheme(
         DesignStyle.TERMINAL -> archTypography()
         DesignStyle.MATERIAL -> nocturneTypography(settings.fontStyle)
     }
+    val typography = if (christian) baseTypography.christianSerif() else baseTypography
     val shapes = when (style) {
         DesignStyle.WINDOWS -> FluentShapes
         DesignStyle.ARCH -> ArchShapes

@@ -120,6 +120,9 @@ class AppGraph(val engine: AudioEngine) {
 
     init {
         app.nocturne.i18n.I18n.apply(settings.value.uiLanguage)
+        app.nocturne.ui.christian.Christian.sync(settings.value)
+        scope.launch { settings.state.collect { app.nocturne.ui.christian.Christian.sync(it) } }
+        scope.launch { kotlinx.coroutines.delay(6000); runCatching { app.nocturne.ui.christian.seedServicePlaylist(this@AppGraph) } }
         scope.launch {
             settings.state.distinctUntilChangedBy { it.uiLanguage }.drop(1).collect { app.nocturne.i18n.I18n.apply(it.uiLanguage) }
         }

@@ -34,7 +34,7 @@ internal object AppIcon {
 
     /** Renders the chosen icon (the default uses the bundled PNGs) and returns it. */
     fun update(background: IconBackground, palette: IconPalette, spooky: Boolean = false): List<BufferedImage> {
-        images = if (!spooky && background == IconBackground.SQUARE && palette == IconPalette.STANDARD) bundled
+        images = if (!spooky && !app.nocturne.ui.christian.Christian.active && background == IconBackground.SQUARE && palette == IconPalette.STANDARD) bundled
         else runCatching { SIZES.map { render(it, background, palette, spooky) } }.getOrDefault(bundled)
         return images
     }

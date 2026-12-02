@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.christian.drawCrossIcon
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -84,6 +85,7 @@ private val grain: Pair<List<Offset>, List<Offset>> by lazy {
 
 /** Draws the app icon (200-unit geometry) scaled to fit this scope. */
 fun DrawScope.drawNocturneIcon(background: IconBackground, colors: IconColors, halloween: Boolean = false) {
+    if (app.nocturne.ui.christian.Christian.active) { drawCrossIcon(background); return }
     val k = size.minDimension / 200f
     val c = if (halloween) Halloween else colors
     val dark: Brush = if (halloween) Brush.radialGradient(0f to Color(0xFF2A1206), 1f to Color(0xFF0A0604), center = Offset(100f, 90f), radius = 140f) else SolidColor(Color.Black)
@@ -159,5 +161,7 @@ private fun DrawScope.drawBat(at: Offset, k: Float) {
 @Composable
 fun NocturneIcon(background: IconBackground, palette: IconPalette, modifier: Modifier = Modifier, halloween: Boolean = false) {
     val colors = remember(palette) { palette.colors() }
-    Canvas(modifier) { drawNocturneIcon(background, colors, halloween) }
+    val christian = app.nocturne.ui.christian.Christian.active
+    val theme = app.nocturne.ui.christian.Christian.theme
+    Canvas(modifier) { christian; theme; drawNocturneIcon(background, colors, halloween) }
 }

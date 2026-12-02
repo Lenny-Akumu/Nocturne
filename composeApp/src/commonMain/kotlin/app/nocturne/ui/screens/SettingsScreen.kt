@@ -364,7 +364,13 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Choice("Font", Icons.Rounded.FormatSize, s.fontStyle, listOf("default", "serif", "mono", "cursive", "minecraft"), {
                             when (it) { "serif" -> "Serif"; "mono" -> "Monospace"; "cursive" -> "Handwritten"; "minecraft" -> "Minecraft"; else -> "Default" }
                         }) { v -> set { it.copy(fontStyle = v) } }
-                        Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
+                        if (s.christianUnlocked) {
+                            // null stands for Christian Edition, first in the list
+                            Choice<DesignStyle?>("Design style", Icons.Rounded.BlurOn, s.designStyle.takeUnless { s.christian }, listOf(null) + DesignStyle.entries, { it?.label ?: "Christian Edition" }) { v ->
+                                set { if (v == null) it.copy(christian = true, designStyle = app.nocturne.data.defaultDesignStyle()) else it.copy(christian = false, designStyle = v) }
+                            }
+                            if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
+                        } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
                         Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         // desktop follows the monitor through vsync
                         if (!desktop) {

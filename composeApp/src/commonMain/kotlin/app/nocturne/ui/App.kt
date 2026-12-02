@@ -206,7 +206,8 @@ private fun AppScaffold() {
 
     val aurora = LocalDesignStyle.current == app.nocturne.data.DesignStyle.WINDOWS
     BoxWithConstraints(Modifier.fillMaxSize().background(bg)) {
-        if (aurora && !backdrop) AuroraGlow(Modifier.fillMaxSize())
+        if (app.nocturne.ui.christian.Christian.active && !backdrop) app.nocturne.ui.christian.ChristianBackdrop(Modifier.fillMaxSize())
+        else if (aurora && !backdrop) AuroraGlow(Modifier.fillMaxSize())
         val styledStyle = LocalDesignStyle.current.takeIf { it == app.nocturne.data.DesignStyle.LINUX || it == app.nocturne.data.DesignStyle.ARCH || it == app.nocturne.data.DesignStyle.TERMINAL }
         if (styledStyle == app.nocturne.data.DesignStyle.LINUX && !backdrop) LinuxWallpaper(Modifier.fillMaxSize())
         // desktop without a title bar: the top strip drags the window, keep content clear of it

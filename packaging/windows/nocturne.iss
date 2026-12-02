@@ -123,6 +123,18 @@ begin
   Result := '';
 end;
 
+// Nocturne-Jesus-Edition-Setup.exe: the same installer, renamed; the app unlocks Christian Edition when it sees this file
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Name: String;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  Name := Lowercase(ExtractFileName(ExpandConstant('{srcexe}')));
+  if (Pos('jesus', Name) > 0) or (Pos('christian', Name) > 0) then
+    SaveStringToFile(ExpandConstant('{app}\christian.edition'), 'Amen', False);
+end;
+
 function InitializeUninstall(): Boolean;
 begin
   KillApp();

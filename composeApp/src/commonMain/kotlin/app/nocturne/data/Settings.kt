@@ -33,6 +33,9 @@ fun defaultDesignStyle(): DesignStyle = when (app.nocturne.platformKind) {
 }
 
 @Serializable
+enum class ChristianTheme(val label: String) { HEAVEN("Heaven"), CATHEDRAL("Cathedral"), ICON("Icon"), CALVARY("Calvary"), MINIMAL("Minimal") }
+
+@Serializable
 enum class IconBackground(val label: String) { NONE("None"), ACRYLIC("Acrylic circle"), CIRCLE("Black circle"), SQUARE("Black rounded square") }
 
 @Serializable
@@ -139,6 +142,11 @@ data class Settings(
     val hotkeys: Map<String, String> = emptyMap(),
     val globalHotkeys: Boolean = true,
     val closeToTray: Boolean = true,
+    val christianUnlocked: Boolean = false,
+    val christian: Boolean = false,
+    val christianTheme: ChristianTheme = ChristianTheme.CATHEDRAL,
+    val christianSince: Long = 0,
+    val christianPlaylist: Boolean = false,
     val trayHintShown: Boolean = false,
     val floatingPlayer: Boolean = false,
     /** Linux: 0 floating window, 1 Waybar panel widget. */

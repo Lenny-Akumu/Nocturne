@@ -38,7 +38,7 @@ object I18n {
         lang = if (code == "en" || code in tables.keys) code else "en"
     }
 
-    fun lookup(s: String): String = tables[lang]?.get(s) ?: s
+    fun lookup(s: String): String = app.nocturne.ui.christian.Christian.word(s) ?: tables[lang]?.get(s) ?: s
 }
 
 fun t(s: String): String = I18n.lookup(s)
