@@ -372,6 +372,7 @@ jobs:
           mkdir -p dist dmg
           cp -R composeApp/build/compose/binaries/main-release/app/Nocturne.app dmg/
           ln -s /Applications dmg/Applications
+          printf 'Nocturne is not signed by Apple.\nIf macOS says it is damaged or cannot be opened, open Terminal and run:\n\n    xattr -cr /Applications/Nocturne.app\n\nNocturne не підписаний Apple.\nЯкщо macOS пише, що застосунок пошкоджений або не відкривається, відкрий Термінал і виконай:\n\n    xattr -cr /Applications/Nocturne.app\n' > "dmg/If Nocturne won't open.txt"
           hdiutil create -volname "Nocturne" -srcfolder dmg -ov -format UDZO "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg"
           ls -la dist
       - uses: actions/upload-artifact@v4

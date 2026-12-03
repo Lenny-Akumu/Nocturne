@@ -25,6 +25,7 @@ if m:
             depth -= 1
         i += 1
 lines = [f"## What's new in {version}", ''] + [f'- {x}' for x in items]
+lines += ['', '### macOS', '', "Nocturne isn't signed by Apple. If macOS says it's damaged or can't be opened, run this once in Terminal:", '', '```', 'xattr -cr /Applications/Nocturne.app', '```']
 if len(sys.argv) > 4 and sys.argv[4]:
     lines += ['', f'**Full changelog**: https://github.com/{sys.argv[3]}/compare/{sys.argv[4]}...v{version}']
 open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
