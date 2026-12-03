@@ -44,7 +44,7 @@
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-1.svg" height="26" align="top"> Скріни
+## <img src="docs/readme/s-screens.svg" height="30" align="top"> Скріни
 
 <table>
   <tr>
@@ -61,7 +61,7 @@
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-2.svg" height="26" align="top"> Що вміє
+## <img src="docs/readme/s-features.svg" height="30" align="top"> Що вміє
 
 <table>
   <tr>
@@ -150,7 +150,7 @@
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-3.svg" height="26" align="top"> Встановлення
+## <img src="docs/readme/s-install.svg" height="30" align="top"> Встановлення
 
 Кнопки вгорі завжди ведуть на останню версію. Усі збірки також лежать у [**Releases**](https://github.com/Lenny-Akumu/Nocturne/releases).
 
@@ -190,7 +190,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-4.svg" height="26" align="top"> Збірка з вихідного коду
+## <img src="docs/readme/s-build.svg" height="30" align="top"> Збірка з вихідного коду
 
 Потрібні **JDK 17+**, а для Android ще **Android SDK** (compileSdk 36).
 
@@ -213,7 +213,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-5.svg" height="26" align="top"> Як влаштований проєкт
+## <img src="docs/readme/s-structure.svg" height="30" align="top"> Як влаштований проєкт
 
 <table>
   <tr><td><strong>Частина</strong></td><td><strong>Що робить</strong></td></tr>
@@ -234,7 +234,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/shape-6.svg" height="26" align="top"> Подяки
+## <img src="docs/readme/s-thanks.svg" height="30" align="top"> Подяки
 
 - **[Metrolist](https://github.com/mostafaalagamy/Metrolist)**: натхнення для плеєра.
 - **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** (GPL-3.0): потоки YouTube і SoundCloud.
@@ -242,11 +242,11 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 - **[MaterialKolor](https://github.com/jordond/MaterialKolor)** (MIT): кольори Material You з обкладинок.
 - **[Monocraft](https://github.com/IdreesInc/Monocraft)** (SIL OFL 1.1): піксельний шрифт.
 
-## <img src="docs/readme/shape-7.svg" height="26" align="top"> Дисклеймер
+## <img src="docs/readme/s-disclaimer.svg" height="30" align="top"> Дисклеймер
 
 Nocturne це неофіційний клієнт, не пов'язаний з YouTube, Google, Spotify чи SoundCloud. Усі торгові марки належать їхнім власникам. Користуйся відповідно до умов сервісів і законів своєї країни.
 
-## <img src="docs/readme/shape-8.svg" height="26" align="top"> Ліцензія
+## <img src="docs/readme/s-license.svg" height="30" align="top"> Ліцензія
 
 Nocturne поширюється за ліцензією [GNU GPL v3.0](LICENSE): код відкритий, його можна вільно використовувати, змінювати й поширювати за умови, що похідні роботи теж лишаються під GPL-3.0.
 
