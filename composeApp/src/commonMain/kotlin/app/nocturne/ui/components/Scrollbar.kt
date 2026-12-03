@@ -41,6 +41,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -141,7 +143,10 @@ private fun Modifier.bar(key: Any, padding: PaddingValues, make: () -> BarSource
     val inset = with(density) { 3.dp.toPx() }
     val grab = with(density) { 22.dp.toPx() }
     val minLen = with(density) { 36.dp.toPx() }
-    val top = with(density) { padding.calculateTopPadding().toPx() } + inset
+    // frameless desktop window: keep the thumb below the window buttons
+    val caption = if (app.nocturne.ui.WindowChrome.bar != null) with(density) { (app.nocturne.ui.WindowChrome.height + 6.dp).toPx() } else 0f
+    var windowY by remember { mutableStateOf(0f) }
+    val top = maxOf(with(density) { padding.calculateTopPadding().toPx() }, caption - windowY) + inset
     val bottom = with(density) { padding.calculateBottomPadding().toPx() } + inset
     val end = with(density) { padding.calculateEndPadding(dir).toPx() }.coerceAtMost(with(density) { 8.dp.toPx() })
 
@@ -156,6 +161,7 @@ private fun Modifier.bar(key: Any, padding: PaddingValues, make: () -> BarSource
     }
 
     this
+        .onGloballyPositioned { windowY = it.positionInWindow().y }
         .pointerInput(source) {
             awaitPointerEventScope {
                 while (true) {
