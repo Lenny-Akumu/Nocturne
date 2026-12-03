@@ -13,7 +13,7 @@ Material You 3 на Android · Mica / Acrylic на Windows 11 · одна код
 ![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/Compose-Multiplatform-4285F4?logo=jetpackcompose&logoColor=white)
 
-<a href="https://github.com/RookieEnough/Orion-Store"><img src="docs/orion-store-badge.png" height="56" alt="Get on Orion Store"/></a>
+<a href="https://rookieenough.github.io/Orion-Data/app/?id=nocturne"><img src="docs/orion-store-badge.png" height="56" alt="Get on Orion Store"/></a>
 
 </div>
 
@@ -78,7 +78,7 @@ Material You 3 на Android · Mica / Acrylic на Windows 11 · одна код
 
 Готові збірки лежать у [**Releases**](https://github.com/lenny-akumu/nocturne/releases) і в артефактах кожного запуску [**Actions**](https://github.com/lenny-akumu/nocturne/actions):
 
-- **Android**: `Nocturne-android.apk` (Android 8.0+), або через [**Orion Store**](https://github.com/RookieEnough/Orion-Store): знайди там Nocturne, оновлення приходитимуть самі
+- **Android**: `Nocturne-android.apk` (Android 8.0+), або через [**Orion Store**](https://rookieenough.github.io/Orion-Data/app/?id=nocturne), оновлення приходитимуть самі
 - **macOS** (Apple Silicon): `Nocturne-*-macos-arm64.dmg`: відкрий і перетягни Nocturne в «Програми». Застосунок не підписаний Apple, тому перший раз: правий клік → «Відкрити», а якщо пише «пошкоджений», виконай у Терміналі `xattr -cr /Applications/Nocturne.app`
 - **Windows**: `Nocturne-Setup-*.exe` — оновлення ставляться поверх, старі копії прибираються автоматично
 
