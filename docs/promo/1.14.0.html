@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{margin:0;box-sizing:border-box}
+body{width:1280px;height:680px;overflow:hidden;font-family:Inter,sans-serif;color:#fff;
+background:radial-gradient(900px 600px at 78% 40%,#5b2bb8 0%,rgba(60,24,130,.55) 40%,transparent 70%),
+radial-gradient(700px 500px at 10% 100%,#2a1260 0%,transparent 70%),linear-gradient(135deg,#0d0820,#160b33 55%,#1d0d44);position:relative}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(90deg,transparent 40%,#000)}
+.left{position:absolute;left:72px;top:64px;width:620px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:56px;height:56px;border-radius:15px}
+.pill{font-size:13px;font-weight:700;letter-spacing:2px;padding:6px 14px;border-radius:999px;background:rgba(160,120,255,.22);border:1px solid rgba(190,160,255,.4);color:#d9ccff}
+h1{font-family:'Inter Display',Inter;font-weight:800;font-size:96px;line-height:.98;margin-top:34px;letter-spacing:-2px}
+h1 span{background:linear-gradient(90deg,#fff,#c9b5ff);-webkit-background-clip:text;color:transparent}
+.plat{margin-top:18px;font-size:20px;color:#b9a6ff;font-weight:600}
+ul{list-style:none;margin-top:30px;padding:0}
+li{font-size:22px;line-height:1.75;color:#ece6ff;padding-left:26px;position:relative;font-weight:500}
+li:before{content:"";position:absolute;left:2px;top:15px;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#ff7ad9,#8b6bff)}
+.url{position:absolute;left:72px;bottom:38px;font-size:16px;color:rgba(255,255,255,.45)}
+.phone{position:absolute;width:250px;height:556px;border-radius:40px;background:#0b0b10;padding:9px;
+box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,255,255,.14) inset,0 0 60px rgba(140,90,255,.25)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:32px;display:block}
+.p1{left:770px;top:96px;transform:rotate(-4deg)}
+.p2{left:990px;top:58px;transform:rotate(3deg)}
+
+.mac{position:absolute;left:744px;top:56px;width:500px;height:568px;border-radius:24px;overflow:hidden;
+background:radial-gradient(420px 340px at 70% 20%,#7b4dff55,transparent 70%),linear-gradient(160deg,#2b1c63,#160d36 60%,#0f0828);
+box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 0 1.5px rgba(255,255,255,.12) inset,0 0 70px rgba(140,90,255,.25)}
+.menubar{height:28px;display:flex;align-items:center;gap:16px;padding:0 14px;font-size:12.5px;color:rgba(255,255,255,.85);background:rgba(20,12,40,.55)}
+.menubar b{font-weight:700}.menubar .apple{font-size:14px}.menubar .sp{flex:1}.menubar .mi{width:16px;height:16px;border-radius:4px;box-shadow:0 0 0 1.5px #a98bff}
+.win{position:absolute;left:28px;top:52px;right:28px;height:392px;border-radius:14px;background:rgba(22,16,40,.92);border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 50px rgba(0,0,0,.5);overflow:hidden}
+.tl{height:34px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px;color:rgba(255,255,255,.55)}
+.tl i{width:12px;height:12px;border-radius:50%}.tl span{margin-left:auto;margin-right:auto;padding-right:52px}
+.body{display:flex;height:358px}
+.side{width:104px;padding:12px 8px;border-right:1px solid rgba(255,255,255,.06);font-size:12.5px;color:rgba(255,255,255,.55)}
+.side div{padding:7px 10px;border-radius:8px}.side .on{background:rgba(139,107,255,.28);color:#fff;font-weight:600}
+.list{flex:1;padding:12px 22px 12px 14px;position:relative}
+.list .h{font-size:19px;font-weight:800;margin-bottom:10px}
+.hero{display:flex;gap:12px;align-items:flex-end;height:96px;border-radius:12px;overflow:hidden;position:relative;margin-bottom:8px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
+.hero div{position:relative;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,.7));width:100%}
+.hero b{display:block;font-size:13px}.hero span{font-size:11px;color:rgba(255,255,255,.7)}
+.row{display:flex;gap:10px;align-items:center;padding:6px;border-radius:9px;margin-bottom:4px;background:rgba(255,255,255,.04)}
+.row img{width:38px;height:38px;border-radius:7px}.row b{display:block;font-size:12.5px}.row span{font-size:11px;color:rgba(255,255,255,.55)}
+.thumb{position:absolute;right:6px;top:70px;width:7px;height:120px;border-radius:5px;background:linear-gradient(#ff7ad9,#8b6bff);box-shadow:0 0 16px rgba(255,122,217,.7)}
+.dock{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:12px;align-items:flex-end;padding:10px 14px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px)}
+.dock i{width:46px;height:46px;border-radius:12px;display:block}
+.dock .me{position:relative;transform:translateY(-14px)}.dock .me img{width:58px;height:58px;border-radius:14px;box-shadow:0 0 30px rgba(140,90,255,.7)}
+.dock .me:after{content:"";position:absolute;left:50%;bottom:-20px;width:5px;height:5px;border-radius:50%;background:#fff;transform:translateX(-50%)}
+</style></head><body><div class="dots"></div>
+<div class="left">
+<div class="brand"><img src="../icon.png"><div class="pill">UPDATE</div></div>
+<h1><span>Nocturne</span><br>1.14.0</h1>
+<div class="plat">Android · iPhone · Windows · macOS · Linux</div>
+<ul>
+<li>Nocturne for macOS (Apple Silicon)</li>
+<li>Scrollbars in every list</li>
+<li>Faster and lighter</li>
+<li>Bug fixes</li>
+</ul></div>
+<div class="url">github.com/Lenny-Akumu/Nocturne</div>
+<div class="mac">
+  <div class="menubar"><b>Nocturne</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="sp"></span><img src="../icon.png" class="mi"><span>Wed 12:41</span></div>
+  <div class="win">
+    <div class="tl"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Nocturne</span></div>
+    <div class="body">
+      <div class="side"><div class="on">Home</div><div>Search</div><div>Library</div><div>Podcasts</div><div>Radio</div></div>
+      <div class="list">
+        <div class="h">Good evening</div>
+        <div class="hero"><img src="big.jpg"><div><b>Lady Gaga · Paparazzi</b><span>Bloodmoon</span></div></div>
+        <div class="row"><img src="c0.jpg"><div><b>She Doesn't Mind (Hardstyle)</b><span>BAKI, ZYZZ</span></div></div>
+        <div class="row"><img src="c1.jpg"><div><b>Somewhere I Belong</b><span>Linkin Park</span></div></div>
+        <div class="row"><img src="c2.jpg"><div><b>ONYX</b><span>UdieNnx, HXVSAGE</span></div></div>
+        <div class="row"><img src="c3.jpg"><div><b>OUTSIDE HARDSTYLE</b><span>SICK CVNT</span></div></div>
+        <div class="thumb"></div>
+      </div>
+    </div>
+  </div>
+  <div class="dock"><i style="background:linear-gradient(135deg,#5ab2ff,#2a7bff)"></i><i style="background:linear-gradient(135deg,#ff9a5a,#ff5a5a)"></i><span class="me"><img src="../icon.png"></span><i style="background:linear-gradient(135deg,#7ee08a,#2cb34a)"></i><i style="background:linear-gradient(135deg,#c9c9d1,#8e8e98)"></i></div>
+</div></body></html>
