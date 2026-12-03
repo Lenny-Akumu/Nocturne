@@ -28,6 +28,10 @@
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-ios.ipa"><img src="https://img.shields.io/badge/iPhone-Download%20.ipa-8B6BFF?style=for-the-badge&logo=apple&logoColor=white" alt="Download for iPhone"></a>
 </p>
 
+<p align="center">
+  <a href="https://t.me/nocturne_mus"><img src="https://img.shields.io/badge/Telegram-Join%20the%20channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
+</p>
+
 <details>
 <summary><b>Where the music comes from</b></summary>
 <br>
