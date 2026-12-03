@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "1.14.0",
+        en = listOf("Nocturne for macOS (Apple Silicon)", "Scrollbars in every list", "Performance updates and optimisations", "Bug fixes"),
+        uk = listOf("Nocturne для macOS (Apple Silicon)", "Повзунок прокрутки в усіх списках", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
+    ),
+    ChangelogEntry(
         "1.13.3",
         en = listOf("PC: closing the window keeps Nocturne playing in the tray (Windows, Linux)", "PC: opening Nocturne again brings up the window that's already running", "Uses much less memory", "Covers in lists load faster", "Bug fixes"),
         uk = listOf("ПК: після закриття вікна Nocturne грає далі з трею (Windows, Linux)", "ПК: повторний запуск відкриває вже запущене вікно", "Значно менше споживання пам'яті", "Обкладинки в списках вантажаться швидше", "Виправлення помилок"),
