@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="docs/readme/hero.jpg" width="100%" alt="Nocturne: один музичний плеєр для YouTube Music, Spotify і SoundCloud">
+  <img src="docs/readme/hero.jpg" width="100%" alt="Nocturne: one music player for YouTube Music, Spotify and SoundCloud">
 </p>
 
-<p align="center">
+<<p align="center"><b>English</b> · <a href="README.uk.md">Українська</a></p>
+
+p align="center">
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest"><img src="https://img.shields.io/github/v/release/Lenny-Akumu/Nocturne?style=for-the-badge&label=Version&color=8B6BFF&labelColor=3B2A80&logo=github" alt="Version"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases"><img src="https://img.shields.io/github/downloads/Lenny-Akumu/Nocturne/total?style=for-the-badge&label=Downloads&color=FF7AD9&labelColor=7A1F63&logo=icloud&logoColor=white" alt="Downloads"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/stargazers"><img src="https://img.shields.io/github/stars/Lenny-Akumu/Nocturne?style=for-the-badge&label=Stars&color=FFB547&labelColor=7A4A00&logo=github" alt="Stars"></a>
@@ -10,8 +12,8 @@
 </p>
 
 <p align="center">
-  Музичний плеєр, який грає з <b>YouTube Music</b>, <b>Spotify</b> і <b>SoundCloud</b> в одному місці.<br>
-  Без реклами, з відкритим кодом, одна кодова база на Kotlin Multiplatform.
+  A music player that plays <b>YouTube Music</b>, <b>Spotify</b> and <b>SoundCloud</b> in one place.<br>
+  No ads, open source, one Kotlin Multiplatform codebase.
 </p>
 
 <p align="center">
@@ -27,227 +29,227 @@
 </p>
 
 <details>
-<summary><b>Звідки грає музика</b></summary>
+<summary><b>Where the music comes from</b></summary>
 <br>
 
-У кожного треку, альбому чи плейлиста є значок, звідки його взято.
+Every track, album and playlist shows a badge for where it came from.
 
-| | Джерело | Що доступно | Звідки йде звук |
+| | Source | What you get | Where the audio comes from |
 |---|---|---|---|
-| 🔴 | **YouTube Music** | головна стрічка, пошук (треки, альбоми, плейлисти, артисти), радіо, підказки пошуку | YouTube |
-| 🟢 | **Spotify** | пошук, альбоми, плейлисти, артисти, нові релізи | оригінальний запис у додатку Spotify (Premium), інакше той самий запис з YouTube Music |
-| 🟠 | **SoundCloud** | пошук, треки, сети, артисти, чарти | SoundCloud |
+| 🔴 | **YouTube Music** | home feed, search (songs, albums, playlists, artists), radio, search suggestions | YouTube |
+| 🟢 | **Spotify** | search, albums, playlists, artists, new releases | the original recording in the Spotify app (Premium), otherwise the same recording from YouTube Music |
+| 🟠 | **SoundCloud** | search, tracks, sets, artists, charts | SoundCloud |
 
-Посилання `music.youtube.com`, `youtube.com`, `open.spotify.com` і `soundcloud.com` можна вставити прямо в пошук, а на Android відкрити або «поділитися» ними в Nocturne.
+Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com` links straight into search, or open and share them to Nocturne on Android.
 
 </details>
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-screens.svg" height="30" align="top"> Скріни
+## <img src="docs/readme/s-screens.svg" height="30" align="top"> Screenshots
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="docs/screenshots/1.jpg" width="100%" alt="Головна"><br><sub>Головна</sub></td>
-    <td width="33%" align="center"><img src="docs/screenshots/2.jpg" width="100%" alt="Плеєр"><br><sub>Плеєр</sub></td>
-    <td width="33%" align="center"><img src="docs/screenshots/3.jpg" width="100%" alt="Текст пісні"><br><sub>Текст пісні</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/1.jpg" width="100%" alt="Home"><br><sub>Home</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/2.jpg" width="100%" alt="Player"><br><sub>Player</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/3.jpg" width="100%" alt="Lyrics"><br><sub>Synced lyrics</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><img src="docs/screenshots/4.jpg" width="100%" alt="Черга"><br><sub>Далі в черзі</sub></td>
-    <td width="33%" align="center"><img src="docs/screenshots/5.jpg" width="100%" alt="Пошук"><br><sub>Пошук по всіх сервісах</sub></td>
-    <td width="33%" align="center"><img src="docs/screenshots/6.jpg" width="100%" alt="Налаштування"><br><sub>Налаштування</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/4.jpg" width="100%" alt="Queue"><br><sub>Up next</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/5.jpg" width="100%" alt="Search"><br><sub>Search across services</sub></td>
+    <td width="33%" align="center"><img src="docs/screenshots/6.jpg" width="100%" alt="Settings"><br><sub>Settings</sub></td>
   </tr>
 </table>
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-features.svg" height="30" align="top"> Що вміє
+## <img src="docs/readme/s-features.svg" height="30" align="top"> Features
 
 <table>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-services.svg" height="48" alt=""><br>
-      <strong>Три сервіси в одному</strong><br>
-      Пошук, бібліотеки й рекомендації з YouTube Music, Spotify і SoundCloud. Вподобане й плейлисти синхронізуються з акаунтами.<br><br>
+      <strong>Three services in one</strong><br>
+      Search, libraries and recommendations from YouTube Music, Spotify and SoundCloud. Likes and playlists sync with your accounts.<br><br>
       <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-lyrics.svg" height="48" alt=""><br>
-      <strong>Тексти пісень</strong><br>
-      Синхронізований текст, переклад кожного рядка, власна синхронізація, картки з текстом для сторіс і розпізнавання тексту з пісні.<br><br>
-      <code>LRCLIB</code> <code>Переклад</code> <code>Віджет на ПК</code>
+      <strong>Lyrics</strong><br>
+      Synced lyrics, line-by-line translation, your own syncing, lyric cards for stories, and lyrics recognised from the song itself.<br><br>
+      <code>LRCLIB</code> <code>Translation</code> <code>Desktop widget</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-sound.svg" height="48" alt=""><br>
-      <strong>Звук</strong><br>
-      Еквалайзер з пресетами, Bass Boost, Slowed + Reverb, Nightcore, DJ-переходи, кросфейд і плавна зміна швидкості.<br><br>
+      <strong>Sound</strong><br>
+      Equalizer with presets, Bass Boost, Slowed + Reverb, Nightcore, DJ transitions, crossfade and smooth speed changes.<br><br>
       <code>EQ</code> <code>Slowed + Reverb</code> <code>Nightcore</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-together.svg" height="48" alt=""><br>
-      <strong>Слухати разом</strong><br>
-      Одна черга з друзями: чат, летючі емодзі, пропозиції пісень з голосуванням і плейлисти, які редагуєте разом.<br><br>
-      <code>Чат</code> <code>Реакції</code> <code>Спільні плейлисти</code>
+      <strong>Listen together</strong><br>
+      One queue with friends: chat, flying emoji, song suggestions with voting, and playlists you edit together.<br><br>
+      <code>Chat</code> <code>Reactions</code> <code>Shared playlists</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-radio.svg" height="48" alt=""><br>
-      <strong>Радіо й подкасти</strong><br>
-      Тисячі живих радіостанцій з будь-якої країни, підписки на подкасти з продовженням з місця зупинки і живий текст ефіру.<br><br>
-      <code>Радіо</code> <code>Подкасти</code> <code>Android Auto</code>
+      <strong>Radio and podcasts</strong><br>
+      Thousands of live stations from any country, podcast subscriptions that resume where you stopped, and live transcripts.<br><br>
+      <code>Radio</code> <code>Podcasts</code> <code>Android Auto</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-library.svg" height="48" alt=""><br>
-      <strong>Розумна бібліотека</strong><br>
-      Розумні плейлисти з власними правилами, мікси під настрій, капсула часу, статистика слухання й досягнення.<br><br>
-      <code>Мікси</code> <code>Статистика</code> <code>Досягнення</code>
+      <strong>A smart library</strong><br>
+      Smart playlists with your own rules, mood mixes, a time capsule, listening stats and achievements.<br><br>
+      <code>Mixes</code> <code>Stats</code> <code>Achievements</code>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-designs.svg" height="48" alt=""><br>
-      <strong>Шість дизайнів</strong><br>
-      Material You 3, Liquid Glass, Windows Aurora, Linux, Arch і Terminal на телефонах, планшетах і ПК. Сезонні ефекти й свій фон.<br><br>
+      <strong>Six designs</strong><br>
+      Material You 3, Liquid Glass, Windows Aurora, Linux, Arch and Terminal on phones, tablets and desktop. Seasonal effects and your own background.<br><br>
       <code>Material You</code> <code>Liquid Glass</code> <code>Aurora</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-desktop.svg" height="48" alt=""><br>
-      <strong>На ПК</strong><br>
-      Mica і Acrylic на Windows 11, трей, плаваючий міні-плеєр, глобальні гарячі клавіші, Discord Rich Presence і MPRIS на Linux.<br><br>
+      <strong>On desktop</strong><br>
+      Mica and Acrylic on Windows 11, system tray, a floating mini player, global hotkeys, Discord Rich Presence and MPRIS on Linux.<br><br>
       <code>Windows</code> <code>macOS</code> <code>Linux</code>
     </td>
   </tr>
 </table>
 
-### І ще
+### And more
 
-- **Що це грає?** Nocturne розпізнає пісню, яка звучить навколо.
-- **Пошук за текстом**: напиши рядок, який пам'ятаєш, і знайди пісню.
-- **Коментарі** з YouTube і SoundCloud з клікабельними таймкодами.
-- **Завантаження** пісень файлом і автозавантаження вподобаного через Wi-Fi.
-- **Синхронізація пристроїв** через QR-код: телефон, ПК і iPhone в одній бібліотеці.
-- **Скроблінг у Last.fm**, віджети будь-якого розміру, віджети на екрані блокування iPhone.
-- **13 мов інтерфейсу**: українська, англійська, польська, чеська, німецька, французька, іспанська, італійська, португальська, турецька, японська, корейська, китайська.
+- **What's playing?** Nocturne recognises the song playing around you.
+- **Search by lyrics**: type a line you remember and find the song.
+- **Comments** from YouTube and SoundCloud with clickable timestamps.
+- **Downloads**: save songs as files, and auto-download liked songs over Wi-Fi.
+- **Device sync** with a QR code: phone, PC and iPhone share one library.
+- **Last.fm scrobbling**, widgets in every size, and iPhone lock screen widgets.
+- **13 languages**: English, Ukrainian, Polish, Czech, German, French, Spanish, Italian, Portuguese, Turkish, Japanese, Korean, Chinese.
 
 <details>
-<summary><b>Гарячі клавіші на ПК</b></summary>
+<summary><b>Desktop hotkeys</b></summary>
 <br>
 
-| Клавіші | Дія |
+| Keys | Action |
 |---|---|
-| `Ctrl` + `Space` | відтворення / пауза |
-| `Ctrl` + `→` / `←` | наступний / попередній трек |
-| `Ctrl` + `Shift` + `→` / `←` | перемотка вперед / назад |
-| Медіаклавіші | працюють будь-де, поки щось грає |
-| `Esc` | назад |
+| `Ctrl` + `Space` | play / pause |
+| `Ctrl` + `→` / `←` | next / previous track |
+| `Ctrl` + `Shift` + `→` / `←` | seek forward / back |
+| Media keys | work anywhere while something plays |
+| `Esc` | back |
 
-Усі клавіші можна перепризначити в **Налаштування → Гарячі клавіші**, а на Windows вони працюють і коли вікно згорнуте.
+Every key can be changed in **Settings → Keyboard shortcuts**. On Windows they also work while the window is minimised.
 
 </details>
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-install.svg" height="30" align="top"> Встановлення
+## <img src="docs/readme/s-install.svg" height="30" align="top"> Install
 
-Кнопки вгорі завжди ведуть на останню версію. Усі збірки також лежать у [**Releases**](https://github.com/Lenny-Akumu/Nocturne/releases).
+The buttons at the top always point to the latest version. Every build is also on the [**Releases**](https://github.com/Lenny-Akumu/Nocturne/releases) page.
 
-| Платформа | Файл | Як поставити |
+| Platform | File | How to install |
 |---|---|---|
-| **Android** 8.0+ | `Nocturne-android.apk` | Відкрий APK, або встанови через [**Orion Store**](https://rookieenough.github.io/Orion-Data/app/?id=nocturne), тоді оновлення приходитимуть самі |
-| **Windows** 10 / 11 | `Nocturne-Setup.exe` | Запусти інсталятор. Аудіодвижок (libVLC) уже вбудований, оновлення ставляться з самого застосунку |
-| **macOS** (Apple Silicon) | `Nocturne-macos-arm64.dmg` | Відкрий dmg і перетягни Nocturne в «Програми» |
-| **Linux** x86_64 | `Nocturne-linux-x64.tar.gz` | Найпростіше однією командою, див. нижче |
-| **iPhone** | `Nocturne-ios.ipa` | Через TrollStore, SideStore або AltStore. Оновлення ставляться з застосунку |
+| **Android** 8.0+ | `Nocturne-android.apk` | Open the APK, or install from [**Orion Store**](https://rookieenough.github.io/Orion-Data/app/?id=nocturne) to get updates automatically |
+| **Windows** 10 / 11 | `Nocturne-Setup.exe` | Run the installer. The audio engine (libVLC) is built in, and updates install from the app |
+| **macOS** (Apple Silicon) | `Nocturne-macos-arm64.dmg` | Open the dmg and drag Nocturne to Applications |
+| **Linux** x86_64 | `Nocturne-linux-x64.tar.gz` | Easiest with one command, see below |
+| **iPhone** | `Nocturne-ios.ipa` | With TrollStore, SideStore or AltStore. Updates install from the app |
 
-> **macOS:** Nocturne не підписаний Apple. Якщо macOS пише, що застосунок пошкоджений або не відкривається, виконай один раз у Терміналі:
+> **macOS:** Nocturne isn't signed by Apple. If macOS says the app is damaged or can't be opened, run this once in Terminal:
 >
 > ```sh
 > xattr -cr /Applications/Nocturne.app
 > ```
 
-**Linux** однією командою: завантажить останню версію, за потреби поставить VLC, додасть Nocturne у меню застосунків і команду `nocturne`.
+**Linux** in one command: downloads the latest version, installs VLC if needed, and adds Nocturne to your app menu and a `nocturne` command.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.sh | sh
 ```
 
-Видалити: `curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.sh | sh -s -- --uninstall`
+Uninstall: `curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.sh | sh -s -- --uninstall`
 
 <details>
-<summary><b>Вхід в акаунти</b></summary>
+<summary><b>Signing in to your accounts</b></summary>
 <br>
 
-**Налаштування → Акаунти**: вхід, щоб підтягнути вподобані треки, плейлисти, альбоми й артистів.
+**Settings → Accounts**: sign in to bring in your liked songs, playlists, albums and artists.
 
-- **YouTube Music**: «Sign in with Google» на Android або вхід через QR-код з телефона на ПК.
-- **SoundCloud**: вхід у вбудованому браузері.
-- **Spotify**: створи застосунок на [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), додай Redirect URI `nocturne://spotify-callback` (Android, iOS) і `http://127.0.0.1:43821/callback` (ПК), у «User Management» додай email свого акаунта Spotify, встав **Client ID** у Налаштування → Акаунти → Spotify і натисни «Continue with Spotify». Вхід через PKCE, Client Secret не потрібен.
+- **YouTube Music**: "Sign in with Google" on Android, or sign in on the PC with a QR code from your phone.
+- **SoundCloud**: sign in with the built-in browser.
+- **Spotify**: create an app at [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard), add the Redirect URIs `nocturne://spotify-callback` (Android, iOS) and `http://127.0.0.1:43821/callback` (desktop), add your Spotify account's email under "User Management", paste the **Client ID** into Settings → Accounts → Spotify and tap "Continue with Spotify". Sign-in uses PKCE, no Client Secret needed.
 
 </details>
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-build.svg" height="30" align="top"> Збірка з вихідного коду
+## <img src="docs/readme/s-build.svg" height="30" align="top"> Building from source
 
-Потрібні **JDK 17+**, а для Android ще **Android SDK** (compileSdk 36).
+You need **JDK 17+**, and the **Android SDK** (compileSdk 36) for Android.
 
 ```bash
 # Android APK
 ./gradlew :composeApp:assembleRelease
 
-# Запустити десктоп-версію
+# Run the desktop app
 ./gradlew :composeApp:run
 
-# Образ застосунку для поточної ОС (Windows, macOS або Linux)
+# App image for the current OS (Windows, macOS or Linux)
 ./gradlew :composeApp:createReleaseDistributable
 ```
 
-Щоб підписати APK власним ключем, задай змінні середовища `NOCTURNE_KEYSTORE`, `NOCTURNE_KEYSTORE_PASSWORD`, `NOCTURNE_KEY_ALIAS` і `NOCTURNE_KEY_PASSWORD`. Без них використовується debug-ключ.
+To sign the APK with your own key, set `NOCTURNE_KEYSTORE`, `NOCTURNE_KEYSTORE_PASSWORD`, `NOCTURNE_KEY_ALIAS` and `NOCTURNE_KEY_PASSWORD`. Without them a debug key is used.
 
-Для CI додай у **Settings → Secrets and variables → Actions** секрети `NOCTURNE_KEYSTORE_BASE64` (вміст `.jks` у base64), `NOCTURNE_KEYSTORE_PASSWORD`, `NOCTURNE_KEY_ALIAS` і `NOCTURNE_KEY_PASSWORD`. Без них кожна збірка підписується новим тимчасовим ключем, і нова версія не встановиться поверх старої.
+For CI, add the secrets `NOCTURNE_KEYSTORE_BASE64` (your `.jks` in base64), `NOCTURNE_KEYSTORE_PASSWORD`, `NOCTURNE_KEY_ALIAS` and `NOCTURNE_KEY_PASSWORD` under **Settings → Secrets and variables → Actions**. Without them every build is signed with a new throwaway key, and a new version won't install over the old one.
 
-Версія задається в `composeApp/src/commonMain/kotlin/app/nocturne/BuildInfo.kt`. Реліз: **Actions → Build → Run workflow** з галочкою *release*, або пуш тегу `v<версія>`. Опис релізу береться з «Що нового» в `Changelog.kt`.
+The version lives in `composeApp/src/commonMain/kotlin/app/nocturne/BuildInfo.kt`. To release, run **Actions → Build → Run workflow** with *release* ticked, or push a `v<version>` tag. The release notes come from the app's "What's new" in `Changelog.kt`.
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-structure.svg" height="30" align="top"> Як влаштований проєкт
+## <img src="docs/readme/s-structure.svg" height="30" align="top"> How the project is built
 
 <table>
-  <tr><td><strong>Частина</strong></td><td><strong>Що робить</strong></td></tr>
-  <tr><td><code>composeApp/src/commonMain</code></td><td>Спільний UI (Compose Multiplatform, Material 3), моделі, черга плеєра, InnerTube (YouTube Music), Spotify Web API, LRCLIB, бібліотека</td></tr>
-  <tr><td><code>composeApp/src/jvmShared</code></td><td>Код для Android і ПК: NewPipe Extractor (потоки YouTube і SoundCloud), файлове сховище</td></tr>
-  <tr><td><code>composeApp/src/androidMain</code></td><td>Media3 ExoPlayer, MediaSessionService, Android Auto, віджети, Material You</td></tr>
-  <tr><td><code>composeApp/src/desktopMain</code></td><td>Вбудований libVLC (vlcj), Mica і Acrylic через DWM, трей, MPRIS, оновлення лише змінених файлів</td></tr>
-  <tr><td><code>composeApp/src/iosMain</code> · <code>iosApp</code></td><td>Плеєр і віджети для iPhone</td></tr>
-  <tr><td><code>.github/workflows/build.yml</code></td><td>Збірки для всіх платформ і релізи: кожна платформа додається в реліз, щойно зібралась</td></tr>
+  <tr><td><strong>Part</strong></td><td><strong>What it does</strong></td></tr>
+  <tr><td><code>composeApp/src/commonMain</code></td><td>Shared UI (Compose Multiplatform, Material 3), models, the player queue, InnerTube (YouTube Music), Spotify Web API, LRCLIB, the library</td></tr>
+  <tr><td><code>composeApp/src/jvmShared</code></td><td>Code shared by Android and desktop: NewPipe Extractor (YouTube and SoundCloud streams), file storage</td></tr>
+  <tr><td><code>composeApp/src/androidMain</code></td><td>Media3 ExoPlayer, MediaSessionService, Android Auto, widgets, Material You</td></tr>
+  <tr><td><code>composeApp/src/desktopMain</code></td><td>Bundled libVLC (vlcj), Mica and Acrylic through DWM, tray, MPRIS, updates that download only changed files</td></tr>
+  <tr><td><code>composeApp/src/iosMain</code> · <code>iosApp</code></td><td>The iPhone player and widgets</td></tr>
+  <tr><td><code>.github/workflows/build.yml</code></td><td>Builds for every platform and releases: each platform joins the release as soon as it's built</td></tr>
 </table>
 
-| Шар | Технології |
+| Layer | Stack |
 |---|---|
 | UI | Compose Multiplatform, Material 3, MaterialKolor, Coil 3 |
-| Мережа | Ktor, OkHttp, kotlinx.serialization |
-| Потоки | NewPipe Extractor |
-| Відтворення | Media3 ExoPlayer (Android), libVLC через vlcj (ПК), AVFoundation (iPhone) |
+| Network | Ktor, OkHttp, kotlinx.serialization |
+| Streams | NewPipe Extractor |
+| Playback | Media3 ExoPlayer (Android), libVLC through vlcj (desktop), AVFoundation (iPhone) |
 
 <p align="center"><img src="docs/readme/divider.svg" width="100%" alt=""></p>
 
-## <img src="docs/readme/s-thanks.svg" height="30" align="top"> Подяки
+## <img src="docs/readme/s-thanks.svg" height="30" align="top"> Credits
 
-- **[Metrolist](https://github.com/mostafaalagamy/Metrolist)**: натхнення для плеєра.
-- **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** (GPL-3.0): потоки YouTube і SoundCloud.
-- **[LRCLIB](https://lrclib.net)**: синхронізовані тексти пісень.
-- **[MaterialKolor](https://github.com/jordond/MaterialKolor)** (MIT): кольори Material You з обкладинок.
-- **[Monocraft](https://github.com/IdreesInc/Monocraft)** (SIL OFL 1.1): піксельний шрифт.
+- **[Metrolist](https://github.com/mostafaalagamy/Metrolist)**: inspiration for the player.
+- **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** (GPL-3.0): YouTube and SoundCloud streams.
+- **[LRCLIB](https://lrclib.net)**: synced lyrics.
+- **[MaterialKolor](https://github.com/jordond/MaterialKolor)** (MIT): Material You colours from artwork.
+- **[Monocraft](https://github.com/IdreesInc/Monocraft)** (SIL OFL 1.1): the pixel font.
 
-## <img src="docs/readme/s-disclaimer.svg" height="30" align="top"> Дисклеймер
+## <img src="docs/readme/s-disclaimer.svg" height="30" align="top"> Disclaimer
 
-Nocturne це неофіційний клієнт, не пов'язаний з YouTube, Google, Spotify чи SoundCloud. Усі торгові марки належать їхнім власникам. Користуйся відповідно до умов сервісів і законів своєї країни.
+Nocturne is an unofficial client and isn't affiliated with YouTube, Google, Spotify or SoundCloud. All trademarks belong to their owners. Use it in line with each service's terms and your local laws.
 
-## <img src="docs/readme/s-license.svg" height="30" align="top"> Ліцензія
+## <img src="docs/readme/s-license.svg" height="30" align="top"> License
 
-Nocturne поширюється за ліцензією [GNU GPL v3.0](LICENSE): код відкритий, його можна вільно використовувати, змінювати й поширювати за умови, що похідні роботи теж лишаються під GPL-3.0.
+Nocturne is released under the [GNU GPL v3.0](LICENSE): the code is open, and you're free to use, change and share it as long as derived works stay under GPL-3.0.
 
-<p align="center">Зроблено з 💜 для музики</p>
+<p align="center">Made with 💜 for music</p>
