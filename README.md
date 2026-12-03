@@ -2,9 +2,9 @@
   <img src="docs/readme/hero.jpg" width="100%" alt="Nocturne: one music player for YouTube Music, Spotify and SoundCloud">
 </p>
 
-<<p align="center"><b>English</b> · <a href="README.uk.md">Українська</a></p>
+<p align="center"><b>English</b> · <a href="README.uk.md">Українська</a></p>
 
-p align="center">
+<p align="center">
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest"><img src="https://img.shields.io/github/v/release/Lenny-Akumu/Nocturne?style=for-the-badge&label=Version&color=8B6BFF&labelColor=3B2A80&logo=github" alt="Version"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases"><img src="https://img.shields.io/github/downloads/Lenny-Akumu/Nocturne/total?style=for-the-badge&label=Downloads&color=FF7AD9&labelColor=7A1F63&logo=icloud&logoColor=white" alt="Downloads"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/stargazers"><img src="https://img.shields.io/github/stars/Lenny-Akumu/Nocturne?style=for-the-badge&label=Stars&color=FFB547&labelColor=7A4A00&logo=github" alt="Stars"></a>
