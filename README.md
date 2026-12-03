@@ -66,13 +66,13 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-8.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-services.svg" height="48" alt=""><br>
       <strong>Три сервіси в одному</strong><br>
       Пошук, бібліотеки й рекомендації з YouTube Music, Spotify і SoundCloud. Вподобане й плейлисти синхронізуються з акаунтами.<br><br>
       <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-6.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-lyrics.svg" height="48" alt=""><br>
       <strong>Тексти пісень</strong><br>
       Синхронізований текст, переклад кожного рядка, власна синхронізація, картки з текстом для сторіс і розпізнавання тексту з пісні.<br><br>
       <code>LRCLIB</code> <code>Переклад</code> <code>Віджет на ПК</code>
@@ -80,13 +80,13 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-4.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-sound.svg" height="48" alt=""><br>
       <strong>Звук</strong><br>
       Еквалайзер з пресетами, Bass Boost, Slowed + Reverb, Nightcore, DJ-переходи, кросфейд і плавна зміна швидкості.<br><br>
       <code>EQ</code> <code>Slowed + Reverb</code> <code>Nightcore</code>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-9.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-together.svg" height="48" alt=""><br>
       <strong>Слухати разом</strong><br>
       Одна черга з друзями: чат, летючі емодзі, пропозиції пісень з голосуванням і плейлисти, які редагуєте разом.<br><br>
       <code>Чат</code> <code>Реакції</code> <code>Спільні плейлисти</code>
@@ -94,13 +94,13 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-5.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-radio.svg" height="48" alt=""><br>
       <strong>Радіо й подкасти</strong><br>
       Тисячі живих радіостанцій з будь-якої країни, підписки на подкасти з продовженням з місця зупинки і живий текст ефіру.<br><br>
       <code>Радіо</code> <code>Подкасти</code> <code>Android Auto</code>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-3.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-library.svg" height="48" alt=""><br>
       <strong>Розумна бібліотека</strong><br>
       Розумні плейлисти з власними правилами, мікси під настрій, капсула часу, статистика слухання й досягнення.<br><br>
       <code>Мікси</code> <code>Статистика</code> <code>Досягнення</code>
@@ -108,13 +108,13 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-7.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-designs.svg" height="48" alt=""><br>
       <strong>Шість дизайнів</strong><br>
       Material You 3, Liquid Glass, Windows Aurora, Linux, Arch і Terminal на телефонах, планшетах і ПК. Сезонні ефекти й свій фон.<br><br>
       <code>Material You</code> <code>Liquid Glass</code> <code>Aurora</code>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/readme/shape-1.svg" height="40" alt=""><br>
+      <img src="docs/readme/f-desktop.svg" height="48" alt=""><br>
       <strong>На ПК</strong><br>
       Mica і Acrylic на Windows 11, трей, плаваючий міні-плеєр, глобальні гарячі клавіші, Discord Rich Presence і MPRIS на Linux.<br><br>
       <code>Windows</code> <code>macOS</code> <code>Linux</code>
