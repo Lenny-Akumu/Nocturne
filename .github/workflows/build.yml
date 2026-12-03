@@ -95,6 +95,7 @@ jobs:
         run: |
           mkdir -p out
           cp composeApp/build/outputs/apk/release/*.apk "out/Nocturne-${{ needs.meta.outputs.version }}-android.apk"
+          cp "out/Nocturne-${{ needs.meta.outputs.version }}-android.apk" out/Nocturne-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-android
@@ -223,6 +224,7 @@ jobs:
           python packaging/manifest.py --dir composeApp/build/compose/binaries/main-release/app/Nocturne --os windows \
             --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-windows.json --out dist
           mv dist/Nocturne-files-windows.json dist/Nocturne-patch-windows.json
+          cp "dist/Nocturne-Setup-${{ needs.meta.outputs.version }}.exe" dist/Nocturne-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-windows
@@ -272,6 +274,7 @@ jobs:
         run: |
           mkdir dist
           tar -C composeApp/build/compose/binaries/main-release/app -czf "dist/Nocturne-${{ needs.meta.outputs.version }}-linux-x64.tar.gz" Nocturne
+          cp "dist/Nocturne-${{ needs.meta.outputs.version }}-linux-x64.tar.gz" dist/Nocturne-linux-x64.tar.gz
           ls -la dist
       - name: Patch files
         env:
@@ -374,6 +377,7 @@ jobs:
           ln -s /Applications dmg/Applications
           printf 'Nocturne is not signed by Apple.\nIf macOS says it is damaged or cannot be opened, open Terminal and run:\n\n    xattr -cr /Applications/Nocturne.app\n\nNocturne не підписаний Apple.\nЯкщо macOS пише, що застосунок пошкоджений або не відкривається, відкрий Термінал і виконай:\n\n    xattr -cr /Applications/Nocturne.app\n' > "dmg/If Nocturne won't open.txt"
           hdiutil create -volname "Nocturne" -srcfolder dmg -ov -format UDZO "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg"
+          cp "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg" dist/Nocturne-macos-arm64.dmg
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -456,7 +460,7 @@ jobs:
         run: |
           mkdir -p out/Payload
           cp -R iosApp/build/Release-iphoneos/Nocturne.app out/Payload/
-          cd out && zip -qry "Nocturne-${{ needs.meta.outputs.version }}-ios.ipa" Payload && rm -rf Payload
+          cd out && zip -qry "Nocturne-${{ needs.meta.outputs.version }}-ios.ipa" Payload && rm -rf Payload && cp "Nocturne-${{ needs.meta.outputs.version }}-ios.ipa" Nocturne-ios.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-ios
