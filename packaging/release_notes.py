@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Release body from the app's own "What's new" (Changelog.kt, English): python3 release_notes.py <version> <out.md> [repo prev_tag]"""
+import re, sys
+
+version, out = sys.argv[1], sys.argv[2]
+src = open('composeApp/src/commonMain/kotlin/app/nocturne/data/Changelog.kt', encoding='utf-8').read()
+m = re.search(r'ChangelogEntry\(\s*"' + re.escape(version) + r'"\s*,\s*en\s*=\s*listOf\(', src)
+items = []
+if m:
+    i, depth, buf, in_str = m.end(), 1, '', False
+    while i < len(src) and depth:
+        c = src[i]
+        if in_str:
+            if c == '\\':
+                buf += src[i + 1]; i += 2; continue
+            if c == '"':
+                items.append(buf); buf = ''; in_str = False
+            else:
+                buf += c
+        elif c == '"':
+            in_str = True
+        elif c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+        i += 1
+lines = [f"## What's new in {version}", ''] + [f'- {x}' for x in items]
+if len(sys.argv) > 4 and sys.argv[4]:
+    lines += ['', f'**Full changelog**: https://github.com/{sys.argv[3]}/compare/{sys.argv[4]}...v{version}']
+open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+print('\n'.join(lines))
