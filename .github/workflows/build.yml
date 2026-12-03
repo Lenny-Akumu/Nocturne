@@ -348,6 +348,8 @@ jobs:
           mkdir -p "$dst"
           cp -R "$src/lib" "$dst/lib"
           cp -R "$src/plugins" "$dst/plugins"
+          # copying changes the plugins' timestamps, so VLC's cache would be stale on every start
+          rm -f "$dst/plugins/plugins.dat"
           hdiutil detach "$mnt" -quiet || true
           ls "$dst/lib"
           du -sh "$dst"
