@@ -22,7 +22,12 @@ class VlcAudioEngine : AudioEngine {
 
     private fun loadNative(): Boolean = runCatching {
         val bundled = bundledDir()
-        if (bundled != null) {
+        val mac = macBundledLib()
+        if (mac != null) {
+            // vlcj looks here first and points VLC_PLUGIN_PATH at ../plugins
+            System.setProperty("jna.library.path", mac.absolutePath)
+            systemVlc = NativeDiscovery().discover()
+        } else if (bundled != null) {
             NativeLibrary.addSearchPath("libvlc", bundled.absolutePath)
             NativeLibrary.addSearchPath("libvlccore", bundled.absolutePath)
             NativeLibrary.getInstance(File(bundled, "libvlccore.dll").absolutePath)
@@ -361,6 +366,11 @@ class VlcAudioEngine : AudioEngine {
     companion object {
         @Volatile var systemVlc = false
         const val RATE = 48000
+
+        /** macOS app: vlc/lib (libvlc.dylib) and vlc/plugins copied from VLC.app. */
+        fun macBundledLib(): File? = System.getProperty("compose.application.resources.dir")
+            ?.let { File(it, "vlc/lib") }
+            ?.takeIf { File(it, "libvlc.dylib").exists() }
 
         fun bundledDir(): File? = System.getProperty("compose.application.resources.dir")
             ?.let { File(it, "vlc") }

@@ -295,6 +295,99 @@ jobs:
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
           gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
 
+  macos:
+    name: macOS app
+    needs: meta
+    permissions:
+      contents: write
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Fetch Minecraft font
+        shell: bash
+        run: |
+          set +e
+          json=$(curl -sL -H "Authorization: Bearer ${{ github.token }}" https://api.github.com/repos/IdreesInc/Monocraft/releases/latest)
+          urls=$(echo "$json" | grep -o '"browser_download_url": *"[^"]*' | sed 's/.*"//')
+          mkdir -p "$RUNNER_TEMP/mc" composeApp/src/androidMain/res/font composeApp/src/desktopMain/resources/fonts
+          url=$(echo "$urls" | grep -iE '/Monocraft\.(ttf|otf)$' | head -1)
+          if [ -n "$url" ]; then
+            curl -sL "$url" -o "$RUNNER_TEMP/mc/font.${url##*.}"
+          else
+            zip=$(echo "$urls" | grep -iE 'ttf.*\.zip$|\.zip$' | head -1)
+            [ -n "$zip" ] && curl -sL "$zip" -o "$RUNNER_TEMP/mc/f.zip" && unzip -o -q "$RUNNER_TEMP/mc/f.zip" -d "$RUNNER_TEMP/mc/x"
+            f=$(find "$RUNNER_TEMP/mc" -iname 'Monocraft*.ttf' ! -iname '*bold*' ! -iname '*italic*' | head -1)
+            [ -z "$f" ] && f=$(find "$RUNNER_TEMP/mc" -iname 'Monocraft*.otf' ! -iname '*bold*' | head -1)
+            [ -n "$f" ] && cp "$f" "$RUNNER_TEMP/mc/font.${f##*.}"
+          fi
+          src=$(ls "$RUNNER_TEMP"/mc/font.* 2>/dev/null | head -1)
+          if [ -n "$src" ]; then
+            ext="${src##*.}"
+            cp "$src" "composeApp/src/androidMain/res/font/monocraft.$ext"
+            cp "$src" "composeApp/src/desktopMain/resources/fonts/monocraft.$ext"
+            echo "Font bundled: $src"
+          else
+            echo "Monocraft font not found, building without it"
+          fi
+          exit 0
+      - name: Bundle libVLC
+        run: |
+          ver=3.0.21
+          curl -sSfL "https://download.videolan.org/pub/videolan/vlc/$ver/macosx/vlc-$ver-arm64.dmg" -o "$RUNNER_TEMP/vlc.dmg"
+          mnt=$(hdiutil attach -nobrowse -readonly "$RUNNER_TEMP/vlc.dmg" | grep -o '/Volumes/.*' | tail -1)
+          src="$mnt/VLC.app/Contents/MacOS"
+          dst=composeApp/resources/macos/vlc
+          mkdir -p "$dst"
+          cp -R "$src/lib" "$dst/lib"
+          cp -R "$src/plugins" "$dst/plugins"
+          hdiutil detach "$mnt" -quiet || true
+          ls "$dst/lib"
+          du -sh "$dst"
+      - name: Build app image
+        run: |
+          set -o pipefail
+          ./gradlew :composeApp:createReleaseDistributable --continue 2>&1 | tee build.log
+      - name: Show compile errors
+        if: failure()
+        run: grep -E '^e:|error:|What went wrong' -A3 build.log | head -150
+      - name: Sign ad hoc
+        run: codesign --force --deep --sign - composeApp/build/compose/binaries/main-release/app/Nocturne.app
+      - name: Smoke test
+        timeout-minutes: 5
+        run: |
+          out="$RUNNER_TEMP/smoke.txt"
+          composeApp/build/compose/binaries/main-release/app/Nocturne.app/Contents/MacOS/Nocturne --smoke-test="$out" &
+          pid=$!
+          for i in $(seq 1 150); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+          kill $pid 2>/dev/null || true
+          cat "$out" 2>/dev/null || echo "No smoke report written"
+          grep -q "SMOKE OK" "$out"
+      - name: Package
+        run: |
+          mkdir -p dist dmg
+          cp -R composeApp/build/compose/binaries/main-release/app/Nocturne.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Nocturne" -srcfolder dmg -ov -format UDZO "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg"
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nocturne-macos
+          path: dist/*
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ needs.meta.outputs.version }}"
+          for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
+
   ios:
     name: iOS app
     needs: meta

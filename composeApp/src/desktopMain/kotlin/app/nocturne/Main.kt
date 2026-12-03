@@ -64,6 +64,7 @@ private fun smokeTest(output: File) {
         val engine = VlcAudioEngine()
         log("vlc available=${engine.available} bundled=${VlcAudioEngine.bundledDir() != null} dsp=${engine.dspActive}")
         if (isWindows && !engine.available) error("bundled VLC failed to load")
+        if (isMac && !engine.available) error("bundled VLC failed to load (mac=${VlcAudioEngine.macBundledLib()})")
         Class.forName("javafx.scene.web.WebView")
         log("javafx ok")
         javax.swing.SwingUtilities.invokeAndWait { AppGraph.init(engine) }

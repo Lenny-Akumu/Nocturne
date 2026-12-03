@@ -209,6 +209,19 @@ compose.desktop {
             linux {
                 iconFile.set(project.file("icons/nocturne-transparent-1024.png"))
             }
+            macOS {
+                iconFile.set(project.file("icons/nocturne.icns"))
+                bundleID = "app.nocturne.desktop"
+                appCategory = "public.app-category.music"
+                infoPlist {
+                    extraKeysRawXml = """
+                        <key>NSMicrophoneUsageDescription</key>
+                        <string>Nocturne listens to recognise the song playing around you.</string>
+                        <key>CFBundleURLTypes</key>
+                        <array><dict><key>CFBundleURLName</key><string>Nocturne link</string><key>CFBundleURLSchemes</key><array><string>nocturne</string></array></dict></array>
+                    """.trimIndent()
+                }
+            }
             windows {
                 iconFile.set(project.file("icons/nocturne.ico"))
                 menuGroup = "Nocturne"

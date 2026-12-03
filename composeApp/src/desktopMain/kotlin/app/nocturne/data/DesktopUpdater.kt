@@ -40,9 +40,11 @@ actual fun notifyRelease(title: String, text: String) {
     runCatching { Tray.show(title, text) }
 }
 
-actual fun isUpdateAsset(name: String): Boolean =
-    if (isWindows) name.contains("Setup", ignoreCase = true) && name.endsWith(".exe")
-    else name.endsWith("-linux-x64.tar.gz")
+actual fun isUpdateAsset(name: String): Boolean = when {
+    isWindows -> name.contains("Setup", ignoreCase = true) && name.endsWith(".exe")
+    app.nocturne.isMac -> name.endsWith("-macos-" + (if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64") + ".dmg")
+    else -> name.endsWith("-linux-x64.tar.gz")
+}
 
 // Unpacks next to the running copy, swaps it in once we exit, then starts the new one.
 private fun installLinux(archive: File) {
@@ -64,7 +66,11 @@ private fun installLinux(archive: File) {
 }
 
 // Windows list renamed after 1.13.1: those builds broke on non-Latin folder names and must take the installer
-actual val patchListName: String? = if (isWindows) "Nocturne-patch-windows.json" else "Nocturne-files-linux.json"
+actual val patchListName: String? = when {
+    isWindows -> "Nocturne-patch-windows.json"
+    app.nocturne.isMac -> null
+    else -> "Nocturne-files-linux.json"
+}
 
 @kotlinx.serialization.Serializable
 private class PatchFile(val p: String, val h: String, val s: Long, val u: String? = null, val x: Boolean = false)
