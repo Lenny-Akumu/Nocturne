@@ -388,6 +388,9 @@ internal fun ScreenHost(padding: PaddingValues) {
                     Screen.Radio -> app.nocturne.ui.screens.RadioView(inner)
                     is Screen.Collection -> CollectionScreen(screen.ref, inner)
                     is Screen.SettingsPage -> SettingsPage(screen.page, inner)
+                    Screen.Recaps -> app.nocturne.ui.screens.RecapsScreen(inner)
+                    is Screen.Recap -> app.nocturne.ui.screens.RecapScreen(screen.id, inner)
+                    is Screen.Tracks -> app.nocturne.ui.screens.TracksScreen(screen, inner)
                 }
             }
         }

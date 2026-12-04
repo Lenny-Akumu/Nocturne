@@ -89,6 +89,7 @@ fun ProfileScreen(padding: PaddingValues) {
                 }
             }
         }
+        item { RecapEntry() }
         item {
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
                 Text(t("Achievements"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))

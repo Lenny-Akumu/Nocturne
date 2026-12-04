@@ -78,7 +78,7 @@ fun TimeCapsuleCard(modifier: Modifier = Modifier) {
         modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF3B1E54), Color(0xFF9B3D6B), Color(0xFFE0915A))))
             .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
-            .clickable { graph.player.play(capsule.tracks, 0, t("Time capsule")) }
+            .clickable { graph.navigator.push(app.nocturne.ui.Screen.Tracks(t("Time capsule") + ": " + t(capsule.label), t(capsule.label), capsule.tracks)) }
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

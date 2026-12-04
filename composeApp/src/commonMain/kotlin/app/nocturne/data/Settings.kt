@@ -233,6 +233,7 @@ data class Settings(
     /** Achievement id -> unlock time. */
     val achievements: Map<String, Long> = emptyMap(),
     val capsuleDismissed: String = "",
+    val recapDismissed: String = "",
 )
 
 class SettingsStore {

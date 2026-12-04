@@ -51,6 +51,8 @@ data class LibraryData(
     val pulledLikes: Set<String> = emptySet(),
     /** Each service's likes as of the last sync (source name -> keys), to notice unlikes made there. */
     val remoteLikes: Map<String, List<String>> = emptyMap(),
+    /** Finished months for Recap ("year*12+month-1" -> totals), kept after the play log moves on. */
+    val recapArchive: Map<String, MonthSnap> = emptyMap(),
 )
 
 class Library(private val settings: SettingsStore) {
@@ -163,7 +165,8 @@ class Library(private val settings: SettingsStore) {
                 other.playlists.filter { o -> d.playlists.none { it.id == o.id } },
             history = (d.history + other.history).sortedByDescending { it.playedAt }.distinctBy { it.track.key }.take(2000),
             notInterested = (d.notInterested + other.notInterested).distinctBy { it.key },
-            plays = (d.plays + other.plays).distinctBy { it.k to it.t }.sortedByDescending { it.t }.take(10_000),
+            plays = (d.plays + other.plays).distinctBy { it.k to it.t }.sortedByDescending { it.t }.take(20_000),
+            recapArchive = other.recapArchive + d.recapArchive,
         )
     }
 
@@ -235,12 +238,14 @@ class Library(private val settings: SettingsStore) {
             d.copy(
                 history = history,
                 playCounts = d.playCounts + (track.key to (d.playCounts[track.key] ?: 0) + 1),
-                plays = (listOf(PlayEvent(track.key, now, track.artistNames, track.durationMs)) + d.plays).take(10_000),
+                plays = (listOf(PlayEvent(track.key, now, track.artistNames, track.durationMs)) + d.plays).take(20_000),
             )
         }
     }
 
-    fun clearHistory() = mutate { it.copy(history = emptyList(), playCounts = emptyMap(), plays = emptyList()) }
+    fun clearHistory() = mutate { it.copy(history = emptyList(), playCounts = emptyMap(), plays = emptyList(), recapArchive = emptyMap()) }
+
+    fun addRecapSnaps(snaps: Map<String, MonthSnap>) = mutate { it.copy(recapArchive = it.recapArchive + snaps) }
 
     fun trackFor(key: String): Track? = _state.value.history.firstOrNull { it.track.key == key }?.track
 
