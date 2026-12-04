@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import app.nocturne.ui.components.onRightClick
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -256,11 +258,21 @@ internal fun SplitSongResults(query: String, tracks: List<Track>, bottom: Dp, on
             .filterIsInstance<app.nocturne.model.MediaEntry.Collection>().take(10)
     }
     val top = tracks.firstOrNull() ?: return
+    val menu = app.nocturne.ui.components.LocalTrackMenu.current
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // phones: the songs go under the top result instead of being squeezed next to it
+    val narrow = maxWidth < 640.dp
     BarLazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottom)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                StyledBox(t("Top result"), Modifier.width(300.dp)) {
-                    Artwork(top.artworkUrl, Modifier.size(150.dp), trackShape(style))
+            val topBox: @Composable (Modifier) -> Unit = { m ->
+                StyledBox(t("Top result"), m) {
+                    Artwork(
+                        top.artworkUrl,
+                        Modifier.size(150.dp).clip(trackShape(style))
+                            .onRightClick { menu(top, app.nocturne.ui.components.TrackMenuContext()) }
+                            .combinedClickable(onClick = { onPlay(0) }, onLongClick = { menu(top, app.nocturne.ui.components.TrackMenuContext()) }),
+                        trackShape(style),
+                    )
                     Text(top.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = if (style == DesignStyle.LINUX) cs.onSurface else cs.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                     Text(t("Song") + " · " + top.artistNames, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -268,9 +280,18 @@ internal fun SplitSongResults(query: String, tracks: List<Track>, bottom: Dp, on
                         modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(cs.primary, cs.tertiary))).clickable { onPlay(0) }.padding(horizontal = 18.dp, vertical = 10.dp),
                     )
                 }
-                StyledBox(t("Songs"), Modifier.weight(1f)) {
+            }
+            val songs: @Composable (Modifier) -> Unit = { m ->
+                StyledBox(t("Songs"), m) {
                     tracks.drop(1).take(6).forEachIndexed { i, tr -> TrackRow(tr, onClick = { onPlay(i + 1) }) }
                 }
+            }
+            if (narrow) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                topBox(Modifier.fillMaxWidth())
+                if (tracks.size > 1) songs(Modifier.fillMaxWidth())
+            } else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                topBox(Modifier.width(300.dp))
+                songs(Modifier.weight(1f))
             }
         }
         if (artists.isNotEmpty()) item {
@@ -289,6 +310,7 @@ internal fun SplitSongResults(query: String, tracks: List<Track>, bottom: Dp, on
         }
         items(tracks.size - minOf(tracks.size, 7)) { n -> TrackRow(tracks[n + 7], onClick = { onPlay(n + 7) }) }
     }
+    }
 }
 
 /** Arch: fzf-style list with a preview of the hovered result. */
@@ -296,6 +318,7 @@ internal fun SplitSongResults(query: String, tracks: List<Track>, bottom: Dp, on
 internal fun ArchSongResults(tracks: List<Track>, bottom: Dp, onPlay: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     var preview by remember(tracks) { mutableStateOf(0) }
+    val menu = app.nocturne.ui.components.LocalTrackMenu.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 820.dp
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -307,7 +330,10 @@ internal fun ArchSongResults(tracks: List<Track>, bottom: Dp, onPlay: (Int) -> U
                         val hovered by hover.collectIsHoveredAsState()
                         androidx.compose.runtime.LaunchedEffect(hovered) { if (hovered) preview = i }
                         val on = i == preview
-                        Row(Modifier.fillMaxWidth().background(if (on) cs.surfaceContainerHigh else Color.Transparent).hoverable(hover).clickable { onPlay(i) }.padding(vertical = 2.dp)) {
+                        Row(Modifier.fillMaxWidth().background(if (on) cs.surfaceContainerHigh else Color.Transparent).hoverable(hover)
+                            .onRightClick { menu(tr, app.nocturne.ui.components.TrackMenuContext()) }
+                            .combinedClickable(onClick = { onPlay(i) }, onLongClick = { menu(tr, app.nocturne.ui.components.TrackMenuContext()) })
+                            .padding(end = 12.dp).padding(vertical = 2.dp)) {
                             Text(if (on) "> " else "  ", color = cs.primary, style = MaterialTheme.typography.bodyMedium)
                             Text(t("song").padEnd(7), color = cs.tertiary, style = MaterialTheme.typography.bodyMedium)
                             Text(tr.title, color = if (on) cs.primary else cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
