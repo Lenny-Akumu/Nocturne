@@ -3,6 +3,10 @@ package app.nocturne.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import app.nocturne.ui.components.onRightClick
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +59,21 @@ internal fun StyledPhoneBar(style: DesignStyle, onExpand: () -> Unit, modifier: 
     }
 }
 
+/** Like the regular mini player: tap opens, long-press / right-click shows the track menu, swipe skips. */
+@Composable
+private fun Modifier.barGestures(track: app.nocturne.model.Track, onExpand: () -> Unit): Modifier {
+    val menu = app.nocturne.ui.components.LocalTrackMenu.current
+    return onRightClick { menu(track, app.nocturne.ui.components.TrackMenuContext()) }
+        .pointerInput(Unit) {
+            var dx = 0f
+            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+                val p = AppGraph.instance.player
+                if (dx < -120) p.next() else if (dx > 120) p.previous()
+            }) { _, d -> dx += d }
+        }
+        .combinedClickable(onClick = onExpand, onLongClick = { menu(track, app.nocturne.ui.components.TrackMenuContext()) })
+}
+
 /** Height the screens keep free above the bar. */
 internal fun styledBarHeight(hasPlayer: Boolean) = if (hasPlayer) 150.dp else 70.dp
 
@@ -81,7 +100,7 @@ private fun ArchBar(onExpand: () -> Unit) {
     val player by p.state.collectAsState()
     Column(Modifier.fillMaxWidth().background(cs.background).border(1.dp, cs.outline, RectangleShape).padding(horizontal = 10.dp, vertical = 6.dp)) {
         player.current?.let { track ->
-            Row(Modifier.fillMaxWidth().clickable(onClick = onExpand), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().barGestures(track, onExpand), verticalAlignment = Alignment.CenterVertically) {
                 Text((if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶") + " ", color = Color(0xFFB8BB26), modifier = Modifier.clickable { p.toggle() })
                 Text(track.title, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(" ⏭", color = cs.onSurface, modifier = Modifier.clickable { p.next() })
@@ -99,7 +118,7 @@ private fun TerminalBar(onExpand: () -> Unit) {
     val player by p.state.collectAsState()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(cs.background).border(1.dp, cs.outline, RoundedCornerShape(12.dp)).padding(10.dp)) {
         player.current?.let { track ->
-            Row(Modifier.fillMaxWidth().clickable(onClick = onExpand), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().barGestures(track, onExpand), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(track.artworkUrl, Modifier.size(44.dp), RoundedCornerShape(8.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -127,7 +146,7 @@ internal fun LinuxBar(onExpand: () -> Unit, showTabs: Boolean = true) {
                 .drawBehind {
                     drawLine(Brush.horizontalGradient(listOf(Color(0xFF33CCFF), Color(0xFFEE66FF))), Offset(0f, size.height - 1.5.dp.toPx()), Offset(size.width * frac, size.height - 1.5.dp.toPx()), 3.dp.toPx())
                 }
-                .clickable(onClick = onExpand).padding(8.dp),
+                .barGestures(track, onExpand).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Artwork(track.artworkUrl, Modifier.size(44.dp), RoundedCornerShape(10.dp))
