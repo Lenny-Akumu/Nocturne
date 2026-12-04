@@ -116,7 +116,7 @@ fun GlassHome(
     }
     DisposableEffect(Unit) { onDispose { GlassChrome.inlineTitle = null } }
 
-    val recs = recommended.filterNot { graph.library.isBlocked(it) }
+    val recs = remember(recommended, library.notInterested) { recommended.filterNot { graph.library.isBlocked(it) } }
     val mostPlayed = graph.library.mostPlayed(16)
     val mixes = rememberMixes().ifEmpty {
         listOfNotNull(
@@ -171,7 +171,7 @@ fun GlassHome(
                     )
                 }
                 else -> s.forEachIndexed { idx, raw ->
-                    val section = raw.copy(items = raw.items.filterNot { it is MediaEntry.Song && graph.library.isBlocked(it.track) })
+                    val section = raw.copy(items = library.notInterested.let { raw.items.filterNot { it is MediaEntry.Song && graph.library.isBlocked(it.track) } })
                     if (section.items.isNotEmpty()) item(key = "s$idx:${section.title}") {
                         val songs = section.items.filterIsInstance<MediaEntry.Song>().map { it.track }
                         ShelfHeader(t(section.title), source = section.source)

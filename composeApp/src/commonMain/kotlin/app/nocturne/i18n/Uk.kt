@@ -332,6 +332,7 @@ internal object Uk {
         "None" to "Немає",
         "Normal" to "Звичайна",
         "Normalize volume" to "Вирівнювання гучності",
+        "Got it, fewer tracks like this" to "Зрозуміло, менше такого",
         "Not interested" to "Не цікавить",
         "Not paired with other devices yet" to "Ще не з’єднано з іншими пристроями",
         "Not set" to "Не задано",

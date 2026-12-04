@@ -116,7 +116,7 @@ fun MaterialHome(
             }
             item { app.nocturne.ui.screens.RecapReadyCard() }
             item { app.nocturne.ui.components.TimeCapsuleCard() }
-            val recs = recommended.filterNot { graph.library.isBlocked(it) }
+            val recs = library.notInterested.let { recommended.filterNot { graph.library.isBlocked(it) } }
             if (recs.isNotEmpty()) item {
                 androidx.compose.foundation.layout.Column(Modifier.seasonalStop()) { QuickGrid(t("Recommended for you"), recs) { i -> onPlay(recs, i, t("Recommended for you")) } }
             }
@@ -143,7 +143,7 @@ fun MaterialHome(
                     )
                 }
                 else -> s.forEach { raw ->
-                    val section = raw.copy(items = raw.items.filterNot { it is MediaEntry.Song && graph.library.isBlocked(it.track) })
+                    val section = raw.copy(items = library.notInterested.let { raw.items.filterNot { it is MediaEntry.Song && graph.library.isBlocked(it.track) } })
                     if (section.items.isNotEmpty()) item {
                         val title = t(section.title)
                         val songs = section.items.filterIsInstance<MediaEntry.Song>().map { it.track }

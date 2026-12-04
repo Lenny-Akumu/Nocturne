@@ -148,7 +148,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                 MenuItem(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from liked" else "Like") {
                     graph.toggleLike(track); close()
                 }
-                MenuItem(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); close() }
+                MenuItem(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); graph.toast(t("Got it, fewer tracks like this")); close() }
                 // Actions call into AppGraph-scoped objects only: the sheet's own scope dies with it.
                 MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") {
                     close()
