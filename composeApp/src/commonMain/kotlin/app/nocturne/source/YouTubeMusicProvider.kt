@@ -26,23 +26,28 @@ class YouTubeMusicProvider(
         if (isSignedIn) innerTube.rate(track.id, rating)
     }
 
-    private val videoCache = mutableMapOf<String, kotlinx.coroutines.CompletableDeferred<String?>>()
+    private val videoCache = LinkedHashMap<String, kotlinx.coroutines.CompletableDeferred<String?>>()
+    private val videoAt = HashMap<String, Long>()
 
-    fun clearVideoCache() = videoCache.clear()
+    fun clearVideoCache() { videoCache.clear(); videoAt.clear() }
 
     override suspend fun details(track: Track) = innerTube.details(track.id, track.albumId)
 
     override suspend fun videoStream(track: Track): String? {
+        // YouTube links die after ~6 h
+        if ((videoAt[track.id] ?: Long.MAX_VALUE) < app.nocturne.nowMillis() - 5 * 3600_000L) { videoCache.remove(track.id); videoAt.remove(track.id) }
         videoCache[track.id]?.let { return it.await() }
         val pending = kotlinx.coroutines.CompletableDeferred<String?>()
         videoCache[track.id] = pending
+        videoAt[track.id] = app.nocturne.nowMillis()
+        while (videoCache.size > 60) videoCache.keys.first().let { videoCache.remove(it); videoAt.remove(it) }
         // callers sit on Main; the "next" response is big, parse it off the UI thread
         val id = runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { innerTube.musicVideoId(track.id) }
         }.getOrDefault(track.id)
         val url = id?.let { runCatching { newPipe.videoStream(source, watchUrl(it), 480) }.getOrNull() }
         pending.complete(url)
-        if (url == null) videoCache.remove(track.id)
+        if (url == null) { videoCache.remove(track.id); videoAt.remove(track.id) }
         return url
     }
 
