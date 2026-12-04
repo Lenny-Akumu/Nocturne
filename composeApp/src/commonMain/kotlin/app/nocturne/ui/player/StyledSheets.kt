@@ -302,7 +302,7 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             Spacer(Modifier.width(6.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(150.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.width(160.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 presetNames(settings.customEqPresets).forEach { n ->
                     val on = settings.eqPreset == n
                     Text(
@@ -335,6 +335,17 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
                 LinuxLine(t("Crossfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec} s") { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        StyledFx(
+            heading = { Text(it, color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium) },
+            chip = { label, on, click ->
+                Text(
+                    label, color = if (on) Color(0xFF1A0710) else Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) LPink else Color.White.copy(alpha = 0.08f)).clickable(onClick = click).padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            },
+            line = { label, v, text, change -> LinuxLine(label, v, text, change) },
+        )
     }
 }
 
@@ -497,6 +508,17 @@ private fun ArchAudio(onDismiss: () -> Unit) {
             }
             Text(" ›", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { selectPreset(names[(at + 1) % names.size]) })
         }
+        StyledFx(
+            heading = { Text("$it:", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) },
+            chip = { label, on, click -> Text(if (on) "[x] $label" else "[ ] $label", color = if (on) GOrange else cs.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = click)) },
+            line = { label, v, text, change ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label.lowercase(), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(80.dp))
+                    BlockMeter(v, change, GOrange, GBg1, Modifier.weight(1f), cells = 24)
+                    Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp).padding(start = 8.dp))
+                }
+            },
+        )
         ArchKeys(
             "←" to (t("band") to { band = (band - 1 + Eq.bands.size) % Eq.bands.size }),
             "→" to (t("band") to { band = (band + 1) % Eq.bands.size }),
@@ -600,7 +622,7 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
         Row {
-            Column(Modifier.width(190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(8.dp)) {
+            Column(Modifier.width(190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp)) {
                 names.forEach { n ->
                     val on = n == settings.eqPreset
                     Text(
@@ -632,6 +654,19 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
                 TermMeter(t("speed"), speedFrac(settings.playbackSpeed), "${settings.playbackSpeed}x", TPeach) { f -> graph.settings.update { it.copy(playbackSpeed = speedOf(f)) } }
                 TermMeter(t("xfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec}s", TBlue) { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            StyledFx(
+                heading = { Text("# ${it.lowercase()}", color = TMuted, style = MaterialTheme.typography.bodyMedium) },
+                chip = { label, on, click ->
+                    Text(
+                        label.lowercase(), color = if (on) TPink else Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(if (on) TSurface else Color.Transparent).border(1.dp, TSurface, RoundedCornerShape(6.dp)).clickable(onClick = click).padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                },
+                line = { label, v, text, change -> TermMeter(label.lowercase(), v, text, TMauve, change) },
+            )
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) {
@@ -730,6 +765,40 @@ internal fun StyledPanel(style: DesignStyle, title: String, onDismiss: () -> Uni
             DesignStyle.LINUX -> LinuxCard(600.dp) { Column(body, content = content) }
             DesignStyle.ARCH -> ArchFrame(title, 640.dp) { Column(body, content = content) }
             else -> TermWindow("nocturne · $title", 640.dp, onDismiss) { Column(body, content = content) }
+        }
+    }
+}
+
+/** Versions (Slowed, Nightcore…), effects and reverb: the same set the Material sheet has, drawn by each design. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StyledFx(
+    heading: @Composable (String) -> Unit,
+    chip: @Composable (label: String, on: Boolean, onClick: () -> Unit) -> Unit,
+    line: @Composable (label: String, value: Float, text: String, onChange: (Float) -> Unit) -> Unit,
+) {
+    val graph = AppGraph.instance
+    val settings by graph.settings.state.collectAsState()
+    val fx = graph.player.audioFx
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        heading(t("Versions"))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            app.nocturne.player.TrackVersion.entries.forEach { v ->
+                val on = kotlin.math.abs(settings.playbackSpeed - v.speed) < 0.01f && kotlin.math.abs(settings.reverb - v.reverb) < 0.01f
+                chip(v.label, on) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
+            }
+        }
+        heading(t("Effects"))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (app.nocturne.player.AudioFx.NORMALIZE in fx) chip(t("Normalize volume"), settings.normalizeVolume) { graph.settings.update { it.copy(normalizeVolume = !it.normalizeVolume) } }
+            if (app.nocturne.player.AudioFx.SPATIAL in fx) chip(t("Spatial sound"), settings.spatialAudio) { graph.settings.update { it.copy(spatialAudio = !it.spatialAudio) } }
+            if (app.nocturne.player.AudioFx.EIGHT_D in fx) chip(t("8D audio"), settings.eightD) { graph.settings.update { it.copy(eightD = !it.eightD) } }
+            chip(t("Vocal remover"), settings.vocalRemover) { graph.settings.update { it.copy(vocalRemover = !it.vocalRemover) } }
+        }
+        if (app.nocturne.player.AudioFx.EQUALIZER in fx && app.nocturne.player.AudioFx.SPATIAL in fx) {
+            line(t("Reverb"), settings.reverb, if (settings.reverb < 0.01f) t("Off") else "${(settings.reverb * 100).roundToInt()}%") { f ->
+                graph.settings.update { it.copy(reverb = (f * 20).roundToInt() / 20f) }
+            }
         }
     }
 }

@@ -344,6 +344,8 @@ class VlcAudioEngine : AudioEngine {
     }
 
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {
+        // called before VLC booted (app start): wait for it, or the saved preset never applies
+        if (ready.count > 0) { runCatching { boot.execute { setEqualizer(enabled, gains) } }; return }
         if (dspActive) return dsp.setEq(enabled, gains)
         val f = factory ?: return
         async {

@@ -100,6 +100,9 @@ class PlayerController(
     private var extNoticed: String? = null
     private val ext: ExternalPlayer? get() = external?.takeIf { extKey != null && extKey == _state.value.current?.key }
     private val outside: Boolean get() = remote != null || ext != null
+    private var userPaused = false
+    private var endWatch: String? = null
+    private var stuckTicks = 0
 
     init {
         engine.setListener(this)
@@ -167,6 +170,12 @@ class PlayerController(
                     _state.update { it.copy(positionMs = engine.positionMs, durationMs = engine.durationMs.takeIf { d -> d > 0 } ?: it.current?.durationMs ?: 0) }
                 }
                 s.sleepAtMs?.let { if (nowMillis() >= it) { pause(); _state.update { st -> st.copy(sleepAtMs = null) } } }
+                // the stream ran out without an "ended" event (VLC reports some as stopped): move on anyway
+                val d = engine.durationMs
+                val key = s.current?.key
+                if (key != null && !s.isPlaying && !userPaused && loadingKey == null && !outside && !synced && d > 5000 && engine.positionMs >= d - 1500 && endWatch != key) {
+                    if (++stuckTicks >= 3) { stuckTicks = 0; endWatch = key; onEnded() }
+                } else stuckTicks = 0
                 if (++tick % 20 == 0 && s.isPlaying) save()
             }
         }
@@ -343,7 +352,14 @@ class PlayerController(
         // While loading, the engine still holds the previous media: play() would restart the old track.
         // flip the button right away; the engine's own event confirms (or corrects) it
         _state.update { it.copy(isPlaying = true) }
+        userPaused = false
         if (loadingKey != null) { pendingPlay = true; return }
+        // play on a song that already ran out: go on (or start it over at the end of the queue)
+        val d = engine.durationMs
+        if (loadedKey == cur.key && d > 5000 && engine.positionMs >= d - 1000) {
+            if (s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex) loadCurrent(0, true) else onEnded()
+            return
+        }
         if (loadedKey != cur.key || engine.durationMs <= 0 && !s.isBuffering) loadCurrent(s.positionMs, true) else engine.play()
     }
 
@@ -351,6 +367,7 @@ class PlayerController(
         remote?.let { it.send("pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
         ext?.let { e -> extSend(e, "pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
         _state.update { it.copy(isPlaying = false) }
+        userPaused = true
         if (loadingKey != null) pendingPlay = false
         engine.pause()
     }
@@ -838,6 +855,8 @@ class PlayerController(
 
     private fun loadCurrent(startMs: Long, playWhenReady: Boolean, startAt: (() -> Long)? = null) {
         val track = _state.value.current ?: return
+        userPaused = !playWhenReady
+        endWatch = null
         remote?.let { r ->
             val s = _state.value
             val from = (s.index - 50).coerceAtLeast(0)
