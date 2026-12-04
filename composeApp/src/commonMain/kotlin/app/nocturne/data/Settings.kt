@@ -67,6 +67,9 @@ data class Settings(
     // Settings → Features: name → on; missing = the feature's default
     val features: Map<String, Boolean> = emptyMap(),
     val playerPanelOpacity: Float = 1f,
+    val playerPanel: Boolean = true,
+    // panel grows/shrinks around the buttons, 0.5..1.5
+    val playerPanelSize: Float = 1f,
     val showSourceBadges: Boolean = true,
     val windowBackdrop: WindowBackdrop = WindowBackdrop.MICA,
     val compactLists: Boolean = false,
@@ -115,6 +118,8 @@ data class Settings(
     val customTitleBar: Boolean = true,
     val downloadFolder: String = "",
     val halloweenIcon: Boolean = false,
+    // 1..6 = WINTER_ICONS, 0 = off
+    val winterIcon: Int = 4,
     val fluentIcons: Boolean = true,
     val alarmOn: Boolean = false,
     val lyricsWidget: Boolean = false,

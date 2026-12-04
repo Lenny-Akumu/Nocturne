@@ -59,6 +59,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -449,7 +450,7 @@ fun PlayerCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
     val shape = RoundedCornerShape(if (style == DesignStyle.GLASS || style == DesignStyle.MATERIAL) 28.dp else 8.dp)
     Box(modifier, contentAlignment = Alignment.Center) {
         if (f > 0.01f) Box(
-            Modifier.matchParentSize().then(
+            Modifier.matchParentSize().playerPanelSize().then(
                 when (style) {
                     DesignStyle.GLASS -> Modifier.graphicsLayer { alpha = f.coerceAtMost(1f) }.liquidGlass(shape, elevation = 6.dp)
                         .then(if (f > 1f) Modifier.background(cs.surface.copy(alpha = 0.45f * (f - 1f)), shape) else Modifier)
@@ -465,7 +466,21 @@ fun PlayerCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
 }
 
 @Composable
-fun playerPanelOpacity(): Float = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.playerPanelOpacity
+fun playerPanelOpacity(): Float = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.let { if (it.playerPanel) it.playerPanelOpacity else 0f }
+
+/** Panel layer bigger or smaller than the buttons it sits under, per Settings. */
+@Composable
+fun Modifier.playerPanelSize(): Modifier {
+    val s = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.playerPanelSize.coerceIn(0.5f, 1.5f)
+    if (s == 1f) return this
+    return layout { m, c ->
+        val d = ((s - 1f) * 24.dp.toPx()).toInt()
+        val w = (c.maxWidth + 2 * d).coerceAtLeast(0)
+        val h = (c.maxHeight + 2 * d).coerceAtLeast(0)
+        val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, h))
+        layout(c.maxWidth, c.maxHeight) { p.place(-d, -d) }
+    }
+}
 
 /**
  * Player controls at the size picked in Settings: everything inside is laid out at a scaled density.

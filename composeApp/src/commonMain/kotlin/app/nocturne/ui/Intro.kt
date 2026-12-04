@@ -62,6 +62,7 @@ fun StartupIntro() {
             .background(cs.background),
         contentAlignment = Alignment.Center,
     ) {
+        if (remember { winterNow() }) Snowfall(Modifier.fillMaxSize())
         Canvas(Modifier.size(260.dp)) {
             val r = size.minDimension / 2 * (0.35f + 0.65f * ring.value)
             drawCircle(cs.primary.copy(alpha = 0.35f * (1f - ring.value)), r, style = Stroke(3.dp.toPx()))
@@ -86,6 +87,28 @@ fun StartupIntro() {
                     translationY = (1f - name.value) * 14.dp.toPx()
                 },
             )
+        }
+    }
+}
+
+private class IntroFlake(val x: Float, val y: Float, val r: Float, val speed: Float, val sway: Float, val phase: Float)
+
+/** Light snowfall for the winter launch. */
+@Composable
+private fun Snowfall(modifier: Modifier) {
+    val flakes = remember {
+        val rnd = kotlin.random.Random(11)
+        List(90) { IntroFlake(rnd.nextFloat(), rnd.nextFloat(), 1f + rnd.nextFloat() * 2.6f, 0.08f + rnd.nextFloat() * 0.14f, 6f + rnd.nextFloat() * 14f, rnd.nextFloat() * 6.28f) }
+    }
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(4f, tween(4000, easing = androidx.compose.animation.core.LinearEasing)) }
+    val white = androidx.compose.ui.graphics.Color.White
+    Canvas(modifier) {
+        val s = t.value
+        flakes.forEach { f ->
+            val y = ((f.y + s * f.speed) % 1f) * size.height
+            val x = f.x * size.width + kotlin.math.sin(s * 2.2f + f.phase) * f.sway * density
+            drawCircle(white.copy(alpha = 0.35f + f.r / 6f), f.r * density, androidx.compose.ui.geometry.Offset(x, y))
         }
     }
 }

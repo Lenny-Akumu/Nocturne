@@ -33,18 +33,18 @@ internal object AppIcon {
         private set
 
     /** Renders the chosen icon (the default uses the bundled PNGs) and returns it. */
-    fun update(background: IconBackground, palette: IconPalette, spooky: Boolean = false): List<BufferedImage> {
-        images = if (!spooky && !app.nocturne.ui.christian.Christian.active && background == IconBackground.SQUARE && palette == IconPalette.STANDARD) bundled
-        else runCatching { SIZES.map { render(it, background, palette, spooky) } }.getOrDefault(bundled)
+    fun update(background: IconBackground, palette: IconPalette, spooky: Boolean = false, winter: Int = 0): List<BufferedImage> {
+        images = if (!spooky && winter == 0 && !app.nocturne.ui.christian.Christian.active && background == IconBackground.SQUARE && palette == IconPalette.STANDARD) bundled
+        else runCatching { SIZES.map { render(it, background, palette, spooky, winter) } }.getOrDefault(bundled)
         return images
     }
 
-    private fun render(n: Int, background: IconBackground, palette: IconPalette, spooky: Boolean): BufferedImage {
+    private fun render(n: Int, background: IconBackground, palette: IconPalette, spooky: Boolean, winter: Int): BufferedImage {
         val bmp = ImageBitmap(n, n)
         val colors = palette.colors()
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bmp), Size(n.toFloat(), n.toFloat())) {
             drawRect(Color.Transparent, blendMode = BlendMode.Clear)
-            drawNocturneIcon(background, colors, spooky)
+            drawNocturneIcon(background, colors, spooky, winter)
         }
         return bmp.toAwtImage()
     }

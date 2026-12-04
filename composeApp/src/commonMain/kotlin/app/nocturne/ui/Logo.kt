@@ -12,5 +12,5 @@ import app.nocturne.data.IconBackground
 fun NocturneLogo(modifier: Modifier = Modifier, background: Boolean = true) {
     val s by AppGraph.instance.settings.state.collectAsState()
     val spooky = androidx.compose.runtime.remember { isHalloween() }
-    NocturneIcon(if (background) s.iconBackground else IconBackground.NONE, s.iconPalette, modifier, spooky)
+    NocturneIcon(if (background) s.iconBackground else IconBackground.NONE, s.iconPalette, modifier, spooky || s.halloweenIcon, s.winterIcon)
 }

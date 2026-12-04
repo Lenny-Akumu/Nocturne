@@ -33,27 +33,35 @@ import app.nocturne.ui.kit.optionRow
 @Composable
 fun AppIconSettings(s: Settings, set: ((Settings) -> Settings) -> Unit) {
     fun choose(bg: IconBackground, pal: IconPalette) {
-        set { it.copy(iconBackground = bg, iconPalette = pal, halloweenIcon = false) }
+        set { it.copy(iconBackground = bg, iconPalette = pal, halloweenIcon = false, winterIcon = 0) }
         applyAppIcon(bg, pal)
     }
     IconRow("Seasonal") {
         IconTile("Halloween", s.halloweenIcon, {
             val on = !s.halloweenIcon
-            set { it.copy(halloweenIcon = on) }
+            set { it.copy(halloweenIcon = on, winterIcon = 0) }
             if (on) app.nocturne.data.Achievements.unlock("pumpkin")
             applyAppIcon(s.iconBackground, s.iconPalette, on)
         }) { NocturneIcon(IconBackground.SQUARE, s.iconPalette, it, halloween = true) }
+        app.nocturne.ui.WINTER_ICONS.forEachIndexed { i, name ->
+            val n = i + 1
+            IconTile(name, !s.halloweenIcon && s.winterIcon == n, {
+                val w = if (s.winterIcon == n) 0 else n
+                set { it.copy(winterIcon = w, halloweenIcon = false) }
+                applyAppIcon(s.iconBackground, s.iconPalette, false, w)
+            }) { NocturneIcon(IconBackground.SQUARE, s.iconPalette, it, winter = n) }
+        }
     }
     // iOS has no system accent to follow.
     val palettes = IconPalette.entries.filter { it != IconPalette.SYSTEM || platformKind != PlatformKind.IOS }
     IconRow("Background") {
         IconBackground.entries.forEach { bg ->
-            IconTile(bg.label, !s.halloweenIcon && bg == s.iconBackground, { choose(bg, s.iconPalette) }) { NocturneIcon(bg, s.iconPalette, it) }
+            IconTile(bg.label, !s.halloweenIcon && s.winterIcon == 0 && bg == s.iconBackground, { choose(bg, s.iconPalette) }) { NocturneIcon(bg, s.iconPalette, it) }
         }
     }
     IconRow("Color") {
         palettes.forEach { pal ->
-            IconTile(pal.label, !s.halloweenIcon && pal == s.iconPalette, { choose(s.iconBackground, pal) }) { NocturneIcon(s.iconBackground, pal, it) }
+            IconTile(pal.label, !s.halloweenIcon && s.winterIcon == 0 && pal == s.iconPalette, { choose(s.iconBackground, pal) }) { NocturneIcon(s.iconBackground, pal, it) }
         }
     }
 }

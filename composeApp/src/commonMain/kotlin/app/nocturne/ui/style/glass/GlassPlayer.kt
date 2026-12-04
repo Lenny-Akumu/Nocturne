@@ -2,6 +2,7 @@ package app.nocturne.ui.style.glass
 
 import app.nocturne.data.enabled
 import app.nocturne.data.on
+import app.nocturne.ui.player.playerPanelSize
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -306,8 +307,8 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
 private fun Capsule(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, tint: Color, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val f = app.nocturne.ui.player.playerPanelOpacity()
     Box(modifier, contentAlignment = Alignment.Center) {
-        if (f > 0.01f) GlassSurface(Modifier.matchParentSize().graphicsLayer { alpha = f.coerceAtMost(1f) }, shape, tint) {}
-        if (f > 1f) Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f * (f - 1f))))
+        if (f > 0.01f) GlassSurface(Modifier.matchParentSize().playerPanelSize().graphicsLayer { alpha = f.coerceAtMost(1f) }, shape, tint) {}
+        if (f > 1f) Box(Modifier.matchParentSize().playerPanelSize().clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f * (f - 1f))))
         content()
     }
 }

@@ -703,7 +703,7 @@ internal object Uk {
         "YouTube didn't answer in time" to "YouTube не відповів вчасно",
         "YouTube is slow to answer…" to "YouTube повільно відповідає…",
         "Open on YouTube" to "Відкрити на YouTube",
-        "Seasonal" to "Сезонна",
+        "Seasonal" to "Сезонні",
         "Halloween" to "Гелловін",
         "Spotify charts & playlists" to "Чарти й плейлисти Spotify",
         "Restart Nocturne to apply the window effect" to "Перезапустіть Nocturne, щоб застосувати ефект вікна",
@@ -1131,5 +1131,14 @@ internal object Uk {
         "Big buttons for the road" to "Великі кнопки для дороги",
         "Alarm" to "Будильник",
         "Wake up to music" to "Прокидайся під музику",
+        "The card behind the player controls" to "Картка під кнопками плеєра",
+        "Panel opacity" to "Прозорість підкладки",
+        "Panel size" to "Розмір підкладки",
+        "Snowcap" to "Сніжна шапка",
+        "Santa hat" to "Шапка Санти",
+        "Garland" to "Гірлянда",
+        "Candy cane" to "Льодяник",
+        "Aurora night" to "Північне сяйво",
+        "Bauble" to "Ялинкова куля",
     )
 }

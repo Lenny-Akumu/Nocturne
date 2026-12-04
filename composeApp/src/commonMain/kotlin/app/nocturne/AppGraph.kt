@@ -123,6 +123,11 @@ class AppGraph(val engine: AudioEngine) {
         app.nocturne.ui.christian.Christian.sync(settings.value)
         scope.launch { settings.state.collect { app.nocturne.ui.christian.Christian.sync(it) } }
         scope.launch { kotlinx.coroutines.delay(6000); runCatching { app.nocturne.ui.christian.seedServicePlaylist(this@AppGraph) } }
+        // launcher icon follows the setting after an update changed its default
+        scope.launch {
+            kotlinx.coroutines.delay(1500)
+            settings.value.let { s -> if (s.winterIcon > 0 && !s.halloweenIcon) runCatching { app.nocturne.ui.applyAppIcon(s.iconBackground, s.iconPalette, false, s.winterIcon) } }
+        }
         scope.launch {
             settings.state.distinctUntilChangedBy { it.uiLanguage }.drop(1).collect { app.nocturne.i18n.I18n.apply(it.uiLanguage) }
         }

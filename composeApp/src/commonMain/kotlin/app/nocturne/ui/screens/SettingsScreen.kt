@@ -405,7 +405,11 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         }
                         Toggle("Artwork-tinted player", "Theme the player with album colors", Icons.Rounded.Palette, s.playerArtworkTint) { v -> set { it.copy(playerArtworkTint = v) } }
                         SliderPref("Player button size", "${(s.playerButtonScale * 100).roundToInt()}%", s.playerButtonScale, 0.6f..1.6f, 9) { v -> set { it.copy(playerButtonScale = (v * 10).roundToInt() / 10f) } }
-                        SliderPref("Panel under the buttons", if (s.playerPanelOpacity < 0.01f) t("Off") else "${(s.playerPanelOpacity * 100).roundToInt()}%", s.playerPanelOpacity, 0f..2f, 19) { v -> set { it.copy(playerPanelOpacity = (v * 10).roundToInt() / 10f) } }
+                        Toggle("Panel under the buttons", "The card behind the player controls", Icons.Rounded.Tune, s.playerPanel) { v -> set { it.copy(playerPanel = v) } }
+                        if (s.playerPanel) {
+                            SliderPref("Panel opacity", if (s.playerPanelOpacity < 0.01f) t("Off") else "${(s.playerPanelOpacity * 100).roundToInt()}%", s.playerPanelOpacity, 0f..2f, 19) { v -> set { it.copy(playerPanelOpacity = (v * 10).roundToInt() / 10f) } }
+                            SliderPref("Panel size", "${(s.playerPanelSize * 100).roundToInt()}%", s.playerPanelSize, 0.5f..1.5f, 9) { v -> set { it.copy(playerPanelSize = (v * 10).roundToInt() / 10f) } }
+                        }
                         Header("Lists")
                         Toggle("Source badges", "Show YouTube Music / Spotify / SoundCloud icons", Icons.Rounded.Tune, s.showSourceBadges) { v -> set { it.copy(showSourceBadges = v) } }
                         Toggle("Compact lists", "Denser song rows", Icons.Rounded.FormatSize, s.compactLists) { v -> set { it.copy(compactLists = v) } }

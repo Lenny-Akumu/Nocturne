@@ -285,15 +285,16 @@ private fun launchApp() {
                 onDispose { java.awt.Toolkit.getDefaultToolkit().removeAWTEventListener(listener) }
             }
             val christian = settings.christianUnlocked && settings.christian
-            LaunchedEffect(settings.iconBackground, settings.iconPalette, settings.halloweenIcon, christian, settings.christianTheme) {
+            LaunchedEffect(settings.iconBackground, settings.iconPalette, settings.halloweenIcon, settings.winterIcon, christian, settings.christianTheme) {
                 val spooky = settings.halloweenIcon
-                val images = AppIcon.update(settings.iconBackground, settings.iconPalette, spooky)
+                val winter = if (spooky) 0 else settings.winterIcon
+                val images = AppIcon.update(settings.iconBackground, settings.iconPalette, spooky, winter)
                 images.takeIf { it.isNotEmpty() }?.let { window.iconImages = it }
                 AppTray.refreshIcon()
                 // Start menu / desktop shortcuts follow too (Windows)
-                val isDefault = !spooky && !christian && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
+                val isDefault = !spooky && winter == 0 && !christian && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val key = if (christian) "christian-${settings.iconBackground}" else if (spooky) "halloween" else "${settings.iconBackground}-${settings.iconPalette}"
+                    val key = if (christian) "christian-${settings.iconBackground}" else if (spooky) "halloween" else if (winter > 0) "winter-$winter" else "${settings.iconBackground}-${settings.iconPalette}"
                     ShellIcon.sync(key, isDefault, images)
                     LinuxDesktop.integrate(key, images)
                 }
