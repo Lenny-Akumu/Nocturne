@@ -729,27 +729,34 @@ class PlayerController(
     private class StreamEntry(val k: String, val u: String, val m: String? = null, val h: Boolean = false, val b: Int = 0, val c: String? = null, val at: Long)
 
     // resolved stream URLs survive restarts (they stay valid for hours), so the first song after launch skips extraction
+    // capped: hover prefetch adds an entry per row, a long browse would otherwise keep thousands of URLs
     private val streamCache: MutableMap<String, CachedStream> by lazy {
         val now = nowMillis()
         runCatching {
             json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), FileStore.read(STREAM_FILE) ?: "[]")
                 .filter { now - it.at < STREAM_TTL }
-                .associateTo(mutableMapOf()) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c), it.at) }
-        }.getOrDefault(mutableMapOf())
+                .sortedBy { it.at }
+                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c), it.at) }
+        }.getOrDefault(app.nocturne.data.Lru(STREAM_MAX))
     }
     private var streamSave: Job? = null
 
     private fun saveStreams() {
         streamSave?.cancel()
-        streamSave = scope.launch(Dispatchers.Default) {
+        streamSave = scope.launch {
             delay(1500)
-            val now = nowMillis()
-            val all = runCatching { streamCache.entries.toList() }.getOrNull() ?: return@launch
-            val list = all.filter { now - it.value.at < STREAM_TTL && !it.value.stream.url.startsWith("file") && !it.value.stream.url.startsWith("/") }
-                .sortedByDescending { it.value.at }.take(150)
-                .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at) }
-            runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
+            // snapshot here (the map is only touched on the main thread), encode and write off it
+            val all = streamCache.entries.map { it.key to it.value }
+            withContext(Dispatchers.Default) { writeStreams(all) }
         }
+    }
+
+    private fun writeStreams(all: List<Pair<String, CachedStream>>) {
+        val now = nowMillis()
+        val list = all.filter { now - it.second.at < STREAM_TTL && !it.second.stream.url.startsWith("file") && !it.second.stream.url.startsWith("/") }
+            .sortedByDescending { it.second.at }.take(150)
+            .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at) }
+        runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
     }
     private val inFlight = mutableMapOf<String, kotlinx.coroutines.Deferred<ResolvedStream>>()
     private var prefetchJob: Job? = null
@@ -903,9 +910,11 @@ class PlayerController(
                     started.exceptionOrNull()?.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
                 }
                 // vocal remover: prefer an official instrumental (bounded wait; the lookup finishes and caches anyway)
-                val inst = if (vocalWanted()) withTimeoutOrNull(4000) { instrumentals.find(track) } else null
+                // the original resolves meanwhile, so a miss doesn't add the lookup time on top
+                val original = if (vocalWanted()) async { runCatching { resolve(track) } } else null
+                val inst = if (original != null) withTimeoutOrNull(4000) { instrumentals.find(track) } else null
                 val instStream = inst?.let { runCatching { resolve(it) }.getOrNull() }
-                val stream = instStream ?: resolve(track)
+                val stream = instStream ?: original?.await()?.getOrThrow() ?: resolve(track)
                 if (_state.value.current?.key != track.key) { if (gen == loadGen) loadingKey = null; return@launch }
                 val play = pendingPlay ?: playWhenReady
                 val start = pendingStartMs ?: startAt?.invoke() ?: startMs
@@ -986,7 +995,8 @@ class PlayerController(
     // do that in the background right after launch, on a track you're likely to play anyway.
     private fun warmUp() {
         if (engine.fake) return
-        scope.launch(Dispatchers.Default) {
+        // main thread: resolve() offloads the network itself, its caches are plain maps
+        scope.launch {
             delay(400)
             if (loadingKey != null || loadedKey != null) return@launch
             val lib = library.state.value
@@ -1012,7 +1022,7 @@ class PlayerController(
         originalOrder = saved.queue
         if (settings.value.resumeOnStart) loadCurrent(saved.positionMs, true)
         // resolve the song that's up first right away, in the background, so pressing play is instant
-        else scope.launch(Dispatchers.Default) {
+        else scope.launch {
             _state.value.current?.let { runCatching { resolve(it) } }
         }
     }
@@ -1021,6 +1031,7 @@ class PlayerController(
         private const val QUEUE_FILE = "queue.json"
         private const val STREAM_FILE = "streams.json"
         private const val STREAM_TTL = 3 * 60 * 60 * 1000L
+        private const val STREAM_MAX = 300
         private const val HEDGE_MS = 4500L
         private const val SLEEP_FADE_MS = 30_000L
         private const val WAKE_FADE_MS = 60_000L
