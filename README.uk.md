@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/hero.jpg" width="100%" alt="Nocturne: один музичний плеєр для YouTube Music, Spotify і SoundCloud">
+  <img src="docs/readme/hero.webp" width="100%" alt="Nocturne: один музичний плеєр для YouTube Music, Spotify і SoundCloud">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Українська</b></p>
