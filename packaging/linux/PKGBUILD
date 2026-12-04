@@ -1,0 +1,25 @@
+# Arch / CachyOS / Manjaro / EndeavourOS:  makepkg -si
+pkgname=nocturne-bin
+pkgver=1.14.0
+pkgrel=1
+pkgdesc="YouTube Music, Spotify and SoundCloud in one player"
+arch=('x86_64')
+url="https://github.com/Lenny-Akumu/Nocturne"
+license=('custom')
+depends=('vlc' 'libxtst' 'libxrender' 'libxi' 'alsa-lib' 'fontconfig')
+optdepends=('xdg-utils: nocturne:// links' 'xorg-xrdb: picks up Xft.dpi scaling')
+provides=('nocturne')
+conflicts=('nocturne')
+options=('!strip' '!debug')
+source=("Nocturne-${pkgver}-linux-x64.tar.gz::${url}/releases/download/v${pkgver}/Nocturne-${pkgver}-linux-x64.tar.gz"
+        "nocturne.desktop")
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  install -d "$pkgdir/opt"
+  cp -a Nocturne "$pkgdir/opt/nocturne"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/nocturne/bin/Nocturne "$pkgdir/usr/bin/nocturne"
+  install -Dm644 nocturne.desktop "$pkgdir/usr/share/applications/nocturne.desktop"
+  install -Dm644 Nocturne/lib/Nocturne.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/nocturne.png"
+}

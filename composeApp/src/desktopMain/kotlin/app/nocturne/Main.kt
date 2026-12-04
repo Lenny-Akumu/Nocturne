@@ -80,6 +80,8 @@ private fun smokeTest(output: File) {
 }
 
 fun main(args: Array<String>) {
+    LinuxDesktop.relaunchIfNeeded(args)
+    LinuxDesktop.applyScale()
     // Must precede any skiko init: vsync-paced GPU frames (Direct3D on Windows keeps transparent windows hardware-composited).
     if (System.getProperty("skiko.vsync.enabled") == null) System.setProperty("skiko.vsync.enabled", "true")
     AppDirs.root = dataDir().apply { mkdirs() }
@@ -291,7 +293,9 @@ private fun launchApp() {
                 // Start menu / desktop shortcuts follow too (Windows)
                 val isDefault = !spooky && !christian && settings.iconBackground == app.nocturne.data.IconBackground.SQUARE && settings.iconPalette == app.nocturne.data.IconPalette.STANDARD
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    ShellIcon.sync(if (christian) "christian-${settings.iconBackground}" else if (spooky) "halloween" else "${settings.iconBackground}-${settings.iconPalette}", isDefault, images)
+                    val key = if (christian) "christian-${settings.iconBackground}" else if (spooky) "halloween" else "${settings.iconBackground}-${settings.iconPalette}"
+                    ShellIcon.sync(key, isDefault, images)
+                    LinuxDesktop.integrate(key, images)
                 }
             }
             MainWindow.window = window

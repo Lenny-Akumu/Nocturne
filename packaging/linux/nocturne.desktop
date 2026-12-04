@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Nocturne
+GenericName=Music Player
+Comment=YouTube Music, Spotify and SoundCloud in one player
+Exec=nocturne %u
+Icon=nocturne
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=music;player;youtube;spotify;soundcloud;
+MimeType=x-scheme-handler/nocturne;
+StartupWMClass=app-nocturne-MainKt
+StartupNotify=false

@@ -18,8 +18,23 @@ actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress:
         exitProcess(0)
     } else if (file.name.endsWith(".tar.gz")) {
         installLinux(file)
+    } else if (app.nocturne.isLinux) {
+        // .deb / .rpm: the distro's package installer takes it from here
+        runCatching { ProcessBuilder("xdg-open", file.absolutePath).start() }.getOrElse { Desktop.getDesktop().open(file) }
     } else {
         Desktop.getDesktop().open(file)
+    }
+}
+
+// how this copy got onto a Linux box: null = the tar.gz in a folder we can write to
+private val linuxPackage: String? by lazy {
+    val dir = appInstallDir()
+    when {
+        !app.nocturne.isLinux -> null
+        File("/var/lib/dpkg/info/nocturne.list").exists() -> "deb"
+        dir == "/opt/nocturne" && runCatching { ProcessBuilder("rpm", "-q", "nocturne").start().waitFor() == 0 }.getOrDefault(false) -> "rpm"
+        dir != null && !File(dir).canWrite() -> "other"
+        else -> null
     }
 }
 
@@ -43,7 +58,13 @@ actual fun notifyRelease(title: String, text: String) {
 actual fun isUpdateAsset(name: String): Boolean = when {
     isWindows -> name.contains("Setup", ignoreCase = true) && name.endsWith(".exe")
     app.nocturne.isMac -> name.endsWith("-macos-" + (if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64") + ".dmg")
-    else -> name.endsWith("-linux-x64.tar.gz")
+    else -> when (linuxPackage) {
+        "deb" -> name == "Nocturne-linux-x64.deb"
+        "rpm" -> name == "Nocturne-linux-x64.rpm"
+        // pacman / AUR and other read-only installs update through the package manager
+        "other" -> false
+        else -> name.endsWith("-linux-x64.tar.gz")
+    }
 }
 
 // Unpacks next to the running copy, swaps it in once we exit, then starts the new one.
@@ -66,9 +87,9 @@ private fun installLinux(archive: File) {
 }
 
 // Windows list renamed after 1.13.1: those builds broke on non-Latin folder names and must take the installer
-actual val patchListName: String? = when {
+actual val patchListName: String? get() = when {
     isWindows -> "Nocturne-patch-windows.json"
-    app.nocturne.isMac -> null
+    app.nocturne.isMac || linuxPackage != null -> null
     else -> "Nocturne-files-linux.json"
 }
 

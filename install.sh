@@ -33,6 +33,8 @@ if ! ldconfig -p 2>/dev/null | grep -q 'libvlc\.so'; then
   elif command -v dnf >/dev/null; then $SUDO dnf install -y vlc
   elif command -v pacman >/dev/null; then $SUDO pacman -S --noconfirm --needed vlc
   elif command -v zypper >/dev/null; then $SUDO zypper -n install vlc
+  elif command -v xbps-install >/dev/null; then $SUDO xbps-install -Sy vlc
+  elif command -v eopkg >/dev/null; then $SUDO eopkg it -y vlc
   else say "Couldn't install VLC automatically — install the 'vlc' package yourself."; fi
 fi
 

@@ -85,7 +85,6 @@ object AppTray {
     }
 }
 
-private val isLinux = System.getProperty("os.name").orEmpty().startsWith("Linux", ignoreCase = true)
 
 @DBusInterfaceName("org.kde.StatusNotifierItem")
 interface StatusNotifierItem : DBusInterface {

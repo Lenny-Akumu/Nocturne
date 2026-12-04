@@ -94,8 +94,7 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p out
-          cp composeApp/build/outputs/apk/release/*.apk "out/Nocturne-${{ needs.meta.outputs.version }}-android.apk"
-          cp "out/Nocturne-${{ needs.meta.outputs.version }}-android.apk" out/Nocturne-android.apk
+          cp composeApp/build/outputs/apk/release/*.apk out/Nocturne-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-android
@@ -214,7 +213,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # the previous release's file list: unchanged files keep its links, changed ones become this release's patch
-          prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
+          prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
           # the list is Nocturne-patch-windows.json since 1.13.2 (older builds must not see it); earlier ones had the old name
           if [ -n "$prev" ]; then
             gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-patch-windows.json" -D prev-files \
@@ -222,9 +221,8 @@ jobs:
             [ -f prev-files/Nocturne-patch-windows.json ] && mv prev-files/Nocturne-patch-windows.json prev-files/Nocturne-files-windows.json
           fi
           python packaging/manifest.py --dir composeApp/build/compose/binaries/main-release/app/Nocturne --os windows \
-            --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-windows.json --out dist
+            --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-windows.json --out dist --blobs pieces
           mv dist/Nocturne-files-windows.json dist/Nocturne-patch-windows.json
-          cp "dist/Nocturne-Setup-${{ needs.meta.outputs.version }}.exe" dist/Nocturne-Setup.exe
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-windows
@@ -238,6 +236,7 @@ jobs:
           tag="v${{ needs.meta.outputs.version }}"
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
           gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          python packaging/publish_files.py windows dist/Nocturne-patch-windows.json pieces
 
   linux:
     name: Linux build
@@ -273,17 +272,19 @@ jobs:
       - name: Package
         run: |
           mkdir dist
-          tar -C composeApp/build/compose/binaries/main-release/app -czf "dist/Nocturne-${{ needs.meta.outputs.version }}-linux-x64.tar.gz" Nocturne
-          cp "dist/Nocturne-${{ needs.meta.outputs.version }}-linux-x64.tar.gz" dist/Nocturne-linux-x64.tar.gz
+          tar -C composeApp/build/compose/binaries/main-release/app -czf dist/Nocturne-linux-x64.tar.gz Nocturne
+          sudo apt-get install -y -qq ruby ruby-dev rpm build-essential >/dev/null
+          sudo gem install --no-document fpm >/dev/null
+          packaging/linux/packages.sh composeApp/build/compose/binaries/main-release/app/Nocturne "${{ needs.meta.outputs.version }}" dist
           ls -la dist
       - name: Patch files
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
+          prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
           [ -n "$prev" ] && gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-files-linux.json" -D prev-files || true
           python3 packaging/manifest.py --dir composeApp/build/compose/binaries/main-release/app/Nocturne --os linux \
-            --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-linux.json --out dist
+            --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-linux.json --out dist --blobs pieces
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-linux
@@ -297,6 +298,7 @@ jobs:
           tag="v${{ needs.meta.outputs.version }}"
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
           gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          python3 packaging/publish_files.py linux dist/Nocturne-files-linux.json pieces
 
   macos:
     name: macOS app
@@ -378,8 +380,7 @@ jobs:
           cp -R composeApp/build/compose/binaries/main-release/app/Nocturne.app dmg/
           ln -s /Applications dmg/Applications
           printf 'Nocturne is not signed by Apple.\nIf macOS says it is damaged or cannot be opened, open Terminal and run:\n\n    xattr -cr /Applications/Nocturne.app\n\nNocturne не підписаний Apple.\nЯкщо macOS пише, що застосунок пошкоджений або не відкривається, відкрий Термінал і виконай:\n\n    xattr -cr /Applications/Nocturne.app\n' > "dmg/If Nocturne won't open.txt"
-          hdiutil create -volname "Nocturne" -srcfolder dmg -ov -format UDZO "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg"
-          cp "dist/Nocturne-${{ needs.meta.outputs.version }}-macos-arm64.dmg" dist/Nocturne-macos-arm64.dmg
+          hdiutil create -volname "Nocturne" -srcfolder dmg -ov -format UDZO dist/Nocturne-macos-arm64.dmg
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -462,7 +463,7 @@ jobs:
         run: |
           mkdir -p out/Payload
           cp -R iosApp/build/Release-iphoneos/Nocturne.app out/Payload/
-          cd out && zip -qry "Nocturne-${{ needs.meta.outputs.version }}-ios.ipa" Payload && rm -rf Payload && cp "Nocturne-${{ needs.meta.outputs.version }}-ios.ipa" Nocturne-ios.ipa
+          cd out && zip -qry Nocturne-ios.ipa Payload && rm -rf Payload
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-ios
@@ -534,8 +535,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" -q '.[].tag_name' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
+          prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" -q '.[].tag_name' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
           python3 packaging/release_notes.py "${{ needs.meta.outputs.version }}" notes.md "$GITHUB_REPOSITORY" "$prev"
+      - name: Store for update pieces
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # patch pieces live here so version releases only show the downloads
+          gh release view update-files -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create update-files -R "$GITHUB_REPOSITORY" \
+            --prerelease --latest=false --title "Update files" --notes "Pieces for in-app updates. Nothing to download here, grab Nocturne from the latest release."
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.meta.outputs.version }}

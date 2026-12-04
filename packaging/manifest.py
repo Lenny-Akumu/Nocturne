@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """File list for patch updates: every file of the app image with its SHA-256.
 
-Files unchanged since the previous release keep that release's download link; changed files are
-copied out as f-<os>-<hash> assets for this release. When there is no previous list, or too much
+Files unchanged since the previous release keep their download link; changed files are copied out
+as f-<os>-<hash> assets for the "update-files" release, so version releases only carry the installers. When there is no previous list, or too much
 changed (a new Java runtime, say), changed files get no link and the app falls back to the installer.
 """
 import argparse, hashlib, json, os, shutil, stat
@@ -16,6 +16,7 @@ ap.add_argument("--version", required=True)
 ap.add_argument("--repo", required=True)
 ap.add_argument("--prev")
 ap.add_argument("--out", required=True)
+ap.add_argument("--blobs", required=True)
 a = ap.parse_args()
 
 prev = {}
@@ -42,12 +43,14 @@ for base, _, names in os.walk(a.dir):
             e["x"] = True
         old = prev.get(rel)
         if old and old.get("h") == e["h"]:
-            e["u"] = old.get("u")
+            # links into old version releases are gone once those get tidied
+            e["u"] = old.get("u") if "/download/update-files/" in (old.get("u") or "") else None
         else:
             changed.append((e, full))
         files.append(e)
 
 os.makedirs(a.out, exist_ok=True)
+os.makedirs(a.blobs, exist_ok=True)
 size = sum(e["s"] for e, _ in changed)
 upload = bool(prev) and len(changed) <= MAX_FILES and size <= MAX_BYTES
 done = set()
@@ -56,9 +59,9 @@ for e, full in changed:
         e["u"] = None
         continue
     name = f"f-{a.os}-{e['h'][:20]}"
-    e["u"] = f"https://github.com/{a.repo}/releases/download/v{a.version}/{name}"
+    e["u"] = f"https://github.com/{a.repo}/releases/download/update-files/{name}"
     if name not in done:
-        shutil.copyfile(full, os.path.join(a.out, name))
+        shutil.copyfile(full, os.path.join(a.blobs, name))
         done.add(name)
 
 total = sum(f["s"] for f in files)
