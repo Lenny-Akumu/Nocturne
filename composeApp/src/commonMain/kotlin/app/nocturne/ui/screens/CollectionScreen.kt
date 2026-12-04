@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
@@ -113,6 +114,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var addAll by remember { mutableStateOf(false) }
+    var transfer by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     var covering by remember { mutableStateOf(false) }
     var showAll by remember(ref.key) { mutableStateOf(false) }
@@ -218,6 +220,9 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                             Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist")
                         }
                     }
+                    if (header.type != CollectionType.ARTIST) FilledTonalIconButton(onClick = { transfer = true }, enabled = tracks.isNotEmpty()) {
+                        Icon(Icons.Rounded.SwapHoriz, t("Copy to another service"))
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
             }
@@ -315,6 +320,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     if (addAll) {
         AddToPlaylistDialog(p?.tracks.orEmpty(), onDismiss = { addAll = false })
     }
+    if (transfer) TransferDialog(header, p?.tracks.orEmpty(), local) { transfer = false }
 }
 
 @Composable
@@ -613,4 +619,51 @@ private fun removeMany(tracks: List<app.nocturne.model.Track>, ctx: TrackMenuCon
             g.toast(t("Removed %s songs", tracks.size)) { tracks.forEach { g.toggleLike(it) } }
         }
     }
+}
+
+// Same playlist rebuilt on another service (songs matched one by one), or saved into the Nocturne library.
+@Composable
+private fun TransferDialog(header: CollectionRef, tracks: List<Track>, local: Boolean, onDismiss: () -> Unit) {
+    val graph = AppGraph.instance
+    val targets = remember { graph.remotePlaylists.services().filter { local || it != header.source } }
+    var name by remember { mutableStateOf(header.displayTitle()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.SwapHoriz, null) },
+        title = { Text(t("Copy to another service")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(t("Name")) }, modifier = Modifier.fillMaxWidth())
+                if (targets.isEmpty() && local) Text(t("Sign in to YouTube Music, Spotify or SoundCloud in Accounts to copy playlists there."), style = MaterialTheme.typography.bodySmall)
+                targets.forEach { src ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable {
+                            graph.remotePlaylists.create(src, name, tracks)
+                            graph.toast(t("Copying %s songs to %s…", tracks.size, src.label))
+                            onDismiss()
+                        }.padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SourceBadge(src, size = 24.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(src.label, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                if (!local) Row(
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable {
+                        graph.library.createPlaylist(name.trim().ifBlank { header.displayTitle() }, tracks)
+                        graph.toast(t("Saved “%s” to your library", name.trim()))
+                        onDismiss()
+                    }.padding(vertical = 10.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    app.nocturne.ui.NocturneLogo(Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(t("Nocturne library"), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
+    )
 }
