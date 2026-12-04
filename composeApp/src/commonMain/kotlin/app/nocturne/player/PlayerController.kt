@@ -116,7 +116,8 @@ class PlayerController(
             var djFor: String? = null
             var djFrom = -1L
             while (isActive) {
-                delay(50)
+                // 20 Hz only for crossfades and the alarm swell; otherwise 4 checks a second are plenty
+                delay(if (settings.value.crossfadeSec > 0 || wakeAt > 0) 50 else 250)
                 val s = settings.value
                 val st = _state.value
                 val cf = s.crossfadeSec * 1000L
@@ -697,6 +698,7 @@ class PlayerController(
         loadedKey = null
         engine.stop()
         _state.update { PlayerState(shuffle = it.shuffle, repeat = it.repeat) }
+        saveJob?.cancel()
         FileStore.delete(QUEUE_FILE)
     }
 
@@ -977,17 +979,24 @@ class PlayerController(
 
     override fun onPlayingChanged(playing: Boolean) {
         _state.update { it.copy(isPlaying = playing, isBuffering = if (playing) false else it.isBuffering) }
-        if (!playing) save()
+        if (!playing) save(now = true)
     }
 
     override fun onBufferingChanged(buffering: Boolean) = _state.update { it.copy(isBuffering = buffering) }
 
-    private fun save() {
+    @kotlin.concurrent.Volatile private var saveJob: Job? = null
+
+    // [now] for pauses (the app may be closing); the rest encode the queue off the main thread, so no frame stutters every 10 s
+    private fun save(now: Boolean = false) {
         if (!settings.value.persistQueue) return
         val s = _state.value
         if (s.queue.isEmpty()) return
-        runCatching {
-            FileStore.write(QUEUE_FILE, json.encodeToString(SavedQueue.serializer(), SavedQueue(s.queue.take(300), s.index, if (outside) s.positionMs else engine.positionMs, s.queueTitle)))
+        val saved = SavedQueue(s.queue.take(300), s.index, if (outside) s.positionMs else engine.positionMs, s.queueTitle)
+        saveJob?.cancel()
+        if (now) { runCatching { FileStore.write(QUEUE_FILE, json.encodeToString(SavedQueue.serializer(), saved)) }; return }
+        saveJob = scope.launch(Dispatchers.Default) {
+            val text = runCatching { json.encodeToString(SavedQueue.serializer(), saved) }.getOrNull() ?: return@launch
+            if (isActive) runCatching { FileStore.write(QUEUE_FILE, text) }
         }
     }
 
