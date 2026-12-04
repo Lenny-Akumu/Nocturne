@@ -93,6 +93,7 @@ import app.nocturne.ui.player.Pane
 import app.nocturne.ui.player.PaneContent
 import app.nocturne.ui.player.PlayerSeekBar
 import app.nocturne.ui.player.TransportButton
+import app.nocturne.ui.player.PlayerControlsScale
 import app.nocturne.ui.player.pressAmount
 import app.nocturne.ui.theme.LocalDarkTheme
 import coil3.compose.AsyncImage
@@ -200,7 +201,8 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
         PlayerSeekBar(state.positionMs, state.durationMs, state.progress, { graph.player.seekTo(it) }, Modifier.padding(horizontal = 24.dp).padding(top = 6.dp))
 
         // Transport capsule.
-        GlassSurface(
+        PlayerControlsScale(natural = 360.dp) {
+        Capsule(
             Modifier.glassAppear(120).padding(horizontal = 16.dp).padding(top = 10.dp).fillMaxWidth().height(if (tall) 108.dp else 90.dp),
             RoundedCornerShape(34.dp), tint,
         ) {
@@ -213,8 +215,11 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             }
         }
 
+        }
+
         // Action capsule.
-        GlassSurface(
+        PlayerControlsScale(natural = 360.dp) {
+        Capsule(
             Modifier.glassAppear(160).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = if (tall) 48.dp else 22.dp).fillMaxWidth().height(74.dp),
             RoundedCornerShape(26.dp), tint,
         ) {
@@ -233,6 +238,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
                     Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, Modifier.size(25.dp), tint = col)
                 }
             }
+        }
         }
     }
 }
@@ -290,5 +296,16 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
             transitionSpec = { (fadeIn(tween(140)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f), 0.6f)) togetherWith (fadeOut(tween(100)) + scaleOut(tween(100), 0.6f)) },
             label = "play",
         ) { on -> Icon(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, t(if (on) "Pause" else "Play"), Modifier.size(d * 0.46f), tint = fg) }
+    }
+}
+
+/** Glass capsule whose glass follows the player panel setting (0 = none, 2 = twice as solid). */
+@Composable
+private fun Capsule(modifier: Modifier, shape: androidx.compose.ui.graphics.Shape, tint: Color, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val f = app.nocturne.ui.player.playerPanelOpacity()
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (f > 0.01f) GlassSurface(Modifier.matchParentSize().graphicsLayer { alpha = f.coerceAtMost(1f) }, shape, tint) {}
+        if (f > 1f) Box(Modifier.matchParentSize().clip(shape).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f * (f - 1f))))
+        content()
     }
 }

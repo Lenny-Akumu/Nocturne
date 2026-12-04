@@ -60,6 +60,9 @@ data class Settings(
     val seekBarStyle: SeekBarStyle = SeekBarStyle.WAVE,
     val animatedBackground: Boolean = true,
     val playerArtworkTint: Boolean = true,
+    // full player: control size and the panel behind them (0 = none, 1 = the design's own, 2 = twice as solid)
+    val playerButtonScale: Float = 1f,
+    val playerPanelOpacity: Float = 1f,
     val showSourceBadges: Boolean = true,
     val windowBackdrop: WindowBackdrop = WindowBackdrop.MICA,
     val compactLists: Boolean = false,

@@ -393,6 +393,7 @@ private fun LinuxControls(track: Track) {
             }
             Text(clock(state.durationMs), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
         }
+        PlayerControlsScale(natural = 420.dp) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             ShuffleButton(state, { p.toggleShuffle() })
             Spacer(Modifier.width(26.dp))
@@ -409,6 +410,7 @@ private fun LinuxControls(track: Track) {
             SmallIcon(Icons.Rounded.SkipNext, t("Next"), Color.White, size = 32.dp) { p.next() }
             Spacer(Modifier.width(26.dp))
             SmallIcon(if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, t("Repeat"), if (state.repeat != RepeatMode.OFF) LPink else Color.White.copy(alpha = 0.7f)) { p.cycleRepeat() }
+        }
         }
     }
 }
@@ -583,6 +585,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                         Spacer(Modifier.weight(1f))
                         app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering) { p.seekTo(it) }
                         val liked = library.liked.any { it.key == track.key }
+                        PlayerControlsScale(natural = 420.dp) {
                         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             ShuffleButton(state, { p.toggleShuffle() })
                             SmallIcon(Icons.Rounded.SkipPrevious, t("Previous"), cs.onSurface) { p.previous() }
@@ -595,6 +598,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                             if (canComment(track)) SmallIcon(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurfaceVariant) { overlays.comments = true }
                             if (wide) SmallIcon(Icons.Rounded.ThumbDownOffAlt, t("Not interested"), cs.onSurfaceVariant) { graph.notInterested(track) }
                             EqButton(state.isPlaying, if (settings.eqEnabled) TGreen else cs.onSurfaceVariant) { overlays.audio = true }
+                        }
                         }
                     }
                 }

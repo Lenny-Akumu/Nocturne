@@ -26,6 +26,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -443,15 +444,42 @@ fun PlayerVolumeSlider(value: Float, onValueChange: (Float) -> Unit, modifier: M
 fun PlayerCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val m = when (LocalDesignStyle.current) {
-        DesignStyle.GLASS -> modifier.liquidGlass(RoundedCornerShape(28.dp), elevation = 6.dp)
-        DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> RoundedCornerShape(8.dp).let {
-            modifier.clip(it).background(if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.7f))
-                .border(1.dp, cs.onSurface.copy(alpha = if (dark) 0.08f else 0.06f), it)
-        }
-        DesignStyle.MATERIAL -> modifier.clip(RoundedCornerShape(28.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.55f))
+    val f = playerPanelOpacity()
+    val style = LocalDesignStyle.current
+    val shape = RoundedCornerShape(if (style == DesignStyle.GLASS || style == DesignStyle.MATERIAL) 28.dp else 8.dp)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (f > 0.01f) Box(
+            Modifier.matchParentSize().then(
+                when (style) {
+                    DesignStyle.GLASS -> Modifier.graphicsLayer { alpha = f.coerceAtMost(1f) }.liquidGlass(shape, elevation = 6.dp)
+                        .then(if (f > 1f) Modifier.background(cs.surface.copy(alpha = 0.45f * (f - 1f)), shape) else Modifier)
+                    DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> Modifier.clip(shape)
+                        .background(if (dark) Color.White.copy(alpha = if (f <= 1f) 0.05f * f else 0.05f + 0.2f * (f - 1f)) else Color.White.copy(alpha = (0.7f * f).coerceAtMost(1f)))
+                        .border(1.dp, cs.onSurface.copy(alpha = (if (dark) 0.08f else 0.06f) * f.coerceAtMost(1f)), shape)
+                    DesignStyle.MATERIAL -> Modifier.clip(shape).background(cs.surfaceContainerHighest.copy(alpha = if (f <= 1f) 0.55f * f else 0.55f + 0.45f * (f - 1f)))
+                },
+            ),
+        )
+        content()
     }
-    Box(m, contentAlignment = Alignment.Center, content = content)
+}
+
+@Composable
+fun playerPanelOpacity(): Float = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.playerPanelOpacity
+
+/**
+ * Player controls at the size picked in Settings: everything inside is laid out at a scaled density.
+ * Growth stops where a row that is [natural] wide at 1x would no longer fit.
+ */
+@Composable
+fun PlayerControlsScale(natural: Dp = 300.dp, content: @Composable () -> Unit) {
+    val want = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.playerButtonScale.coerceIn(0.6f, 1.6f)
+    if (want == 1f) return content()
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val k = if (want > 1f && maxWidth.value.isFinite()) minOf(want, maxOf(1f, maxWidth / natural)) else want
+        val d = LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density * k, d.fontScale), content = content)
+    }
 }
 
 /** Shuffle toggle; on smart shuffle it fills with the accent colour and gets a small four-point star. */

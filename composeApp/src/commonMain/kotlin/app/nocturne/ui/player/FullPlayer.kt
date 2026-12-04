@@ -433,9 +433,11 @@ private fun Controls(compact: Boolean = false, cards: Boolean = false) {
 
     PlayerSeekBar(state.positionMs, state.durationMs, state.progress, { graph.player.seekTo(it) }, inset, compact = compact)
 
-    if (cards) PlayerCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-        TransportRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 18.dp), compact)
-    } else TransportRow(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 12.dp), compact)
+    PlayerControlsScale(natural = 330.dp) {
+        if (cards) PlayerCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            TransportRow(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 18.dp), compact)
+        } else TransportRow(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 12.dp), compact)
+    }
 }
 
 @Composable
@@ -471,8 +473,10 @@ private fun BottomActions(pane: Pane, onPane: (Pane) -> Unit, hideArtworkToggle:
         }
     }
     // Material: segmented button group without the card.
-    if (card && LocalDesignStyle.current == DesignStyle.MATERIAL) Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() }
-    else if (card) PlayerCard(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() } else body()
+    PlayerControlsScale(natural = 330.dp) {
+        if (card && LocalDesignStyle.current == DesignStyle.MATERIAL) Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() }
+        else if (card) PlayerCard(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() } else body()
+    }
 }
 
 @Composable

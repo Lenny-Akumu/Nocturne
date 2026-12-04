@@ -758,6 +758,8 @@ internal object Uk {
         "Background position" to "Положення фону",
         "Drag the frame to pick the part that shows. Pinch, scroll or use the slider to zoom." to "Тягни рамку, щоб вибрати, яку частину видно. Збільшуй щипком, коліщатком або повзунком.",
         "Zoom" to "Масштаб",
+        "Player button size" to "Розмір кнопок плеєра",
+        "Panel under the buttons" to "Фон під кнопками",
         "Remove background" to "Прибрати фон",
         "you" to "ти",
         "Nickname" to "Нік",
