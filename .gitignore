@@ -17,3 +17,4 @@ iosApp/build/
 iosApp/*.xcodeproj
 iosApp/iosApp/Info.plist
 iosApp/xcode.log
+__pycache__/
