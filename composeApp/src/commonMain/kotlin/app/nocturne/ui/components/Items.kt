@@ -87,6 +87,9 @@ fun TrackRow(
     menuContext: TrackMenuContext = TrackMenuContext(),
     /** Play count as the service shows it (artist pages); takes the album's place. */
     plays: String? = null,
+    /** Non-null while picking several songs: whether this one is ticked. */
+    selection: Boolean? = null,
+    onSelect: (() -> Unit)? = null,
 ) {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
@@ -100,18 +103,25 @@ fun TrackRow(
     androidx.compose.runtime.LaunchedEffect(hovered) {
         if (hovered && !isCurrent) { kotlinx.coroutines.delay(350); graph.player.prefetch(track) }
     }
-    SwipeActions(track, menuContext) {
+    SwipeActions(track, menuContext, enabled = selection == null) {
     Row(
         modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .hoverable(hover)
+            .background(if (selection == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
             .onRightClick { menu(track, menuContext) }
-            .combinedClickable(onClick = onClick, onLongClick = { menu(track, menuContext) })
+            .combinedClickable(
+                onClick = if (selection != null && onSelect != null) onSelect else onClick,
+                onLongClick = onSelect ?: { menu(track, menuContext) },
+            )
             .padding(horizontal = 12.dp, vertical = if (dense) 4.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (index != null) {
+        if (selection != null) {
+            androidx.compose.material3.Checkbox(checked = selection, onCheckedChange = { onSelect?.invoke() })
+            Spacer(Modifier.width(4.dp))
+        } else if (index != null) {
             Text(
                 "$index",
                 Modifier.width(28.dp),

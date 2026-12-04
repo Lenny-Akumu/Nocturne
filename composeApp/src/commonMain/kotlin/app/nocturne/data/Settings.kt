@@ -74,6 +74,7 @@ data class Settings(
     val windowBackdrop: WindowBackdrop = WindowBackdrop.MICA,
     val compactLists: Boolean = false,
     val swipeLeft: String = "remove",
+    val playlistSort: Map<String, String> = emptyMap(),
     val swipeRight: String = "play_next",
     val uiScale: Float = 1f,
     val refreshRate: Int = 0, // display refresh in Hz; 0 = auto

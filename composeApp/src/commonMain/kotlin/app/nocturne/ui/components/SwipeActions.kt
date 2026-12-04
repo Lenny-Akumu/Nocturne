@@ -94,11 +94,11 @@ enum class SwipeAction(val id: String, val label: String, val icon: ImageVector,
 
 /** Swipe a song row: right reveals [start], left reveals [end]. Touch screens only. */
 @Composable
-fun SwipeActions(track: Track, ctx: TrackMenuContext, content: @Composable () -> Unit) {
+fun SwipeActions(track: Track, ctx: TrackMenuContext, enabled: Boolean = true, content: @Composable () -> Unit) {
     val settings by AppGraph.instance.settings.state.collectAsState()
     val start = SwipeAction.of(settings.swipeRight).takeIf { it.availableIn(ctx) }
     val end = SwipeAction.of(settings.swipeLeft).takeIf { it.availableIn(ctx) }
-    if (platformKind == PlatformKind.DESKTOP || (start == null && end == null)) { content(); return }
+    if (!enabled || platformKind == PlatformKind.DESKTOP || (start == null && end == null)) { content(); return }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val offset = remember { Animatable(0f) }

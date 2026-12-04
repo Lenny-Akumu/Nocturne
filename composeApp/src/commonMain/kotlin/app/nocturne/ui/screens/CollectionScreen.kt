@@ -1,5 +1,23 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SelectAll
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.nocturne.model.Track
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.material.icons.rounded.Groups
@@ -120,8 +138,17 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         }
     }
 
-    val p = localPage ?: page
+    val settings by graph.settings.state.collectAsState()
+    val sortable = ref.type != CollectionType.ARTIST
+    val sortMode = if (sortable) settings.playlistSort[ref.key] ?: "custom" else "custom"
+    val raw = localPage ?: page
+    val p = remember(raw, sortMode) { raw?.let { if (sortMode == "custom") it else it.copy(tracks = sortTracks(it.tracks, sortMode)) } }
     val header = p?.ref ?: ref
+    val canReorder = local && ref.id != LikedRef.id && sortMode == "custom"
+    var reorder by remember(ref.key) { mutableStateOf(false) }
+    var selected by remember(ref.key) { mutableStateOf<Set<String>?>(null) }
+    app.nocturne.ui.PlatformBackHandler(enabled = selected != null || reorder) { selected = null; reorder = false }
+    val pick: (Track) -> Unit = { tr -> val s = (selected ?: emptySet()).let { if (tr.key in it) it - tr.key else it + tr.key }; selected = s.takeIf { it.isNotEmpty() } }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playing by graph.player.state.collectAsState()
     val active = p?.let { pg -> playing.current?.key?.let { k -> pg.tracks.indexOfFirst { it.key == k } } }?.takeIf { it >= 0 }
@@ -203,6 +230,9 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
         item { topBar() }
         item { headerInfo() }
+        if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
+            ListTools(ref.key, sortMode, canReorder, reorder, { reorder = it; selected = null }) { selected = if (selected == null) emptySet() else null }
+        }
         when {
             p == null && error != null -> item {
                 MessageBox(Icons.Rounded.ErrorOutline, "Couldn't load", error, actionLabel = "Retry", onAction = { attempt++ })
@@ -215,7 +245,8 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                 }
                 val keys = app.nocturne.ui.components.occurrenceKeys(p.tracks)
                 val folds = header.type == CollectionType.ARTIST && p.tracks.size > ARTIST_PREVIEW
-                items(if (folds && !showAll) ARTIST_PREVIEW else p.tracks.size, key = { keys[it] }) { i ->
+                if (reorder && canReorder) reorderItems(ref.id, p.tracks)
+                else items(if (folds && !showAll) ARTIST_PREVIEW else p.tracks.size, key = { keys[it] }) { i ->
                     Box(rowMotion().padding(horizontal = 4.dp)) {
                         TrackRow(
                             p.tracks[i],
@@ -223,6 +254,8 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                             index = if (header.type == CollectionType.ALBUM) i + 1 else null,
                             plays = p.plays[p.tracks[i].key],
                             menuContext = TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null, inLiked = local && ref.id == LikedRef.id),
+                            selection = selected?.let { p.tracks[i].key in it },
+                            onSelect = if (sortable) ({ pick(p.tracks[i]) }) else null,
                         )
                     }
                 }
@@ -246,6 +279,15 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         }
     }
     }
+    }
+    selected?.let { sel ->
+        val tracks = p?.tracks.orEmpty()
+        SelectionBar(
+            tracks.filter { it.key in sel }, tracks,
+            TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null, inLiked = local && ref.id == LikedRef.id),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp),
+            onSelectAll = { selected = tracks.map { it.key }.toSet() },
+        ) { selected = null }
     }
     }
 
@@ -424,6 +466,151 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestionItems(track
             if (editRef != null) IconButton(onClick = { graph.remotePlaylists.add(editRef, listOf(tracks[i])) }) {
                 Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, t("Add to playlist"))
             }
+        }
+    }
+}
+
+private val SORTS = listOf("custom", "recent", "title", "artist", "album", "duration")
+
+private fun sortLabel(m: String) = when (m) {
+    "recent" -> "Recently added"; "title" -> "Title"; "artist" -> "Artist"; "album" -> "Album"; "duration" -> "Duration"; else -> "Custom order"
+}
+
+internal fun sortTracks(tracks: List<app.nocturne.model.Track>, mode: String): List<app.nocturne.model.Track> = when (mode) {
+    "recent" -> tracks.asReversed().toList()
+    "title" -> tracks.sortedBy { it.title.lowercase() }
+    "artist" -> tracks.sortedWith(compareBy({ it.artistNames.lowercase() }, { it.album?.lowercase() ?: "" }))
+    "album" -> tracks.sortedWith(compareBy({ it.album?.lowercase() ?: "\uFFFF" }, { it.title.lowercase() }))
+    "duration" -> tracks.sortedBy { it.durationMs }
+    else -> tracks
+}
+
+@Composable
+private fun ListTools(key: String, mode: String, canReorder: Boolean, reorder: Boolean, onReorder: (Boolean) -> Unit, onSelect: () -> Unit) {
+    val graph = AppGraph.instance
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            TextButton(onClick = { open = true }) {
+                Icon(Icons.AutoMirrored.Rounded.Sort, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(t(sortLabel(mode)))
+            }
+            androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }) {
+                SORTS.forEach { m ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(t(sortLabel(m))) },
+                        leadingIcon = { if (m == mode) Icon(Icons.Rounded.Check, null) },
+                        onClick = {
+                            open = false
+                            if (m != "custom") onReorder(false)
+                            graph.settings.update { it.copy(playlistSort = if (m == "custom") it.playlistSort - key else it.playlistSort + (key to m)) }
+                        },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        if (canReorder) TextButton(onClick = { onReorder(!reorder) }) {
+            Icon(if (reorder) Icons.Rounded.Check else Icons.Rounded.DragHandle, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(t(if (reorder) "Done" else "Edit order"))
+        }
+        IconButton(onClick = onSelect) { Icon(Icons.Rounded.Checklist, t("Select")) }
+    }
+}
+
+// Drag the handle to move a song; the order is saved when you let go.
+private fun androidx.compose.foundation.lazy.LazyListScope.reorderItems(id: String, source: List<app.nocturne.model.Track>) {
+    item(key = "reorder") {
+        val graph = AppGraph.instance
+        var order by remember(source) { mutableStateOf(source) }
+        var dragging by remember { mutableStateOf<String?>(null) }
+        var dy by remember { mutableStateOf(0f) }
+        var rowH by remember { mutableStateOf(1f) }
+        Column {
+            order.forEach { tr ->
+                androidx.compose.runtime.key(tr.key) {
+                    val me = dragging == tr.key
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .onSizeChanged { rowH = it.height.toFloat().coerceAtLeast(1f) }
+                            .zIndex(if (me) 1f else 0f)
+                            .graphicsLayer { if (me) { translationY = dy; shadowElevation = 12f } }
+                            .background(if (me) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent, MaterialTheme.shapes.medium)
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) { TrackRow(tr, onClick = {}) }
+                        Icon(
+                            Icons.Rounded.DragHandle, t("Move"),
+                            Modifier.padding(end = 8.dp).size(40.dp).padding(8.dp).pointerInput(tr.key) {
+                                detectDragGestures(
+                                    onDragStart = { dragging = tr.key; dy = 0f },
+                                    onDragEnd = { dragging = null; dy = 0f; graph.library.reorderPlaylist(id, order) },
+                                    onDragCancel = { dragging = null; dy = 0f },
+                                ) { change, drag ->
+                                    change.consume()
+                                    dy += drag.y
+                                    val i = order.indexOfFirst { it.key == tr.key }
+                                    if (dy > rowH / 2 && i < order.lastIndex) { order = order.toMutableList().apply { add(i + 1, removeAt(i)) }; dy -= rowH }
+                                    else if (dy < -rowH / 2 && i > 0) { order = order.toMutableList().apply { add(i - 1, removeAt(i)) }; dy += rowH }
+                                }
+                            },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionBar(
+    picked: List<app.nocturne.model.Track>, all: List<app.nocturne.model.Track>, ctx: TrackMenuContext,
+    modifier: Modifier, onSelectAll: () -> Unit, onClose: () -> Unit,
+) {
+    val graph = AppGraph.instance
+    var adding by remember { mutableStateOf(false) }
+    val cs = MaterialTheme.colorScheme
+    val none = picked.isEmpty()
+    Row(
+        modifier.padding(horizontal = 12.dp).fillMaxWidth().shadow(10.dp, RoundedCornerShape(28.dp))
+            .background(cs.secondaryContainer, RoundedCornerShape(28.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, t("Cancel")) }
+        Text(t("%s selected", picked.size), style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.End) {
+        IconButton(onClick = onSelectAll, enabled = picked.size < all.size) { Icon(Icons.Rounded.SelectAll, t("Select all")) }
+        IconButton(onClick = { graph.player.playNext(picked); graph.toast(t("Will play next")); onClose() }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, t("Play next")) }
+        IconButton(onClick = { graph.player.addToQueue(picked); graph.toast(t("Added to queue")); onClose() }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, t("Add to queue")) }
+        IconButton(onClick = { adding = true }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, t("Add to playlist")) }
+        IconButton(onClick = { graph.downloads.enqueue(picked); graph.toast(t("Downloading %s songs", picked.size)); onClose() }, enabled = !none) { Icon(Icons.Rounded.Download, t("Download")) }
+        if (ctx.playlistId != null || ctx.remotePlaylist != null || ctx.inLiked) IconButton(onClick = { removeMany(picked, ctx); onClose() }, enabled = !none) {
+            Icon(Icons.Rounded.Delete, t("Remove"), tint = cs.error)
+        }
+        }
+    }
+    if (adding) AddToPlaylistDialog(picked, onDismiss = { adding = false; onClose() })
+}
+
+private fun removeMany(tracks: List<app.nocturne.model.Track>, ctx: TrackMenuContext) {
+    val g = AppGraph.instance
+    when {
+        ctx.playlistId != null -> {
+            val before = g.library.playlist(ctx.playlistId)?.tracks.orEmpty()
+            tracks.forEach { g.library.removeFromPlaylist(ctx.playlistId, it) }
+            g.toast(t("Removed %s songs", tracks.size)) { g.library.reorderPlaylist(ctx.playlistId, before) }
+        }
+        ctx.remotePlaylist != null -> {
+            tracks.forEach { g.remotePlaylists.remove(ctx.remotePlaylist, it) }
+            g.toast(t("Removed %s songs", tracks.size)) { g.remotePlaylists.add(ctx.remotePlaylist, tracks) }
+        }
+        ctx.inLiked -> {
+            tracks.forEach { g.toggleLike(it) }
+            g.toast(t("Removed %s songs", tracks.size)) { tracks.forEach { g.toggleLike(it) } }
         }
     }
 }

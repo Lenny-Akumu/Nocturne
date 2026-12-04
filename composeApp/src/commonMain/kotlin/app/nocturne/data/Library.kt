@@ -201,6 +201,10 @@ class Library(private val settings: SettingsStore) {
         return p
     }
 
+    fun reorderPlaylist(id: String, tracks: List<Track>) = mutate { d ->
+        d.copy(playlists = d.playlists.map { p -> if (p.id != id) p else p.copy(tracks = tracks) })
+    }
+
     fun renamePlaylist(id: String, name: String) = mutate { d ->
         d.copy(playlists = d.playlists.map { if (it.id == id) it.copy(name = name) else it })
     }
