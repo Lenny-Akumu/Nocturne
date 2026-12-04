@@ -19,7 +19,7 @@ object Sfx {
     fun startup() = runCatching {
         val c = app.nocturne.ui.christian.Christian
         val s = app.nocturne.AppGraph.instance.settings.value
-        if (!c.active && s.santaSound && app.nocturne.ui.winterNow()) playClip("santa", santa, 0.9f)
+        if (!c.active && s.santaSound && app.nocturne.ui.winterNow()) playClip("santa", santa, 0.5f)
         else if (!c.active) playClip("startup", startup, 0.7f)
         else if (c.choir) playClip("choir", choir, 0.8f)
         else playClip("glory", glory, 0.9f)
