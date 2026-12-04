@@ -9,6 +9,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -39,7 +42,7 @@ private object VideoFactory {
 private class VideoFrames(url: String) {
     @Volatile var image: org.jetbrains.skia.Image? = null
     private var bytes = ByteArray(0)
-    var onFrame: () -> Unit = {}
+    val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
     val player: EmbeddedMediaPlayer? = VideoFactory.factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
 
     init {
@@ -66,7 +69,7 @@ private class VideoFrames(url: String) {
                     image = runCatching {
                         org.jetbrains.skia.Image.makeRaster(ImageInfo.makeN32(w, h, ColorAlphaType.OPAQUE), bytes, pitch)
                     }.getOrNull() ?: return
-                    SwingUtilities.invokeLater { onFrame() }
+                    SwingUtilities.invokeLater { listeners.forEach { it() } }
                 }
             }
             player.videoSurface().set(f.videoSurfaces().newVideoSurface(format, render, true))
@@ -80,13 +83,28 @@ private class VideoFrames(url: String) {
     }
 }
 
+// Artwork and backdrop share one decoder per url.
+private object SharedFrames {
+    private val map = HashMap<String, Pair<VideoFrames, Int>>()
+    fun acquire(url: String): VideoFrames = synchronized(map) {
+        val (f, n) = map[url] ?: (VideoFrames(url) to 0)
+        map[url] = f to n + 1
+        f
+    }
+    fun release(url: String) = synchronized(map) {
+        val (f, n) = map[url] ?: return
+        if (n <= 1) { map.remove(url); f.release() } else map[url] = f to n - 1
+    }
+}
+
 @Composable
-actual fun VideoSurface(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier, fit: Boolean) {
-    val frames = remember(url) { VideoFrames(url) }
+private fun rememberFrames(url: String, positionMs: Long, playing: Boolean, speed: Float): Pair<VideoFrames, Int> {
+    val frames = remember(url) { SharedFrames.acquire(url) }
     var tick by remember { mutableIntStateOf(0) }
     DisposableEffect(frames) {
-        frames.onFrame = { tick++ }
-        onDispose { frames.release() }
+        val l = { tick++; Unit }
+        frames.listeners.add(l)
+        onDispose { frames.listeners.remove(l); SharedFrames.release(url) }
     }
     LaunchedEffect(frames, playing) {
         val p = frames.player ?: return@LaunchedEffect
@@ -103,6 +121,25 @@ actual fun VideoSurface(url: String, positionMs: Long, playing: Boolean, speed: 
             if (t >= 0 && abs(t - positionMs) > 700) p.controls().setTime(positionMs)
         }
     }
+    return frames to tick
+}
+
+@Composable
+actual fun VideoBackdrop(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier) {
+    val (frames, tick) = rememberFrames(url, positionMs, playing, speed)
+    Canvas(modifier.blur(48.dp)) {
+        if (tick < 0) return@Canvas
+        val image = runCatching { frames.image?.toComposeImageBitmap() }.getOrNull() ?: return@Canvas
+        val scale = max(size.width / image.width, size.height / image.height)
+        val w = (image.width * scale).toInt()
+        val h = (image.height * scale).toInt()
+        drawImage(image, dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = IntSize(w, h), filterQuality = FilterQuality.Low)
+    }
+}
+
+@Composable
+actual fun VideoSurface(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier, fit: Boolean) {
+    val (frames, tick) = rememberFrames(url, positionMs, playing, speed)
     Canvas(modifier) {
         if (tick < 0) return@Canvas
         val image = runCatching { frames.image?.toComposeImageBitmap() }.getOrNull() ?: return@Canvas
