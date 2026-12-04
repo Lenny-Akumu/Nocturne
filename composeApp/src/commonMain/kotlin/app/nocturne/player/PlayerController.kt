@@ -724,6 +724,8 @@ class PlayerController(
         val s = _state.value
         engine.onQueueChanged(s.index > 0, s.hasNext || settings.value.autoplayRadio)
         save()
+        // "play next", reorders and radio refills: the new next song is ready at the handoff too
+        if (loadingKey == null && loadedKey != null && s.queue.getOrNull(s.index + 1) != null) prefetchNext()
     }
 
     private class CachedStream(val stream: ResolvedStream, val at: Long)
