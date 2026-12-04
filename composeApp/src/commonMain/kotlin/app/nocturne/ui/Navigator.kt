@@ -17,6 +17,7 @@ sealed interface Screen {
     data class Collection(val ref: CollectionRef) : Screen
     data class SettingsPage(val page: app.nocturne.ui.screens.SettingsCategory) : Screen
     data object Recaps : Screen
+    data object History : Screen
     data class Recap(val id: String) : Screen
     data class Tracks(val title: String, val subtitle: String, val tracks: List<app.nocturne.model.Track>) : Screen
 }

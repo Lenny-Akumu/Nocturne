@@ -38,6 +38,7 @@ import app.nocturne.ui.kit.FilledTonalButton
 import app.nocturne.ui.kit.FilterChip
 import app.nocturne.ui.kit.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import app.nocturne.ui.kit.OutlinedTextField
 import androidx.compose.material3.Text
@@ -292,5 +293,27 @@ private fun LocalMusic(padding: PaddingValues) {
         else -> TrackList(tracks.orEmpty(), t("On device"), padding, Icons.Rounded.LibraryMusic, "No music found",
             if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) "Put music into your Music folder or add a folder in Settings → Storage." else "Songs you download or copy to your phone will show up here.",
             action = { IconButton(onClick = { scope.launch { graph.local.rescan() } }) { Icon(Icons.Rounded.Refresh, "Rescan") } })
+    }
+}
+
+@Composable
+fun HistoryButton() {
+    val nav = AppGraph.instance.navigator
+    IconButton(onClick = { nav.push(app.nocturne.ui.Screen.History) }) {
+        Icon(Icons.Rounded.History, t("History"), tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+@Composable
+fun HistoryScreen(contentPadding: PaddingValues) {
+    val graph = AppGraph.instance
+    val library by graph.library.state.collectAsState()
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.padding(top = contentPadding.calculateTopPadding()).padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { graph.navigator.back() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            Text(t("History"), style = MaterialTheme.typography.headlineSmall)
+        }
+        TrackList(library.history.map { it.track }, t("History"), PaddingValues(bottom = contentPadding.calculateBottomPadding()), Icons.Rounded.History, "Nothing played yet", null,
+            action = { if (library.history.isNotEmpty()) IconButton(onClick = { graph.library.clearHistory() }) { Icon(Icons.Rounded.Delete, "Clear history") } })
     }
 }

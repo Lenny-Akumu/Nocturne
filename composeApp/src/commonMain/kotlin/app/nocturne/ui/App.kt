@@ -389,6 +389,7 @@ internal fun ScreenHost(padding: PaddingValues) {
                     is Screen.Collection -> CollectionScreen(screen.ref, inner)
                     is Screen.SettingsPage -> SettingsPage(screen.page, inner)
                     Screen.Recaps -> app.nocturne.ui.screens.RecapsScreen(inner)
+                    Screen.History -> app.nocturne.ui.screens.HistoryScreen(inner)
                     is Screen.Recap -> app.nocturne.ui.screens.RecapScreen(screen.id, inner)
                     is Screen.Tracks -> app.nocturne.ui.screens.TracksScreen(screen, inner)
                 }
@@ -424,6 +425,7 @@ private fun TopBar(padding: PaddingValues) {
                 Text(t("Nocturne"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
         }
+        app.nocturne.ui.screens.HistoryButton()
         IconButton(onClick = { nav.push(Screen.Profile) }) { app.nocturne.ui.components.ProfileAvatar(30.dp) }
         IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Rounded.Settings, "Settings") }
     }
