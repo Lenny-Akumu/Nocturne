@@ -31,7 +31,7 @@ FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
 for key, ic, accent, title, ext in BUTTONS:
     for lang, sub in SUB.items():
-        sub = SUB_TG[lang] if key == 'telegram' else f'{sub} {ext}'
+        sub = SUB_TG[lang] if key == 'telegram' else sub
         w, h = (250 if key in ('deb', 'rpm', 'targz', 'telegram') else 196), 72
         cw = len(ext) * 6.5 + 12
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
@@ -47,6 +47,8 @@ for key, ic, accent, title, ext in BUTTONS:
 <g transform="translate(24 24) scale(1)" fill="{accent}">{icon(ic)}</g>
 <text x="72" y="30" font-family="{FONT}" font-size="11.5" fill="#B9AEDB">{sub}</text>
 <text x="72" y="52" font-family="{FONT}" font-size="19" font-weight="700" fill="#FFFFFF">{title}</text>
+{"" if not ext else f'''<rect x="{w - 12 - cw}" y="12" width="{cw}" height="18" rx="9" fill="{accent}" fill-opacity=".18"/>
+<text x="{w - 12 - cw / 2}" y="25" text-anchor="middle" font-family="{FONT}" font-size="11" font-weight="700" fill="{accent}">{ext}</text>'''}
 
 </svg>
 '''
