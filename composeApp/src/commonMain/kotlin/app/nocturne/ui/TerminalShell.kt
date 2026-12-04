@@ -55,6 +55,7 @@ import app.nocturne.i18n.t
 import app.nocturne.nowMillis
 import app.nocturne.source.Lyrics
 import app.nocturne.ui.components.Artwork
+import app.nocturne.ui.player.queueRow
 import kotlin.math.sin
 
 private val Green = Color(0xFFA6E3A1)
@@ -264,13 +265,14 @@ private fun Queue() {
         items(player.queue.size) { i ->
             val t = player.queue[i]
             val on = i == player.index
-            Row(Modifier.fillMaxWidth().clickable { p.skipTo(i) }.padding(vertical = 1.dp)) {
+            Row(Modifier.fillMaxWidth().queueRow(t, i).padding(end = 12.dp).padding(vertical = 1.dp)) {
                 Text((if (on) "▸ " else "  ") + (i + 1).toString().padStart(2, '0') + "  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Text(t.title, color = if (on) PeachC else cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(" " + t.artistNames, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(0.8f))
                 Text(" " + clockOf(t.durationMs), style = MaterialTheme.typography.bodyMedium)
             }
         }
+        item { app.nocturne.ui.player.QueueFooter(PeachC) }
     }
 }
 

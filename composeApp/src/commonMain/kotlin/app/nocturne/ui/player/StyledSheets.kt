@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -113,6 +114,10 @@ private fun rememberCopy(): Pair<Boolean, (String) -> Unit> {
 }
 
 private fun pretty(code: String) = code.chunked(4).joinToString("-")
+
+/** Join link for the session we host or joined by code (null for a LAN address). */
+private fun inviteLink(code: String?, joined: String?): String? =
+    (code ?: joined?.takeIf { ':' !in it })?.let { app.nocturne.party.PartyLinks.joinUrl(it) }
 
 private fun presetNames(custom: Map<String, List<Float>>) = listOf("Custom") + Eq.presets.keys + custom.keys.filter { it !in Eq.presets }
 
@@ -234,10 +239,15 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
                         }
                         LBtn(t("Stop session"), primary = true, modifier = Modifier.weight(1f)) { m.party.stopHosting() }
                     }
+                    inviteLink(code, joined)?.let { link -> LBtn("🔗 " + t("Copy invite link"), modifier = Modifier.fillMaxWidth()) { copy(link) } }
                 }
                 joined != null -> {
                     Text(t("Listening with %s", joined!!), color = LPink, style = MaterialTheme.typography.titleMedium)
-                    LBtn(t("Leave"), primary = true) { m.party.leave() }
+                    if (copied) Text(t("Invite link copied"), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        inviteLink(code, joined)?.let { link -> LBtn("🔗 " + t("Copy invite link"), modifier = Modifier.weight(1f)) { copy(link) } }
+                        LBtn(t("Leave"), primary = true) { m.party.leave() }
+                    }
                 }
                 else -> {
                     LBtn(t("Start a session"), primary = true, modifier = Modifier.fillMaxWidth()) { m.party.host() }
@@ -301,17 +311,25 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             app.nocturne.ui.kit.Switch(checked = settings.eqEnabled, onCheckedChange = { v -> graph.settings.update { it.copy(eqEnabled = v) } })
             Spacer(Modifier.width(6.dp))
         }
+        // phones: presets go into a sideways strip above the bands, and the card scrolls
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        val narrow = maxWidth < 440.dp
+        Column(Modifier.scrollWithBar(rememberScrollState()).padding(end = if (narrow) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val preset: @Composable (String, Modifier) -> Unit = { n, m ->
+            val on = settings.eqPreset == n
+            Text(
+                presetLabel(n), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (on) Color(0xFF1A0710) else Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                modifier = m.clip(RoundedCornerShape(10.dp)).background(if (on) LPink else Color.Transparent).clickable { selectPreset(n) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        if (narrow) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            presetNames(settings.customEqPresets).forEach { preset(it, Modifier) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(160.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                presetNames(settings.customEqPresets).forEach { n ->
-                    val on = settings.eqPreset == n
-                    Text(
-                        presetLabel(n), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (on) Color(0xFF1A0710) else Color.White.copy(alpha = 0.75f),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) LPink else Color.Transparent).clickable { selectPreset(n) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
+            if (!narrow) Column(Modifier.width(160.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                presetNames(settings.customEqPresets).forEach { preset(it, Modifier.fillMaxWidth()) }
             }
             Column(Modifier.weight(1f)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
@@ -335,7 +353,6 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
                 LinuxLine(t("Crossfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec} s") { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
         }
-        Spacer(Modifier.height(10.dp))
         StyledFx(
             heading = { Text(it, color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium) },
             chip = { label, on, click ->
@@ -346,6 +363,8 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             },
             line = { label, v, text, change -> LinuxLine(label, v, text, change) },
         )
+        }
+        }
     }
 }
 
@@ -423,7 +442,10 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
                         members.forEach { Text("● " + it.name, color = if (it.me) GYellow else GAqua, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
-                joined != null -> Text(t("Listening with %s", joined!!), color = GGreen, style = MaterialTheme.typography.bodyLarge)
+                joined != null -> {
+                    Text(t("Listening with %s", joined!!), color = GGreen, style = MaterialTheme.typography.bodyLarge)
+                    if (copied) Text(t("Invite link copied"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
                 else -> {
                     Text(t("Friends anywhere hear the same song at the same moment."), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -441,10 +463,14 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
             if (!devices) when {
                 hosting.isNotEmpty() -> {
                     add("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }))
+                    inviteLink(code, joined)?.let { link -> add("i" to (t("Copy invite link").lowercase() to { copy(link) })) }
                     if (discord) add("d" to (("discord" + (if (inDiscord) " ✓" else "")) to { m.party.setShowInDiscord(!inDiscord) }))
                     add("q" to (t("stop") to { m.party.stopHosting() }))
                 }
-                joined != null -> add("q" to (t("leave") to { m.party.leave() }))
+                joined != null -> {
+                    inviteLink(code, joined)?.let { link -> add("i" to (t("Copy invite link").lowercase() to { copy(link) })) }
+                    add("q" to (t("leave") to { m.party.leave() }))
+                }
                 else -> add("s" to (t("start") to { m.party.host() }))
             }
             add("tab" to ((if (devices) t("together") else t("devices")) to { devices = !devices }))
@@ -465,14 +491,15 @@ private fun ArchAudio(onDismiss: () -> Unit) {
     var band by remember { mutableStateOf(0) }
     val names = presetNames(settings.customEqPresets)
     ArchFrame(t("mixer"), 560.dp) {
-        Row {
+        Column(Modifier.weight(1f, fill = false).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) {
             Text("card: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text(presetLabel(settings.eqPreset), color = GOrange, style = MaterialTheme.typography.bodyMedium)
             Text("   speed: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("${settings.playbackSpeed}x", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(playbackSpeed = if (it.playbackSpeed >= 2f) 0.5f else speedOf(speedFrac(it.playbackSpeed) + 1f / 30)) } })
             Text("   xfade: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("${settings.crossfadeSec}s", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(crossfadeSec = (it.crossfadeSec + 1) % 13) } })
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
             Text(if (settings.eqEnabled) "[on]" else "[off]", color = if (settings.eqEnabled) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(eqEnabled = !it.eqEnabled) } })
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceAround) {
@@ -481,7 +508,7 @@ private fun ArchAudio(onDismiss: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${if (gains[i] > 0) "+" else ""}${gains[i].roundToInt()}", color = if (sel) GYellow else cs.onSurface, style = MaterialTheme.typography.bodyMedium)
                     Canvas(
-                        Modifier.padding(vertical = 4.dp).size(44.dp, 200.dp).border(1.dp, if (sel) GYellow else cs.onSurfaceVariant)
+                        Modifier.padding(vertical = 4.dp).size(40.dp, 200.dp).border(1.dp, if (sel) GYellow else cs.onSurfaceVariant)
                             .vDrag { band = i; setGain(i, db(it)) },
                     ) {
                         val rows = 16
@@ -519,6 +546,7 @@ private fun ArchAudio(onDismiss: () -> Unit) {
                 }
             },
         )
+        }
         ArchKeys(
             "←" to (t("band") to { band = (band - 1 + Eq.bands.size) % Eq.bands.size }),
             "→" to (t("band") to { band = (band + 1) % Eq.bands.size }),
@@ -574,11 +602,14 @@ private fun TerminalConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: (
                 hosting.isNotEmpty() -> {
                     Text(code?.let(::pretty) ?: "…", color = TGreen, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, modifier = Modifier.clickable { code?.let { copy(pretty(it)) } })
                     Text(if (copied) t("Code copied") else listOf("${members.size} " + t("listeners")).plus(members.map { it.name }).joinToString(" · "), color = TMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TermKeys("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }), "q" to (t("stop") to { m.party.stopHosting() }))
+                    val link = inviteLink(code, joined)
+                    TermKeys("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }), *listOfNotNull(link?.let { l -> "i" to (t("Copy invite link").lowercase() to { copy(l) }) }).toTypedArray(), "q" to (t("stop") to { m.party.stopHosting() }))
                 }
                 joined != null -> {
                     Text(t("Listening with %s", joined!!), color = TGreen, style = MaterialTheme.typography.bodyMedium)
-                    TermKeys("q" to (t("leave") to { m.party.leave() }))
+                    if (copied) Text(t("Invite link copied"), color = TMuted, style = MaterialTheme.typography.bodyMedium)
+                    val link = inviteLink(code, joined)
+                    TermKeys(*listOfNotNull(link?.let { l -> "i" to (t("Copy invite link").lowercase() to { copy(l) }) }).toTypedArray(), "q" to (t("leave") to { m.party.leave() }))
                 }
                 else -> {
                     var address by remember { mutableStateOf("") }
@@ -621,8 +652,11 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
             Text("${names.size}/${presetNames(settings.customEqPresets).size}", color = TMuted, style = MaterialTheme.typography.bodyMedium)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        val narrow = maxWidth < 440.dp
+        Column(Modifier.scrollWithBar(rememberScrollState())) {
         Row {
-            Column(Modifier.width(190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp)) {
+            Column(Modifier.width(if (narrow) 112.dp else 190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp)) {
                 names.forEach { n ->
                     val on = n == settings.eqPreset
                     Text(
@@ -667,6 +701,8 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
                 },
                 line = { label, v, text, change -> TermMeter(label.lowercase(), v, text, TMauve, change) },
             )
+        }
+        }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) {
