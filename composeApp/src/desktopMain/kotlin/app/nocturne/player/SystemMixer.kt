@@ -49,6 +49,7 @@ object MixerSync {
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "mixer").apply { isDaemon = true } }.asCoroutineDispatcher()
 
     fun start(graph: AppGraph, engine: VlcAudioEngine?) {
+        engine?.onExternalVolume = { v -> if (userVolume == null) graph.settings.update { it.copy(volume = v) } }
         val mixer = SystemMixer.create() ?: return
         graph.scope.launch(io) {
             var synced = -1f
@@ -82,8 +83,8 @@ object MixerSync {
                     graph.settings.update { it.copy(volume = os) }
                     engine?.refreshGain()
                 }
-                // pactl is a process per look: once a second while there is a stream, rarely while there isn't
-                delay(if (os == null) 5000 else 1000)
+                // pactl is a process per look, so Linux checks once a second; WASAPI is cheap
+                delay(if (os == null) 5000 else if (mixer === WindowsMixer) 300 else 1000)
             }
         }
     }
@@ -143,7 +144,7 @@ private object WindowsMixer : SystemMixer {
 
     private fun release(obj: Pointer?) { if (obj != null) runCatching { call(obj, 2) } }
 
-    /** Every volume control of our process's sessions; the caller releases them. */
+    /** Every volume control of our process's sessions, active ones first; the caller releases them. */
     private fun volumes(): List<Pointer> {
         if (!comReady) { Ole32.INSTANCE.CoInitializeEx(null, 0); comReady = true }
         val out = ArrayList<Pointer>()
@@ -169,8 +170,10 @@ private object WindowsMixer : SystemMixer {
                         val id = IntByReference()
                         call(ctl2.value, 14, id) // GetProcessId
                         if (id.value != pid) continue
+                        val state = IntByReference()
+                        call(ctl.value, 3, state) // GetState: 1 = active
                         val vol = PointerByReference()
-                        if (call(ctl.value, 0, IID_ISimpleAudioVolume, vol) == 0) out += vol.value
+                        if (call(ctl.value, 0, IID_ISimpleAudioVolume, vol) == 0) { if (state.value == 1) out.add(0, vol.value) else out += vol.value }
                     } finally {
                         release(ctl2.value); release(ctl.value)
                     }

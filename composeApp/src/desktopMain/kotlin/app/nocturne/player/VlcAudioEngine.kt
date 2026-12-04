@@ -13,6 +13,7 @@ import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter
+import kotlin.math.roundToInt
 import uk.co.caprica.vlcj.player.base.callback.AudioCallbackAdapter
 
 class VlcAudioEngine : AudioEngine {
@@ -63,12 +64,25 @@ class VlcAudioEngine : AudioEngine {
     @Volatile private var pcmTap: ((FloatArray, Int) -> Unit)? = null
     override fun setPcmTap(tap: ((FloatArray, Int) -> Unit)?) { pcmTap = tap }
 
+    /** VLC's own output: the Windows mixer row moved (VLC reports it as a volume change we didn't make). */
+    @Volatile var onExternalVolume: ((Float) -> Unit)? = null
+    @Volatile private var sentVlc = -1
+
     private val events = object : MediaPlayerEventAdapter() {
+        override fun volumeChanged(mediaPlayer: MediaPlayer, volume: Float) {
+            if (mediaPlayer !== player || dspActive || volume < 0f) return
+            val pct = (volume * 100).roundToInt()
+            if (sentVlc >= 0 && kotlin.math.abs(pct - sentVlc) > 1) {
+                sentVlc = pct
+                onExternalVolume?.invoke(volume.coerceIn(0f, 1f))
+            }
+        }
+
         override fun playing(mediaPlayer: MediaPlayer) {
             if (mediaPlayer !== player) return
             playing = true
             mediaPlayer.submit {
-                if (!dspActive) mediaPlayer.audio().setVolume(volume)
+                if (!dspActive) { sentVlc = volume; mediaPlayer.audio().setVolume(volume) }
                 if (vlcRate != 1f) mediaPlayer.controls().setRate(vlcRate)
             }
             listener?.onPlayingChanged(true)
@@ -360,7 +374,7 @@ class VlcAudioEngine : AudioEngine {
         val gain = if (user == null) level else if (user < 0.001f) 1f else (level / user)
         this.volume = (gain * 100).toInt().coerceIn(0, 200)
         dsp.volume = gain.coerceIn(0f, 2f)
-        if (!dspActive) async { audio().setVolume(this@VlcAudioEngine.volume) }
+        if (!dspActive) { sentVlc = volume; async { audio().setVolume(this@VlcAudioEngine.volume) } }
     }
 
     companion object {

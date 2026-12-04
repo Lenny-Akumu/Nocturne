@@ -330,6 +330,8 @@ class PlayerController(
         }
         ext?.let { e -> extSend(e, "play"); _state.update { it.copy(isPlaying = true) }; return }
         // While loading, the engine still holds the previous media: play() would restart the old track.
+        // flip the button right away; the engine's own event confirms (or corrects) it
+        _state.update { it.copy(isPlaying = true) }
         if (loadingKey != null) { pendingPlay = true; return }
         if (loadedKey != cur.key || engine.durationMs <= 0 && !s.isBuffering) loadCurrent(s.positionMs, true) else engine.play()
     }
@@ -337,6 +339,7 @@ class PlayerController(
     fun pause() {
         remote?.let { it.send("pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
         ext?.let { e -> extSend(e, "pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
+        _state.update { it.copy(isPlaying = false) }
         if (loadingKey != null) pendingPlay = false
         engine.pause()
     }
