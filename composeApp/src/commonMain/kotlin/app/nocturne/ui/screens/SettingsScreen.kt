@@ -368,7 +368,12 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         AppBackgroundRow(s, set)
                         Header("Atmosphere")
                         Toggle("Startup animation", null, Icons.Rounded.AutoAwesome, s.startupIntro) { v -> set { it.copy(startupIntro = v) } }
-                        Toggle("Startup sound", "A short chime when the app opens", Icons.Rounded.MusicNote, s.startupSound) { v -> set { it.copy(startupSound = v) } }
+                        Choice(
+                            "Startup sound", Icons.Rounded.MusicNote,
+                            if (!s.startupSound) "off" else if (s.santaSound) "santa" else "standard",
+                            listOf("santa", "standard", "off"),
+                            { when (it) { "santa" -> "Santa's laugh (winter icons)"; "standard" -> "Standard chime"; else -> "Off" } },
+                        ) { v -> set { it.copy(startupSound = v != "off", santaSound = v == "santa") } }
                         Toggle("Seasonal effects", "Falling leaves in autumn, snow in winter, fresh leaves in spring, sun rays in summer", Icons.Rounded.AcUnit, s.seasonalEffects) { v -> set { it.copy(seasonalEffects = v) } }
                         Choice("Font", Icons.Rounded.FormatSize, s.fontStyle, listOf("default", "serif", "mono", "cursive", "minecraft"), {
                             when (it) { "serif" -> "Serif"; "mono" -> "Monospace"; "cursive" -> "Handwritten"; "minecraft" -> "Minecraft"; else -> "Default" }

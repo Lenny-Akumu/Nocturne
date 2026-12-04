@@ -1140,5 +1140,7 @@ internal object Uk {
         "Candy cane" to "Льодяник",
         "Aurora night" to "Північне сяйво",
         "Bauble" to "Ялинкова куля",
+        "Santa's laugh (winter icons)" to "Сміх Санти (зимові іконки)",
+        "Standard chime" to "Стандартний",
     )
 }

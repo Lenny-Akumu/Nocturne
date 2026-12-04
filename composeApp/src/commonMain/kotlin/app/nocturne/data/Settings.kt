@@ -114,6 +114,8 @@ data class Settings(
     val customEqPresets: Map<String, List<Float>> = emptyMap(),
     val startupIntro: Boolean = true,
     val startupSound: Boolean = true,
+    // Santa's laugh instead of the chime while a winter icon is on
+    val santaSound: Boolean = true,
     val seasonalEffects: Boolean = true,
     val customTitleBar: Boolean = true,
     val downloadFolder: String = "",
