@@ -26,66 +26,106 @@ import kotlinx.coroutines.delay
 import kotlin.math.max
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import app.nocturne.source.InnerTube
 import androidx.media3.ui.AspectRatioFrameLayout
 import kotlin.math.abs
 
-// One ExoPlayer per url, shared by the artwork and the Live video backdrop.
-private class SharedVideo(val player: ExoPlayer) {
-    var refs = 0
+// One ExoPlayer for the whole app, shared by the artwork and the Live backdrop and reused from track to track:
+// no build/release per song (release blocks the main thread) and never two decoders at once.
+private object SharedVideo {
+    private var player: ExoPlayer? = null
+    private var url: String? = null
+    private var refs = 0
+    private var parked = false
     var cover by mutableStateOf<TextureView?>(null)
-}
 
-private val shared = HashMap<String, SharedVideo>()
+    @OptIn(UnstableApi::class)
+    fun player(context: android.content.Context): ExoPlayer = player ?: run {
+        val http = DefaultHttpDataSource.Factory().setUserAgent(InnerTube.USER_AGENT).setAllowCrossProtocolRedirects(true)
+        // first frame after 0.5 s of data instead of 2.5 s, and ~15 s held in memory instead of 50 s
+        val load = DefaultLoadControl.Builder().setBufferDurationsMs(5_000, 15_000, 500, 1_000).build()
+        ExoPlayer.Builder(context.applicationContext).setMediaSourceFactory(DefaultMediaSourceFactory(http)).setLoadControl(load).build().apply {
+            repeatMode = Player.REPEAT_MODE_OFF
+            volume = 0f
+            // muxed fallback streams carry audio too; don't decode it
+            trackSelectionParameters = trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).build()
+        }.also { player = it }
+    }
 
-@OptIn(UnstableApi::class)
-private fun acquire(context: android.content.Context, url: String): SharedVideo = shared.getOrPut(url) {
-    val http = DefaultHttpDataSource.Factory().setUserAgent(InnerTube.USER_AGENT).setAllowCrossProtocolRedirects(true)
-    SharedVideo(ExoPlayer.Builder(context.applicationContext).setMediaSourceFactory(DefaultMediaSourceFactory(http)).build().apply {
-        repeatMode = Player.REPEAT_MODE_OFF
-        volume = 0f
-        setMediaItem(MediaItem.fromUri(url))
-        prepare()
-    })
-}.also { it.refs++ }
+    fun acquire(p: ExoPlayer, url: String, startMs: Long) {
+        if (url == this.url) { refs++; return }
+        this.url = url
+        refs = 1
+        // start where the song is, not at 0 and then seek
+        p.setMediaItem(MediaItem.fromUri(url), startMs)
+        if (!parked) p.prepare()
+    }
 
-private fun release(url: String) {
-    val v = shared[url] ?: return
-    if (--v.refs <= 0) {
-        shared.remove(url)
-        v.player.clearVideoSurface()
-        v.player.release()
+    fun release(url: String) {
+        if (url != this.url || --refs > 0) return
+        this.url = null
+        // frees the codec and buffers, keeps the player for the next track
+        player?.run { stop(); clearMediaItems() }
+    }
+
+    // app in the background: drop the decoder, pick up again on return
+    fun park(bg: Boolean) {
+        val p = player ?: return
+        if (bg == parked) return
+        parked = bg
+        if (bg) p.stop() else if (url != null) p.prepare()
     }
 }
 
 @Composable
-private fun rememberShared(url: String, positionMs: Long, playing: Boolean, speed: Float): SharedVideo {
+private fun rememberStarted(): Boolean {
+    val owner = LocalLifecycleOwner.current
+    fun now() = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+    var started by remember(owner) { mutableStateOf(now()) }
+    DisposableEffect(owner) {
+        val o = LifecycleEventObserver { _, _ -> started = now() }
+        owner.lifecycle.addObserver(o)
+        onDispose { owner.lifecycle.removeObserver(o) }
+    }
+    return started
+}
+
+@Composable
+private fun rememberShared(url: String, positionMs: Long, playing: Boolean, speed: Float): Pair<ExoPlayer, Boolean> {
     val context = LocalContext.current
-    val v = remember(url) { acquire(context, url) }
-    DisposableEffect(v) { onDispose { release(url) } }
-    val player = v.player
+    val player = remember { SharedVideo.player(context) }
+    DisposableEffect(url) {
+        SharedVideo.acquire(player, url, positionMs)
+        onDispose { SharedVideo.release(url) }
+    }
+    val started = rememberStarted()
+    LaunchedEffect(started) { SharedVideo.park(!started) }
     LaunchedEffect(player, playing) { player.playWhenReady = playing }
     LaunchedEffect(player, speed) { player.playbackParameters = PlaybackParameters(speed) }
     LaunchedEffect(player, positionMs / 1000) {
         if (abs(player.currentPosition - positionMs) > 700) player.seekTo(positionMs)
     }
-    return v
+    return player to started
 }
 
 // TextureView (not PlayerView's SurfaceView): it follows Compose clipping, alpha and slide animations,
 // so the video never punches through sheets or lingers while the player collapses.
 @OptIn(UnstableApi::class)
 @Composable
-private fun VideoTexture(v: SharedVideo, modifier: Modifier, fit: Boolean, cover: Boolean) {
-    val player = v.player
+private fun VideoTexture(player: ExoPlayer, modifier: Modifier, fit: Boolean, cover: Boolean) {
     key(player) {
         AndroidView(
             modifier = modifier,
@@ -95,14 +135,16 @@ private fun VideoTexture(v: SharedVideo, modifier: Modifier, fit: Boolean, cover
                     addView(texture, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 }
                 player.videoSize.takeIf { it.height > 0 }?.let { aspect.setAspectRatio(it.width * it.pixelWidthHeightRatio / it.height) }
-                player.addListener(object : Player.Listener {
+                val sizes = object : Player.Listener {
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
                         if (videoSize.height > 0) aspect.setAspectRatio(videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
                     }
-                })
+                }
+                player.addListener(sizes)
                 player.setVideoTextureView(texture)
-                if (cover) v.cover = texture
+                if (cover) SharedVideo.cover = texture
                 FrameLayout(ctx).apply {
+                    tag = sizes // removed in onRelease: the player outlives this view
                     clipChildren = true
                     addView(aspect, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER))
                 }
@@ -113,8 +155,9 @@ private fun VideoTexture(v: SharedVideo, modifier: Modifier, fit: Boolean, cover
             },
             onRelease = {
                 val t = ((it.getChildAt(0) as? ViewGroup)?.getChildAt(0) as? TextureView)
-                if (cover && v.cover === t) v.cover = null
+                if (cover && SharedVideo.cover === t) SharedVideo.cover = null
                 if (t != null) player.clearVideoTextureView(t)
+                (it.tag as? Player.Listener)?.let(player::removeListener)
             },
         )
     }
@@ -122,23 +165,23 @@ private fun VideoTexture(v: SharedVideo, modifier: Modifier, fit: Boolean, cover
 
 @Composable
 actual fun VideoSurface(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier, fit: Boolean) {
-    val v = rememberShared(url, positionMs, playing, speed)
-    VideoTexture(v, modifier, fit, cover = true)
+    val (player, _) = rememberShared(url, positionMs, playing, speed)
+    VideoTexture(player, modifier, fit, cover = true)
 }
 
 @Composable
 actual fun VideoBackdrop(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier) {
-    val v = rememberShared(url, positionMs, playing, speed)
-    val cover = v.cover
+    val (player, started) = rememberShared(url, positionMs, playing, speed)
+    val cover = SharedVideo.cover
     if (cover == null) {
         // nothing on the artwork: this view gets the frames itself
-        VideoTexture(v, modifier.blur(48.dp), fit = false, cover = false)
+        VideoTexture(player, modifier.blur(48.dp), fit = false, cover = false)
         return
     }
     // the artwork already shows it: copy small frames off its texture, they get blurred anyway
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(cover, playing) {
-        while (true) {
+    LaunchedEffect(cover, playing, started) {
+        while (started) { // nothing to copy while in the background
             if (cover.isAvailable) runCatching { cover.getBitmap(96, 54) }.getOrNull()?.let { frame = it.asImageBitmap() }
             if (!playing && frame != null) break
             delay(80)
