@@ -179,6 +179,8 @@ The buttons at the top always point to the latest version. Every build is also o
 | **Linux** Arch, CachyOS, Manjaro, any other | `Nocturne-linux-x64.tar.gz` | One command below (updates install from the app), or `makepkg -si` with [`packaging/linux/PKGBUILD`](packaging/linux/PKGBUILD) |
 | **iPhone** | `Nocturne-ios.ipa` | With TrollStore, SideStore or AltStore. Updates install from the app |
 
+> **Windows:** if SmartScreen says "Windows protected your PC", click **More info** → **Run anyway**. The installer isn't code-signed yet, so Windows doesn't know it. The app is open source and built here on GitHub Actions.
+
 > **macOS:** Nocturne isn't signed by Apple. If macOS says the app is damaged or can't be opened, run this once in Terminal:
 >
 > ```sh

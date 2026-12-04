@@ -207,6 +207,32 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y | Out-Null }
           & $iscc "/DAppVersion=${{ needs.meta.outputs.version }}" "/DOutDir=$env:GITHUB_WORKSPACE\dist" "/DAppDir=$env:GITHUB_WORKSPACE\composeApp\build\compose\binaries\main-release\app\Nocturne" packaging\windows\nocturne.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Code signing via SignPath Foundation; on once the SIGNPATH_ORG_ID variable and SIGNPATH_API_TOKEN secret exist
+      - name: Unsigned setup for signing
+        id: unsigned
+        if: vars.SIGNPATH_ORG_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nocturne-setup-unsigned
+          path: dist/Nocturne-Setup.exe
+      - name: Sign setup
+        if: vars.SIGNPATH_ORG_ID != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORG_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT || 'nocturne' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed
+      - name: Use the signed setup
+        if: vars.SIGNPATH_ORG_ID != ''
+        shell: pwsh
+        run: |
+          Move-Item dist\signed\Nocturne-Setup.exe dist\Nocturne-Setup.exe -Force
+          Remove-Item dist\signed -Recurse -Force
+          Get-AuthenticodeSignature dist\Nocturne-Setup.exe | Format-List Status, SignerCertificate
       - name: Patch files
         shell: bash
         env:

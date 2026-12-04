@@ -179,6 +179,8 @@
 | **Linux** Arch, CachyOS, Manjaro, будь-який інший | `Nocturne-linux-x64.tar.gz` | Однією командою нижче (оновлення ставляться з застосунку), або `makepkg -si` з [`packaging/linux/PKGBUILD`](packaging/linux/PKGBUILD) |
 | **iPhone** | `Nocturne-ios.ipa` | Через TrollStore, SideStore або AltStore. Оновлення ставляться з застосунку |
 
+> **Windows:** якщо SmartScreen пише «Windows захистила ваш ПК», натисни **Докладніше** → **Виконати все одно**. Інсталятор поки не підписаний, тому Windows його не знає. Код відкритий, а збірка йде тут, на GitHub Actions.
+
 > **macOS:** Nocturne не підписаний Apple. Якщо macOS пише, що застосунок пошкоджений або не відкривається, виконай один раз у Терміналі:
 >
 > ```sh
