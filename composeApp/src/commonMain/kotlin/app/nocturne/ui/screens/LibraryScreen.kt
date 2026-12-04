@@ -1,5 +1,23 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.with
+import app.nocturne.data.on
+import app.nocturne.ui.components.Artwork
+import app.nocturne.ui.components.onRightClick
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.FolderOff
+import androidx.compose.material.icons.rounded.Folder
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.BarLazyVerticalGrid
 import androidx.compose.material.icons.rounded.Groups
@@ -115,7 +133,12 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             LibraryTab.PLAYLISTS -> {
                 val refs = listOf(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl)) +
                     library.playlists.map { it.ref } + library.saved.filter { it.type == CollectionType.PLAYLIST }
-                CollectionGrid(refs.distinctBy { it.key }, bottom)
+                val folders = app.nocturne.data.Feature.FOLDERS.on()
+                if (folders) FolderedGrid(refs.distinctBy { it.key }, library.folders, bottom)
+                else Column {
+                    if (library.playlists.size + library.saved.size >= 30 && !settings.foldersHintDismissed) FoldersHint()
+                    CollectionGrid(refs.distinctBy { it.key }, bottom)
+                }
             }
             LibraryTab.ALBUMS -> {
                 val refs = library.saved.filter { it.type == CollectionType.ALBUM }
@@ -316,4 +339,135 @@ fun HistoryScreen(contentPadding: PaddingValues) {
         TrackList(library.history.map { it.track }, t("History"), PaddingValues(bottom = contentPadding.calculateBottomPadding()), Icons.Rounded.History, "Nothing played yet", null,
             action = { if (library.history.isNotEmpty()) IconButton(onClick = { graph.library.clearHistory() }) { Icon(Icons.Rounded.Delete, "Clear history") } })
     }
+}
+
+@Composable
+private fun FoldersHint() {
+    val graph = AppGraph.instance
+    Row(
+        Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Spacer(Modifier.width(12.dp))
+        Text(t("Lots of playlists? Group them into folders."), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { graph.settings.update { it.with(app.nocturne.data.Feature.FOLDERS, true) } }) { Text(t("Turn on")) }
+        IconButton(onClick = { graph.settings.update { it.copy(foldersHintDismissed = true) } }) { Icon(Icons.Rounded.Close, t("Close")) }
+    }
+}
+
+@Composable
+private fun FolderedGrid(refs: List<CollectionRef>, folders: Map<String, List<String>>, padding: PaddingValues) {
+    val graph = AppGraph.instance
+    val nav = graph.navigator
+    var open by remember { mutableStateOf<String?>(null) }
+    var moving by remember { mutableStateOf<CollectionRef?>(null) }
+    var editing by remember { mutableStateOf<String?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    val byKey = refs.associateBy { it.key }
+    val filed = folders.values.flatten().toSet()
+    open?.takeIf { it !in folders }?.let { open = null }
+    app.nocturne.ui.PlatformBackHandler(enabled = open != null) { open = null }
+    BarLazyVerticalGrid(columns = GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = padding.calculateBottomPadding())) {
+        val inside = open
+        if (inside != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { open = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    Text(inside, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    IconButton(onClick = { editing = inside }) { Icon(Icons.Rounded.Edit, t("Rename")) }
+                }
+            }
+            val list = folders[inside].orEmpty().mapNotNull { byKey[it] }
+            if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(t("Empty folder. Hold a playlist to move it here."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+            }
+            items(list, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = null, onLongClick = { moving = ref }) }
+        } else {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(t("Hold a playlist to move it into a folder"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { creating = true }) { Icon(Icons.Rounded.CreateNewFolder, null); Spacer(Modifier.width(6.dp)); Text(t("New folder")) }
+                }
+            }
+            items(folders.keys.toList(), key = { "folder:$it" }) { name ->
+                FolderCard(name, folders[name].orEmpty().mapNotNull { byKey[it] }, onClick = { open = name }, onLongClick = { editing = name })
+            }
+            items(refs.filter { it.key !in filed }, key = { it.key }) { ref ->
+                CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = null, onLongClick = { moving = ref })
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
+    }
+    moving?.let { ref ->
+        AlertDialog(
+            onDismissRequest = { moving = null },
+            title = { Text(t("Move “%s”", ref.title)) },
+            text = {
+                Column {
+                    (listOf<String?>(null) + folders.keys).forEach { f ->
+                        val here = if (f == null) ref.key !in filed else folders[f].orEmpty().contains(ref.key)
+                        Row(
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { graph.library.moveToFolder(ref.key, f); moving = null }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(if (f == null) Icons.Rounded.FolderOff else Icons.Rounded.Folder, null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(f ?: t("No folder"), modifier = Modifier.weight(1f))
+                            if (here) Icon(Icons.Rounded.Check, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { moving = null; creating = true }) { Text(t("New folder")) } },
+            dismissButton = { TextButton(onClick = { moving = null }) { Text(t("Cancel")) } },
+        )
+    }
+    if (creating) NameDialog(t("New folder"), "") { name ->
+        creating = false
+        if (name != null) graph.library.createFolder(name)
+    }
+    editing?.let { folder ->
+        NameDialog(t("Rename folder"), folder, onDelete = { graph.library.deleteFolder(folder); editing = null }) { name ->
+            editing = null
+            if (name != null) { graph.library.renameFolder(folder, name); if (open == folder) open = name.trim() }
+        }
+    }
+}
+
+@Composable
+private fun FolderCard(name: String, refs: List<CollectionRef>, onClick: () -> Unit, onLongClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).onRightClick(onLongClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(6.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+            val arts = refs.mapNotNull { it.artworkUrl }.take(4)
+            if (arts.size >= 4) Column(Modifier.fillMaxSize()) {
+                arts.chunked(2).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Artwork(it, Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(0.dp)) } } }
+            } else Icon(Icons.Rounded.Folder, null, Modifier.size(56.dp), tint = cs.primary)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(t("%s playlists", refs.size), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NameDialog(title: String, initial: String, onDelete: (() -> Unit)? = null, onDone: (String?) -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text(title) },
+        text = {
+            Column {
+                OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (onDelete != null) TextButton(onClick = onDelete) { Text(t("Delete folder"), color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onDone(name) }, enabled = name.isNotBlank()) { Text(t("Save")) } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text(t("Cancel")) } },
+    )
 }

@@ -220,11 +220,12 @@ private val builtInCollectionIds = setOf("liked", "me:liked", "me:likes", "LM")
 fun CollectionRef.displayTitle(): String = if (id in builtInCollectionIds) t(title) else title
 
 @Composable
-fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp? = 156.dp) {
+fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp? = 156.dp, onLongClick: (() -> Unit)? = null) {
     val settings by AppGraph.instance.settings.state.collectAsState()
     Column(
         modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
-            .clip(MaterialTheme.shapes.medium).combinedClickable(onClick = onClick).padding(6.dp),
+            .clip(MaterialTheme.shapes.medium).then(if (onLongClick != null) Modifier.onRightClick(onLongClick) else Modifier)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(6.dp),
         horizontalAlignment = if (ref.type == app.nocturne.model.CollectionType.ARTIST) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box {

@@ -53,6 +53,8 @@ data class LibraryData(
     val remoteLikes: Map<String, List<String>> = emptyMap(),
     /** Finished months for Recap ("year*12+month-1" -> totals), kept after the play log moves on. */
     val recapArchive: Map<String, MonthSnap> = emptyMap(),
+    /** Playlist folders: name -> playlist keys, in order. */
+    val folders: Map<String, List<String>> = emptyMap(),
 )
 
 class Library(private val settings: SettingsStore) {
@@ -199,6 +201,26 @@ class Library(private val settings: SettingsStore) {
         val p = LocalPlaylist("local-${nowMillis()}", name.ifBlank { app.nocturne.i18n.t("My playlist") }, initial, nowMillis())
         mutate { it.copy(playlists = listOf(p) + it.playlists) }
         return p
+    }
+
+    fun createFolder(name: String) = mutate { d ->
+        val n = name.trim()
+        if (n.isEmpty() || n in d.folders) d else d.copy(folders = d.folders + (n to emptyList()))
+    }
+
+    fun renameFolder(from: String, to: String) = mutate { d ->
+        val n = to.trim()
+        val items = d.folders[from] ?: return@mutate d
+        if (n.isEmpty() || n == from || n in d.folders) d
+        else d.copy(folders = d.folders.entries.associate { (k, v) -> if (k == from) n to items else k to v })
+    }
+
+    fun deleteFolder(name: String) = mutate { d -> d.copy(folders = d.folders - name) }
+
+    /** Puts a playlist into [folder] (null takes it out of every folder). */
+    fun moveToFolder(key: String, folder: String?) = mutate { d ->
+        val out = d.folders.mapValues { (_, v) -> v - key }
+        d.copy(folders = if (folder == null || folder !in out) out else out + (folder to out.getValue(folder) + key))
     }
 
     fun reorderPlaylist(id: String, tracks: List<Track>) = mutate { d ->

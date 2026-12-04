@@ -16,6 +16,7 @@ enum class Feature(val title: String, val summary: String, val default: Boolean)
     VISUALIZER("Visualizer", "Animated picture to the music", false),
     CAR_MODE("Car mode", "Big buttons for the road", false),
     ALARM("Alarm", "Wake up to music", false),
+    FOLDERS("Playlist folders", "Group playlists into folders in Library", false),
 }
 
 fun Settings.has(f: Feature): Boolean = features[f.name] ?: f.default
