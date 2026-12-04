@@ -332,6 +332,9 @@ private fun LinuxPlayer(onCollapse: () -> Unit) {
     val overlays = LocalOverlays.current
     var tab by remember { mutableStateOf(LTab.QUEUE) }
     var artOnly by remember { mutableStateOf(true) }
+    // lyrics turned off in settings: no lyrics tab, like the regular player
+    val showLyrics = graph.settings.state.collectAsState().value.showLyrics
+    val shown = if (showLyrics) tab else LTab.QUEUE
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 900.dp && maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 26.dp else 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -340,11 +343,11 @@ private fun LinuxPlayer(onCollapse: () -> Unit) {
                 GlassPane(m) {
                     Column(Modifier.fillMaxSize()) {
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.06f)).padding(4.dp)) {
-                            LinuxTabChip(t("Queue"), tab == LTab.QUEUE && !(!wide && artOnly)) { tab = LTab.QUEUE; artOnly = false }
-                            LinuxTabChip(t("Lyrics"), tab == LTab.LYRICS && !(!wide && artOnly)) { tab = LTab.LYRICS; artOnly = false }
+                            LinuxTabChip(t("Queue"), shown == LTab.QUEUE && !(!wide && artOnly)) { tab = LTab.QUEUE; artOnly = false }
+                            if (showLyrics) LinuxTabChip(t("Lyrics"), shown == LTab.LYRICS && !(!wide && artOnly)) { tab = LTab.LYRICS; artOnly = false }
                         }
                         Spacer(Modifier.height(10.dp))
-                        Box(Modifier.weight(1f).fillMaxWidth()) { if (tab == LTab.QUEUE) QueueView() else LyricsView() }
+                        Box(Modifier.weight(1f).fillMaxWidth()) { if (shown == LTab.QUEUE) QueueView() else LyricsView() }
                     }
                 }
             }
@@ -507,7 +510,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (wide) Column(Modifier.weight(0.42f).fillMaxHeight()) {
                     TuiBox("[1] ${t("cover")}") { Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f).swipeTracks(), RectangleShape) }
-                    TuiBox("[4] ${t("lyrics")}", Modifier.weight(1f).fillMaxWidth()) {
+                    if (settings.showLyrics) TuiBox("[4] ${t("lyrics")}", Modifier.weight(1f).fillMaxWidth()) {
                         LyricList(track, state.positionMs, GYellow, cs.onSurface.copy(alpha = 0.6f), cs.onSurfaceVariant, "» ", Modifier.fillMaxSize())
                     }
                 }
@@ -617,7 +620,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
     val track = state.current ?: return
     val overlays = LocalOverlays.current
     val more = rememberMore(track)
-    var showLyrics by remember { mutableStateOf(false) }
+    var lyricsOpen by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 900.dp
         val art = if (wide) 190.dp else 110.dp
@@ -674,13 +677,14 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
             }
             if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TermBox("⁴" + t("queue"), TMauve, Modifier.weight(1.25f).fillMaxHeight()) { TermQueue() }
-                TermBox("⁵" + t("lyrics"), TYellow, Modifier.weight(1f).fillMaxHeight()) {
+                if (settings.showLyrics) TermBox("⁵" + t("lyrics"), TYellow, Modifier.weight(1f).fillMaxHeight()) {
                     LyricList(track, state.positionMs, TPink, cs.onSurfaceVariant, cs.outline, "› ", Modifier.fillMaxSize())
                 }
             } else {
+                val showLyrics = lyricsOpen && settings.showLyrics
                 TermBox(
                     if (showLyrics) "⁵" + t("lyrics") else "⁴" + t("queue"), if (showLyrics) TYellow else TMauve, Modifier.weight(1.4f).fillMaxWidth(),
-                    header = { Text(if (showLyrics) "[q] " + t("queue") else "[l] " + t("lyrics"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clickable { showLyrics = !showLyrics }) },
+                    header = if (settings.showLyrics) ({ Text(if (showLyrics) "[q] " + t("queue") else "[l] " + t("lyrics"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clickable { lyricsOpen = !lyricsOpen }) }) else null,
                 ) {
                     if (showLyrics) LyricList(track, state.positionMs, TPink, cs.onSurfaceVariant, cs.outline, "› ", Modifier.fillMaxSize()) else TermQueue()
                 }
