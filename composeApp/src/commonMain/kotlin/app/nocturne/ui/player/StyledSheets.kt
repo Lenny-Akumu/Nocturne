@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -301,17 +302,25 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             app.nocturne.ui.kit.Switch(checked = settings.eqEnabled, onCheckedChange = { v -> graph.settings.update { it.copy(eqEnabled = v) } })
             Spacer(Modifier.width(6.dp))
         }
+        // phones: presets go into a sideways strip above the bands, and the card scrolls
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        val narrow = maxWidth < 440.dp
+        Column(Modifier.scrollWithBar(rememberScrollState()).padding(end = if (narrow) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val preset: @Composable (String, Modifier) -> Unit = { n, m ->
+            val on = settings.eqPreset == n
+            Text(
+                presetLabel(n), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (on) Color(0xFF1A0710) else Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                modifier = m.clip(RoundedCornerShape(10.dp)).background(if (on) LPink else Color.Transparent).clickable { selectPreset(n) }.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
+        if (narrow) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            presetNames(settings.customEqPresets).forEach { preset(it, Modifier) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(160.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                presetNames(settings.customEqPresets).forEach { n ->
-                    val on = settings.eqPreset == n
-                    Text(
-                        presetLabel(n), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = if (on) Color(0xFF1A0710) else Color.White.copy(alpha = 0.75f),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) LPink else Color.Transparent).clickable { selectPreset(n) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
-                }
+            if (!narrow) Column(Modifier.width(160.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                presetNames(settings.customEqPresets).forEach { preset(it, Modifier.fillMaxWidth()) }
             }
             Column(Modifier.weight(1f)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
@@ -335,7 +344,6 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
                 LinuxLine(t("Crossfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec} s") { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
         }
-        Spacer(Modifier.height(10.dp))
         StyledFx(
             heading = { Text(it, color = Color.White.copy(alpha = 0.55f), style = MaterialTheme.typography.labelMedium) },
             chip = { label, on, click ->
@@ -346,6 +354,8 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
             },
             line = { label, v, text, change -> LinuxLine(label, v, text, change) },
         )
+        }
+        }
     }
 }
 
@@ -465,14 +475,15 @@ private fun ArchAudio(onDismiss: () -> Unit) {
     var band by remember { mutableStateOf(0) }
     val names = presetNames(settings.customEqPresets)
     ArchFrame(t("mixer"), 560.dp) {
-        Row {
+        Column(Modifier.weight(1f, fill = false).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth()) {
             Text("card: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text(presetLabel(settings.eqPreset), color = GOrange, style = MaterialTheme.typography.bodyMedium)
             Text("   speed: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("${settings.playbackSpeed}x", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(playbackSpeed = if (it.playbackSpeed >= 2f) 0.5f else speedOf(speedFrac(it.playbackSpeed) + 1f / 30)) } })
             Text("   xfade: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("${settings.crossfadeSec}s", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(crossfadeSec = (it.crossfadeSec + 1) % 13) } })
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
             Text(if (settings.eqEnabled) "[on]" else "[off]", color = if (settings.eqEnabled) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(eqEnabled = !it.eqEnabled) } })
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceAround) {
@@ -481,7 +492,7 @@ private fun ArchAudio(onDismiss: () -> Unit) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${if (gains[i] > 0) "+" else ""}${gains[i].roundToInt()}", color = if (sel) GYellow else cs.onSurface, style = MaterialTheme.typography.bodyMedium)
                     Canvas(
-                        Modifier.padding(vertical = 4.dp).size(44.dp, 200.dp).border(1.dp, if (sel) GYellow else cs.onSurfaceVariant)
+                        Modifier.padding(vertical = 4.dp).size(40.dp, 200.dp).border(1.dp, if (sel) GYellow else cs.onSurfaceVariant)
                             .vDrag { band = i; setGain(i, db(it)) },
                     ) {
                         val rows = 16
@@ -519,6 +530,7 @@ private fun ArchAudio(onDismiss: () -> Unit) {
                 }
             },
         )
+        }
         ArchKeys(
             "←" to (t("band") to { band = (band - 1 + Eq.bands.size) % Eq.bands.size }),
             "→" to (t("band") to { band = (band + 1) % Eq.bands.size }),
@@ -621,8 +633,11 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
             Text("${names.size}/${presetNames(settings.customEqPresets).size}", color = TMuted, style = MaterialTheme.typography.bodyMedium)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        val narrow = maxWidth < 440.dp
+        Column(Modifier.scrollWithBar(rememberScrollState())) {
         Row {
-            Column(Modifier.width(190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp)) {
+            Column(Modifier.width(if (narrow) 112.dp else 190.dp).heightIn(max = 300.dp).scrollWithBar(rememberScrollState()).padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 14.dp)) {
                 names.forEach { n ->
                     val on = n == settings.eqPreset
                     Text(
@@ -667,6 +682,8 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
                 },
                 line = { label, v, text, change -> TermMeter(label.lowercase(), v, text, TMauve, change) },
             )
+        }
+        }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(TSurface))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp)) {

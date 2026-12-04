@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Airplay
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.FastForward
@@ -161,7 +162,10 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
                         val s = graph.player.state.value
                         val sleep = s.sleepAtMs?.let { t("Sleep timer · %s min", ((it - nowMillis()) / 60_000).coerceAtLeast(0) + 1) }
                             ?: if (s.sleepAfterTrack) t("Sleep timer") + " · " + t("End of track") else t("Sleep timer")
-                        menu(track, TrackMenuContext(extras = listOfNotNull(MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true }.takeIf { app.nocturne.data.Feature.SLEEP_TIMER.enabled })))
+                        menu(track, TrackMenuContext(extras = listOfNotNull(
+                            MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true }.takeIf { app.nocturne.data.Feature.SLEEP_TIMER.enabled },
+                            MenuExtra(Icons.Rounded.BlurOn, t("Visualizer")) { overlays.visualizer = true }.takeIf { app.nocturne.data.Feature.VISUALIZER.enabled },
+                        )))
                     }, Modifier.size(40.dp), contentDescription = t("More")) {
                         Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(22.dp), tint = cs.onSurface)
                     }
@@ -191,7 +195,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             val liked = library.liked.any { it.key == track.key }
             GlassSurface(Modifier.glassAppear(80).height(42.dp), RoundedCornerShape(50), tint) {
                 Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (app.nocturne.data.Feature.COMMENTS.on() && track.source == Source.YOUTUBE_MUSIC) {
+                    if (app.nocturne.data.Feature.COMMENTS.on() && (track.source == Source.YOUTUBE_MUSIC || track.source == Source.SOUNDCLOUD)) {
                         PillButton(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurface) { overlays.comments = true }
                         Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 20.dp).background(cs.onSurface.copy(alpha = 0.22f)))
                     }

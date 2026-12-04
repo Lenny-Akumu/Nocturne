@@ -201,6 +201,15 @@ private fun LineMeter(value: Float, onChange: (Float) -> Unit, color: Color, mod
     }
 }
 
+/** Swipe the artwork sideways for the next / previous song, like the regular player. */
+private fun Modifier.swipeTracks(): Modifier = pointerInput(Unit) {
+    var dx = 0f
+    detectHorizontalDragGestures(
+        onDragStart = { dx = 0f },
+        onDragEnd = { val p = AppGraph.instance.player; if (dx < -150) p.next() else if (dx > 150) p.previous() },
+    ) { _, d -> dx += d }
+}
+
 private fun setVolume(v: Float) = AppGraph.instance.player.setVolume(v)
 
 private fun clock(ms: Long): String {
@@ -396,7 +405,7 @@ private fun LinuxArt(track: Track, onTap: () -> Unit = {}) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight - 90.dp).coerceAtLeast(120.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(side).clip(RoundedCornerShape(22.dp)).clickable(onClick = onTap)) {
+                Box(Modifier.size(side).clip(RoundedCornerShape(22.dp)).swipeTracks().clickable(onClick = onTap)) {
                     Artwork(track.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
                 }
                 Spacer(Modifier.height(18.dp))
@@ -497,7 +506,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (wide) Column(Modifier.weight(0.42f).fillMaxHeight()) {
-                    TuiBox("[1] ${t("cover")}") { Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape) }
+                    TuiBox("[1] ${t("cover")}") { Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f).swipeTracks(), RectangleShape) }
                     TuiBox("[4] ${t("lyrics")}", Modifier.weight(1f).fillMaxWidth()) {
                         LyricList(track, state.positionMs, GYellow, cs.onSurface.copy(alpha = 0.6f), cs.onSurfaceVariant, "» ", Modifier.fillMaxSize())
                     }
@@ -506,7 +515,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                     TuiBox("[2] ${t("now playing")}") {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!wide) { Artwork(track.artworkUrl, Modifier.size(84.dp), RectangleShape); Spacer(Modifier.width(12.dp)) }
+                                if (!wide) { Artwork(track.artworkUrl, Modifier.size(84.dp).swipeTracks(), RectangleShape); Spacer(Modifier.width(12.dp)) }
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, color = GYellow, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album, track.source.label).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -624,7 +633,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
             }
             TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
                 Row {
-                    Artwork(track.artworkUrl, Modifier.size(art), RoundedCornerShape(6.dp))
+                    Artwork(track.artworkUrl, Modifier.size(art).swipeTracks(), RoundedCornerShape(6.dp))
                     Spacer(Modifier.width(20.dp))
                     Column(Modifier.weight(1f).height(art)) {
                         Text(track.title, color = TPink, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = if (wide) 30.sp else 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)

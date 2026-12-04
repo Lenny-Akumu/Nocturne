@@ -213,7 +213,7 @@ private fun NowColumn(onExpand: () -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         // lyrics take what's left, so the volume stays at the bottom
-        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { LyricsLines(track.key, player.positionMs) }
+        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { LyricsLines(track, player.positionMs) }
         Spacer(Modifier.height(10.dp))
         VolumeRow()
     }
@@ -285,11 +285,10 @@ internal fun Wave(key: String, pos: Long, dur: Long, onSeek: (Long) -> Unit) {
 }
 
 @Composable
-private fun LyricsLines(key: String, pos: Long) {
+private fun LyricsLines(track: app.nocturne.model.Track, pos: Long) {
     val graph = AppGraph.instance
-    val track = graph.player.state.value.current ?: return
-    var lyrics by remember(key) { mutableStateOf<Lyrics?>(null) }
-    LaunchedEffect(key) { lyrics = runCatching { graph.lyrics.lyrics(track) }.getOrNull() }
+    var lyrics by remember(track.key) { mutableStateOf<Lyrics?>(null) }
+    LaunchedEffect(track.key) { lyrics = runCatching { graph.lyrics.lyrics(track) }.getOrNull() }
     val synced = lyrics?.synced?.takeIf { it.isNotEmpty() }
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
     Column {
