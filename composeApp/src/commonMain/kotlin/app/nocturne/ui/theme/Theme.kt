@@ -319,21 +319,25 @@ fun NocturneTheme(
 ) {
     val christianOn = settings.christianUnlocked && settings.christian
     val dark = forceDark ?: isDark(settings)
+    val userStyle = PaletteStyle.entries.firstOrNull { it.name == settings.colorStyle } ?: PaletteStyle.TonalSpot
     val platformScheme = if (settings.dynamicColor && seedOverride == null) platformDynamicColorScheme(dark) else null
+    val systemAccent = if (settings.dynamicColor) platformAccentColor() else null
     val seed = seedOverride
-        ?: (if (settings.dynamicColor) platformAccentColor() else null)
+        ?: systemAccent
+        // wallpaper colours as a seed, so the picked style still applies on Android 12+
+        ?: platformScheme?.primary?.takeIf { userStyle != PaletteStyle.TonalSpot }
         ?: Color(settings.accentColor)
     val generated = rememberDynamicColorScheme(
         seedColor = seed,
         isDark = dark,
         isAmoled = settings.pureBlack,
         style = when {
-            seedOverride == null -> PaletteStyle.entries.firstOrNull { it.name == settings.colorStyle } ?: PaletteStyle.TonalSpot
+            seedOverride == null -> userStyle
             seedOverride.isGrayish() -> PaletteStyle.Monochrome
             else -> PaletteStyle.Vibrant
         },
     )
-    var scheme = platformScheme ?: generated
+    var scheme = platformScheme?.takeIf { userStyle == PaletteStyle.TonalSpot } ?: generated
     if (dark && settings.pureBlack) {
         scheme = scheme.copy(
             background = Color.Black,
@@ -346,12 +350,15 @@ fun NocturneTheme(
     val style = settings.designStyle
     if (style != DesignStyle.MATERIAL && seedOverride == null) {
         // Keep a user-picked accent, default to the icon violet.
-        val accent = if (settings.accentColor != DefaultAccent) Color(settings.accentColor) else if (dark) IconVioletDark else IconViolet
+        val picked = systemAccent ?: if (settings.accentColor != DefaultAccent) Color(settings.accentColor) else if (dark) IconVioletDark else IconViolet
+        val styled = rememberDynamicColorScheme(seedColor = picked, isDark = dark, isAmoled = settings.pureBlack, style = userStyle).primary
+        val accent = if (userStyle == PaletteStyle.TonalSpot) picked else styled
+        val custom = accent.takeIf { systemAccent != null || settings.accentColor != DefaultAccent || userStyle != PaletteStyle.TonalSpot }
         scheme = when (style) {
             DesignStyle.GLASS -> iosColorScheme(scheme, dark, accent)
-            DesignStyle.ARCH -> archColorScheme(scheme, dark, Color(settings.accentColor).takeIf { settings.accentColor != DefaultAccent })
-            DesignStyle.TERMINAL -> terminalColorScheme(scheme, Color(settings.accentColor).takeIf { settings.accentColor != DefaultAccent })
-            DesignStyle.LINUX -> linuxColorScheme(scheme, Color(settings.accentColor).takeIf { settings.accentColor != DefaultAccent })
+            DesignStyle.ARCH -> archColorScheme(scheme, dark, custom)
+            DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom)
+            DesignStyle.LINUX -> linuxColorScheme(scheme, custom)
             else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
         }
     }
