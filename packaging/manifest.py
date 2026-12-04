@@ -2,12 +2,14 @@
 """File list for patch updates: every file of the app image with its SHA-256.
 
 Files unchanged since the previous release keep their download link; changed files are copied out
-as f-<os>-<hash> assets for the "update-files" release, so version releases only carry the installers. When there is no previous list, or too much
+as f-<os>-<hash> pieces for the update-files-<os> branch, so releases only carry the installers. When there is no previous list, or too much
 changed (a new Java runtime, say), changed files get no link and the app falls back to the installer.
 """
 import argparse, hashlib, json, os, shutil, stat
 
 MAX_FILES, MAX_BYTES = 80, 120 * 1024 * 1024
+# git refuses files over 100 MB (the Java runtime image): when one changes, the installer does the update
+MAX_PIECE = 95 * 1024 * 1024
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--dir", required=True)
@@ -44,7 +46,7 @@ for base, _, names in os.walk(a.dir):
         old = prev.get(rel)
         if old and old.get("h") == e["h"]:
             # links into old version releases are gone once those get tidied
-            e["u"] = old.get("u") if "/download/update-files/" in (old.get("u") or "") else None
+            e["u"] = old.get("u") if f"/update-files-{a.os}/" in (old.get("u") or "") else None
         else:
             changed.append((e, full))
         files.append(e)
@@ -52,14 +54,14 @@ for base, _, names in os.walk(a.dir):
 os.makedirs(a.out, exist_ok=True)
 os.makedirs(a.blobs, exist_ok=True)
 size = sum(e["s"] for e, _ in changed)
-upload = bool(prev) and len(changed) <= MAX_FILES and size <= MAX_BYTES
+upload = bool(prev) and len(changed) <= MAX_FILES and size <= MAX_BYTES and all(e["s"] <= MAX_PIECE for e, _ in changed)
 done = set()
 for e, full in changed:
     if not upload:
         e["u"] = None
         continue
     name = f"f-{a.os}-{e['h'][:20]}"
-    e["u"] = f"https://github.com/{a.repo}/releases/download/update-files/{name}"
+    e["u"] = f"https://raw.githubusercontent.com/{a.repo}/update-files-{a.os}/{name}"
     if name not in done:
         shutil.copyfile(full, os.path.join(a.blobs, name))
         done.add(name)

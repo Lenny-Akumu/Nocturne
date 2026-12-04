@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import java.nio.ByteBuffer
 
 @Composable
-actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier) {
+actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier, zoom: Float, focusX: Float, focusY: Float) {
     val drawable: Drawable = remember(bytes) {
         runCatching {
             if (Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
@@ -37,12 +37,19 @@ actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier) {
         tick
         val iw = drawable.intrinsicWidth.toFloat().takeIf { it > 0 } ?: return@Canvas
         val ih = drawable.intrinsicHeight.toFloat().takeIf { it > 0 } ?: return@Canvas
-        val k = maxOf(size.width / iw, size.height / ih)
-        val w = iw * k
-        val h = ih * k
-        val l = ((size.width - w) / 2).toInt()
-        val t = ((size.height - h) / 2).toInt()
+        val part = visiblePart(iw, ih, size.width, size.height, zoom, focusX, focusY)
+        // the whole image scaled so its visible part fills the box
+        val w = size.width / part[2]
+        val h = size.height / part[3]
+        val l = (-part[0] * w).toInt()
+        val t = (-part[1] * h).toInt()
         drawable.setBounds(l, t, l + w.toInt(), t + h.toInt())
         drawIntoCanvas { drawable.draw(it.nativeCanvas) }
     }
 }
+
+actual fun imageSize(bytes: ByteArray): Pair<Int, Int>? = runCatching {
+    val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+    (o.outWidth to o.outHeight).takeIf { it.first > 0 && it.second > 0 }
+}.getOrNull()

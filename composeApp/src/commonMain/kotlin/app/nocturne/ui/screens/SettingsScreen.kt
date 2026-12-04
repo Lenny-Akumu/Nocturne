@@ -2,6 +2,7 @@ package app.nocturne.ui.screens
 
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.demo
+import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -613,6 +614,9 @@ private fun AppBackgroundRow(s: Settings, set: ((Settings) -> Settings) -> Unit)
     val pick = app.nocturne.ui.rememberImagePicker(large = true) { app.nocturne.data.AppBackground.set(it) }
     Action("App background", if (bg == null) "Pick an image or a GIF" else t("Custom image · tap to change"), Icons.Rounded.Wallpaper) { pick() }
     if (bg != null) {
+        var editing by remember { mutableStateOf(false) }
+        Action("Position and size", "Choose which part of the image shows", Icons.Rounded.Crop) { editing = true }
+        if (editing) bg?.let { app.nocturne.ui.BackgroundCropDialog(it) { editing = false } }
         SliderPref("Background blur", "${s.backgroundBlur.roundToInt()} dp", s.backgroundBlur, 0f..40f, 39) { v -> set { it.copy(backgroundBlur = v) } }
         Action("Remove background", null, Icons.Rounded.DeleteOutline) { app.nocturne.data.AppBackground.clear() }
     }

@@ -18,7 +18,7 @@ import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
 
 @Composable
-actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier) {
+actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier, zoom: Float, focusX: Float, focusY: Float) {
     val codec = remember(bytes) { runCatching { Codec.makeFromData(Data.makeFromBytes(bytes)) }.getOrNull() } ?: return
     val bitmap = remember(codec) {
         Bitmap().apply {
@@ -46,15 +46,16 @@ actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier) {
         val iw = image.width.toFloat()
         val ih = image.height.toFloat()
         if (iw <= 0 || ih <= 0) return@Canvas
-        // crop to fill
-        val k = maxOf(size.width / iw, size.height / ih)
-        val sw = size.width / k
-        val sh = size.height / k
+        val (l, t, w, h) = visiblePart(iw, ih, size.width, size.height, zoom, focusX, focusY).toList()
         drawImage(
             image,
-            srcOffset = IntOffset(((iw - sw) / 2).toInt(), ((ih - sh) / 2).toInt()),
-            srcSize = IntSize(sw.toInt(), sh.toInt()),
+            srcOffset = IntOffset((l * iw).toInt(), (t * ih).toInt()),
+            srcSize = IntSize((w * iw).toInt().coerceAtLeast(1), (h * ih).toInt().coerceAtLeast(1)),
             dstSize = IntSize(size.width.toInt(), size.height.toInt()),
         )
     }
 }
+
+actual fun imageSize(bytes: ByteArray): Pair<Int, Int>? = runCatching {
+    Codec.makeFromData(Data.makeFromBytes(bytes)).let { it.width to it.height }
+}.getOrNull()

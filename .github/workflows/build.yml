@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: ["**"]
+    branches: ["**", "!update-files-*"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -537,13 +537,6 @@ jobs:
         run: |
           prev=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" -q '.[].tag_name' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
           python3 packaging/release_notes.py "${{ needs.meta.outputs.version }}" notes.md "$GITHUB_REPOSITORY" "$prev"
-      - name: Store for update pieces
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # patch pieces live here so version releases only show the downloads
-          gh release view update-files -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create update-files -R "$GITHUB_REPOSITORY" \
-            --prerelease --latest=false --title "Update files" --notes "Pieces for in-app updates. Nothing to download here, grab Nocturne from the latest release."
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.meta.outputs.version }}
