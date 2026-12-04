@@ -436,7 +436,7 @@ private fun LinuxControls(track: Track) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 if (volume) {
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = Color.White)
-                    LineMeter(settings.volume, ::setVolume, LPink, Modifier.width(220.dp).padding(horizontal = 10.dp))
+                    LineMeter(settings.volume, ::setVolume, LPink, Modifier.weight(1f, fill = false).width(220.dp).padding(horizontal = 10.dp))
                     Text("${(settings.volume * 100).toInt()}", color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable { volume = false })
                 } else {
                     val liked = library.liked.any { it.key == track.key }
@@ -535,7 +535,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 ArchKey("⏭") { p.next() }
                                 Spacer(Modifier.width(14.dp))
                                 Text("vol ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                                BlockMeter(settings.volume, ::setVolume, GYellow, cs.outline.copy(alpha = 0.5f), Modifier.width(150.dp), cells = 15)
+                                BlockMeter(settings.volume, ::setVolume, GYellow, cs.outline.copy(alpha = 0.5f), Modifier.weight(1f, fill = false).width(150.dp), cells = 15)
                                 Text(" ${(settings.volume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                             }
                             val liked = library.liked.any { it.key == track.key }
