@@ -6,7 +6,6 @@
 
 <p align="center">
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest"><img src="https://img.shields.io/github/v/release/Lenny-Akumu/Nocturne?style=for-the-badge&label=Version&color=8B6BFF&labelColor=3B2A80&logo=github" alt="Version"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases"><img src="https://img.shields.io/github/downloads/Lenny-Akumu/Nocturne/total?style=for-the-badge&label=Downloads&color=FF7AD9&labelColor=7A1F63&logo=icloud&logoColor=white" alt="Downloads"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/stargazers"><img src="https://img.shields.io/github/stars/Lenny-Akumu/Nocturne?style=for-the-badge&label=Stars&color=FFB547&labelColor=7A4A00&logo=github" alt="Stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-4FC3F7?style=for-the-badge&labelColor=0B4A66" alt="GPL-3.0"></a>
 </p>
@@ -21,13 +20,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-android.apk"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-Setup.exe"><img src="https://img.shields.io/badge/Windows-Download%20.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-macos-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Download%20.dmg-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.deb"><img src="https://img.shields.io/badge/Mint%20%2F%20Ubuntu-Download%20.deb-87CF3E?style=for-the-badge&logo=linuxmint&logoColor=white" alt="Download for Linux Mint, Ubuntu, Debian"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.rpm"><img src="https://img.shields.io/badge/Fedora-Download%20.rpm-51A2DA?style=for-the-badge&logo=fedora&logoColor=white" alt="Download for Fedora, openSUSE"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Arch%20%2F%20CachyOS-Download%20.tar.gz-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Download for Arch, CachyOS and other Linux"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-ios.ipa"><img src="https://img.shields.io/badge/iPhone-Download%20.ipa-8B6BFF?style=for-the-badge&logo=apple&logoColor=white" alt="Download for iPhone"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-android.apk"><img src="docs/readme/dl/android.svg" height="72" alt="Android"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-ios.ipa"><img src="docs/readme/dl/iphone.svg" height="72" alt="iPhone"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-Setup.exe"><img src="docs/readme/dl/windows.svg" height="72" alt="Windows"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-macos-arm64.dmg"><img src="docs/readme/dl/macos.svg" height="72" alt="macOS"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.deb"><img src="docs/readme/dl/deb.svg" height="72" alt="Linux Mint, Ubuntu, Debian"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.rpm"><img src="docs/readme/dl/rpm.svg" height="72" alt="Fedora, openSUSE"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.tar.gz"><img src="docs/readme/dl/targz.svg" height="72" alt="Arch, CachyOS and other Linux"></a>
 </p>
 
 <p align="center">

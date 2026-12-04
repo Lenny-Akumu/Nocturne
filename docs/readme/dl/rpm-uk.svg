@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="72" viewBox="0 0 280 72">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E1638"/><stop offset="1" stop-color="#110C22"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#51A2DA" stop-opacity=".75"/><stop offset=".6" stop-color="#51A2DA" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".08"/></linearGradient>
+<radialGradient id="glow" cx="0.18" cy="0.5" r="0.6"><stop offset="0" stop-color="#51A2DA" stop-opacity=".22"/><stop offset="1" stop-color="#51A2DA" stop-opacity="0"/></radialGradient>
+</defs>
+<rect x="1" y="1" width="278" height="70" rx="17" fill="url(#bg)"/>
+<rect x="1" y="1" width="278" height="70" rx="17" fill="url(#glow)"/>
+<rect x="1" y="1" width="278" height="70" rx="17" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<rect x="14" y="14" width="44" height="44" rx="12" fill="#51A2DA" fill-opacity=".16"/>
+<g transform="translate(24 24) scale(1)" fill="#51A2DA"><path d="M12.001 0C5.376 0 .008 5.369.004 11.992H.002v9.287h.002A2.726 2.726 0 0 0 2.73 24h9.275c6.626-.004 11.993-5.372 11.993-11.997C23.998 5.375 18.628 0 12 0zm2.431 4.94c2.015 0 3.917 1.543 3.917 3.671 0 .197.001.395-.03.619a1.002 1.002 0 0 1-1.137.893 1.002 1.002 0 0 1-.842-1.175 2.61 2.61 0 0 0 .013-.337c0-1.207-.987-1.672-1.92-1.672-.934 0-1.775.784-1.777 1.672.016 1.027 0 2.046 0 3.07l1.732-.012c1.352-.028 1.368 2.009.016 1.998l-1.748.013c-.004.826.006.677.002 1.093 0 0 .015 1.01-.016 1.776-.209 2.25-2.124 4.046-4.424 4.046-2.438 0-4.448-1.993-4.448-4.437.073-2.515 2.078-4.492 4.603-4.469l1.409-.01v1.996l-1.409.013h-.007c-1.388.04-2.577.984-2.6 2.47a2.438 2.438 0 0 0 2.452 2.439c1.356 0 2.441-.987 2.441-2.437l-.001-7.557c0-.14.005-.252.02-.407.23-1.848 1.883-3.256 3.754-3.256z"/></g>
+<text x="72" y="30" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#B9AEDB">Скачати для</text>
+<text x="72" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#FFFFFF">Fedora</text>
+<rect x="226" y="12" width="42" height="18" rx="9" fill="#51A2DA" fill-opacity=".18"/>
+<text x="247.0" y="25" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#51A2DA">.rpm</text>
+</svg>
