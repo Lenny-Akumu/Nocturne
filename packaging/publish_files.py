@@ -3,11 +3,12 @@
 so Releases only show the downloads. Also tidies version releases: old f-* assets and versioned
 copies that have a stable-named twin.
 
-usage: publish_files.py <os> <file list json> <pieces dir>
+usage: publish_files.py <os> <file list json> <pieces dir> [--no-tidy]
 """
 import glob, json, os, re, shutil, subprocess, sys, tempfile
 
 osname, listfile, pieces = sys.argv[1:4]
+tidy = "--no-tidy" not in sys.argv[4:]
 repo = os.environ["GITHUB_REPOSITORY"]
 branch = f"update-files-{osname}"
 
@@ -37,7 +38,7 @@ for f in glob.glob(os.path.join(pieces, "f-*")):
 with open(os.path.join(work, "README.md"), "w") as fh:
     fh.write("Pieces for Nocturne's in-app updates. Nothing to download here: grab Nocturne from the latest release.\n")
 git("add", "-A")
-git("commit", "-q", "-m", f"{osname} update pieces")
+git("commit", "-q", "--allow-empty", "-m", f"{osname} update pieces")
 git("push", "-q", "-f", "origin", f"HEAD:refs/heads/{branch}")
 missing = sorted(keep - set(os.listdir(work)))
 print(f"{branch}: {len(keep)} pieces" + (f", MISSING {missing}" if missing else ""))
@@ -51,6 +52,9 @@ def flat(path):
     pages = json.loads(gh("api", "--paginate", "--slurp", path) or "[]")
     return [x for p in pages for x in (p if isinstance(p, list) else [p])]
 
+
+if not tidy:
+    sys.exit(0)
 
 versioned = [
     (re.compile(r"^Nocturne-\d[\d.]*-(android\.apk|ios\.ipa|linux-x64\.tar\.gz|macos-arm64\.dmg)$"), r"Nocturne-\1"),

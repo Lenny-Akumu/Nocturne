@@ -1,0 +1,22 @@
+name: Tidy release
+
+# One-off: moves an older release's update pieces off its page and drops duplicate files.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.14.0"
+        required: true
+        type: string
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move pieces and tidy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/tidy_release.py "${{ inputs.tag }}"
