@@ -81,6 +81,7 @@ class PlayerController(
     private var loadJob: Job? = null
     private var radioJob: Job? = null
     private var retried = false
+    private var retryPos = 0L
     private var loadingKey: String? = null
     private var loadedKey: String? = null
     private var pendingPlay: Boolean? = null
@@ -964,13 +965,19 @@ class PlayerController(
 
     override fun onError(error: Throwable) {
         scope.launch {
-            if (!retried) {
+            val pos = engine.positionMs
+            // one retry per load, plus another after each half minute that played fine (flaky Wi-Fi, network switch)
+            if (!retried || pos - retryPos > 30_000) {
                 retried = true
-                val pos = engine.positionMs
+                retryPos = pos
                 val track = _state.value.current ?: return@launch
+                val gen = loadGen
                 runCatching {
                     val src = audioTrack?.takeIf { _state.value.instrumental } ?: track
-                    engine.load(resolve(src, fresh = true), track, pos, true)
+                    val stream = resolve(src, fresh = true)
+                    // skipped meanwhile: don't put the old song back
+                    if (gen != loadGen || _state.value.current?.key != track.key) return@launch
+                    engine.load(stream, track, pos, true)
                 }.onSuccess { return@launch }
             }
             _state.update { it.copy(isBuffering = false, isPlaying = false, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
