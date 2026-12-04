@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.BugReport
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.demo
 import androidx.compose.material.icons.rounded.Crop
@@ -570,6 +572,12 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             }
                         }
                         Toggle("Check for updates automatically", null, Icons.Rounded.Restore, s.autoCheckUpdates) { v -> set { it.copy(autoCheckUpdates = v) } }
+                        Header("Community")
+                        Action("Telegram channel", "t.me/nocturne_mus", Icons.AutoMirrored.Rounded.Send) { uri.openUri("https://t.me/nocturne_mus") }
+                        var reporting by remember { mutableStateOf(false) }
+                        Action("Report a bug", "Tell us what went wrong", Icons.Rounded.BugReport) { reporting = true }
+                        if (reporting) BugReportDialog { reporting = false }
+                        Header("Credits")
                         Action("Source code", "github.com/lenny-akumu/nocturne", Icons.Rounded.Code) { uri.openUri("https://github.com/lenny-akumu/nocturne") }
                         Action("Lyrics by LRCLIB", "lrclib.net", Icons.Rounded.Lyrics) { uri.openUri("https://lrclib.net") }
                         Action("Stream extraction by NewPipe Extractor", null, Icons.Rounded.Code) { uri.openUri("https://github.com/TeamNewPipe/NewPipeExtractor") }
@@ -874,5 +882,50 @@ private fun AccentPicker(selected: Long, onSelect: (Long) -> Unit) {
                 contentAlignment = Alignment.Center,
             ) { if (c == selected) Icon(Icons.Rounded.Check, null, tint = Color.White) }
         }
+    }
+}
+
+@Composable
+private fun BugReportDialog(onDismiss: () -> Unit) {
+    val uri = LocalUriHandler.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val s = AppGraph.instance.settings.value
+    var text by remember { mutableStateOf("") }
+    val info = "Nocturne ${app.nocturne.BuildInfo.VERSION} · ${app.nocturne.platformKind.name.lowercase()} · ${app.nocturne.deviceName()} · ${s.designStyle.name.lowercase()}"
+    fun body() = text.trim() + "\n\n---\n" + info
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.BugReport, null) },
+        title = { Text(t("Report a bug")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(t("What happened, and what did you expect? Steps to repeat it help a lot."), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(text, { text = it }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                Text(info, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = text.isNotBlank(), onClick = {
+                val title = text.trim().lineSequence().first().take(80)
+                uri.openUri("https://github.com/${app.nocturne.BuildInfo.REPO}/issues/new?labels=bug&title=" + enc(title) + "&body=" + enc(body()))
+                onDismiss()
+            }) { Text(t("Send on GitHub")) }
+        },
+        dismissButton = {
+            TextButton(enabled = text.isNotBlank(), onClick = {
+                clipboard.setText(androidx.compose.ui.text.AnnotatedString(body()))
+                AppGraph.instance.toast(t("Copied — paste it in the Telegram chat"))
+                uri.openUri("https://t.me/nocturne_mus")
+                onDismiss()
+            }) { Text(t("Via Telegram")) }
+        },
+    )
+}
+
+private fun enc(v: String): String = buildString {
+    v.encodeToByteArray().forEach { b ->
+        val c = b.toInt() and 0xFF
+        if (c in 0x30..0x39 || c in 0x41..0x5A || c in 0x61..0x7A || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) append(c.toChar())
+        else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
     }
 }
