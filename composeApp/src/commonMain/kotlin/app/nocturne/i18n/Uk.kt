@@ -1107,6 +1107,8 @@ internal object Uk {
         "Podcasts for you" to "Подкасти для тебе",
         "See all" to "Всі",
         "To the top" to "На початок",
+        "Removed from queue" to "Прибрано з черги",
+        "Removed from playlist" to "Прибрано з плейлиста",
         "Added to liked" to "Додано до вподобаних",
         "Removed from liked" to "Прибрано з вподобаних",
         "Swipe right" to "Свайп вправо",

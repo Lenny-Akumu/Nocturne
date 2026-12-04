@@ -149,7 +149,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                 MenuItem(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from liked" else "Like") {
                     graph.toggleLike(track); close()
                 }
-                MenuItem(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); graph.toast(t("Got it, fewer tracks like this")); close() }
+                MenuItem(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); close() }
                 // Actions call into AppGraph-scoped objects only: the sheet's own scope dies with it.
                 MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") {
                     close()
@@ -189,14 +189,11 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                 }
                 MenuItem(Icons.Rounded.Info, "Song info") { info = track; close() }
                 MenuItem(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
-                ctx.playlistId?.let { pid ->
-                    MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { graph.library.removeFromPlaylist(pid, track); close() }
+                if (ctx.playlistId != null || ctx.remotePlaylist != null) {
+                    MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) }
                 }
-                ctx.remotePlaylist?.let { ref ->
-                    MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { graph.remotePlaylists.remove(ref, track); close() }
-                }
-                ctx.queueIndex?.let { qi ->
-                    MenuItem(Icons.Rounded.Delete, "Remove from queue", destructive = true) { close(); graph.player.removeFromQueue(qi, track) }
+                if (ctx.queueIndex != null) {
+                    MenuItem(Icons.Rounded.Delete, "Remove from queue", destructive = true) { close(); removeInContext(track, ctx) }
                 }
             }
         }

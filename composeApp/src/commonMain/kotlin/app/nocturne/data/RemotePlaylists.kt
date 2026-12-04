@@ -131,7 +131,6 @@ class RemotePlaylists(
 
     fun remove(ref: CollectionRef, track: Track) = scope.launch {
         runCatching { provider(ref.source).removeFromPlaylist(ref.id, track); bump(ref) }
-            .onSuccess { notify(t("Removed from %s", ref.title)) }
             .onFailure { notify(t("Couldn't remove: %s", it.message.orEmpty())) }
     }
 

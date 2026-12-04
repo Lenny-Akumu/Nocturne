@@ -95,6 +95,15 @@ class Library(private val settings: SettingsStore) {
         )
     }
 
+    fun unmarkNotInterested(track: Track) = mutate { d ->
+        if (d.notInterested.none { it.key == track.key }) return@mutate d
+        val artists = track.artists.map { it.name.lowercase().trim() }.filter { it.isNotEmpty() }
+        d.copy(
+            notInterested = d.notInterested.filterNot { it.key == track.key },
+            dislikedArtists = d.dislikedArtists.mapValues { (k, n) -> if (k in artists) n - 1 else n }.filterValues { it > 0 },
+        )
+    }
+
     fun clearNotInterested() = mutate { it.copy(notInterested = emptyList(), dislikedArtists = emptyMap()) }
 
     fun isBlocked(track: Track): Boolean {
@@ -201,6 +210,13 @@ class Library(private val settings: SettingsStore) {
     fun addToPlaylist(id: String, tracks: List<Track>) = mutate { d ->
         d.copy(playlists = d.playlists.map { p ->
             if (p.id != id) p else p.copy(tracks = p.tracks + tracks.filter { t -> p.tracks.none { it.key == t.key } })
+        })
+    }
+
+    fun insertIntoPlaylist(id: String, track: Track, at: Int) = mutate { d ->
+        d.copy(playlists = d.playlists.map { p ->
+            if (p.id != id || p.tracks.any { it.key == track.key }) p
+            else p.copy(tracks = p.tracks.toMutableList().apply { add(at.coerceIn(0, size), track) })
         })
     }
 

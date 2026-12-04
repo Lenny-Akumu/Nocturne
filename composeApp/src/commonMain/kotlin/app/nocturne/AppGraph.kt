@@ -98,13 +98,23 @@ class AppGraph(val engine: AudioEngine) {
     private var toastJob: kotlinx.coroutines.Job? = null
 
     // Short auto-dismissing notice on the app snackbar.
-    fun toast(msg: String) {
+    val undoAction = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, () -> Unit>?>(null)
+
+    fun toast(msg: String, undo: (() -> Unit)? = null) {
+        undoAction.value = undo?.let { msg to it }
         player.showMessage(msg)
         toastJob?.cancel()
         toastJob = scope.launch {
-            kotlinx.coroutines.delay(4000)
+            kotlinx.coroutines.delay(if (undo != null) 6000 else 4000)
             if (player.state.value.error == msg) player.dismissError()
         }
+    }
+
+    fun runUndo() {
+        val u = undoAction.value ?: return
+        undoAction.value = null
+        player.dismissError()
+        u.second()
     }
     init { player.notify = { toast(it) } }
     val cast = app.nocturne.cast.CastSession(this, scope)
@@ -276,9 +286,15 @@ class AppGraph(val engine: AudioEngine) {
     }
 
     fun notInterested(track: Track) {
+        val wasLiked = library.state.value.liked.any { it.key == track.key }
         library.markNotInterested(track)
         player.dropTrack(track)
         scope.launch { runCatching { provider(track.source).rate(track, Rating.DISLIKE) } }
+        toast(app.nocturne.i18n.t("Got it, fewer tracks like this")) {
+            library.unmarkNotInterested(track)
+            if (wasLiked) toggleLike(track)
+            scope.launch { runCatching { provider(track.source).rate(track, if (wasLiked) Rating.LIKE else Rating.NONE) } }
+        }
     }
 
     fun signOutYouTube() = accounts.update { it.copy(youtubeCookie = "", youtubeName = null, youtubeAvatar = null) }

@@ -80,13 +80,8 @@ enum class SwipeAction(val id: String, val label: String, val icon: ImageVector,
                 g.toggleLike(track)
                 g.toast(t(if (had) "Removed from liked" else "Added to liked"))
             }
-            REMOVE -> when {
-                ctx.queueIndex != null -> g.player.removeFromQueue(ctx.queueIndex, track)
-                ctx.playlistId != null -> g.library.removeFromPlaylist(ctx.playlistId, track)
-                ctx.remotePlaylist != null -> g.remotePlaylists.remove(ctx.remotePlaylist, track)
-                ctx.inLiked -> g.toggleLike(track)
-            }
-            NOT_INTERESTED -> { g.notInterested(track); g.toast(t("Got it, fewer tracks like this")) }
+            REMOVE -> removeInContext(track, ctx)
+            NOT_INTERESTED -> g.notInterested(track)
             DOWNLOAD -> { g.downloads.enqueue(listOf(track)); g.toast(t("Downloading “%s”", track.title)) }
             RADIO -> g.player.startRadio(track)
         }
@@ -157,5 +152,34 @@ fun SwipeActions(track: Track, ctx: TrackMenuContext, content: @Composable () ->
                 }
             },
         ) { content() }
+    }
+}
+
+/** Removes [track] from wherever the row lives (queue, playlist, Liked), with an Undo on the snackbar. */
+fun removeInContext(track: Track, ctx: TrackMenuContext) {
+    val g = AppGraph.instance
+    when {
+        ctx.queueIndex != null -> {
+            val at = g.player.state.value.queue.indexOfFirst { it.key == track.key }
+            g.player.removeFromQueue(ctx.queueIndex, track)
+            g.toast(t("Removed from queue")) {
+                if (g.player.addToQueue(listOf(track)) && at >= 0) g.player.move(g.player.state.value.queue.lastIndex, at)
+            }
+        }
+        ctx.playlistId != null -> {
+            val pid = ctx.playlistId
+            val at = g.library.playlist(pid)?.tracks?.indexOfFirst { it.key == track.key } ?: -1
+            g.library.removeFromPlaylist(pid, track)
+            g.toast(t("Removed from playlist")) { g.library.insertIntoPlaylist(pid, track, if (at < 0) Int.MAX_VALUE else at) }
+        }
+        ctx.remotePlaylist != null -> {
+            val ref = ctx.remotePlaylist
+            g.remotePlaylists.remove(ref, track)
+            g.toast(t("Removed from %s", ref.title)) { g.remotePlaylists.add(ref, listOf(track)) }
+        }
+        ctx.inLiked -> {
+            g.toggleLike(track)
+            g.toast(t("Removed from liked")) { g.toggleLike(track) }
+        }
     }
 }

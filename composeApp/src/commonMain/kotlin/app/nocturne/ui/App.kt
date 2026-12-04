@@ -296,10 +296,14 @@ private fun AppScaffold() {
             }
         }
 
+        val undo by graph.undoAction.collectAsState()
         player.error?.let { msg ->
             Snackbar(
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp),
-                action = { TextButton(onClick = graph.player::dismissError) { Text(t("OK")) } },
+                action = {
+                    if (undo?.first == msg) TextButton(onClick = graph::runUndo) { Text(t("Undo")) }
+                    else TextButton(onClick = graph.player::dismissError) { Text(t("OK")) }
+                },
             ) { Text(msg, maxLines = 2) }
         }
 
