@@ -204,6 +204,7 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
                     ImportStep.DONE -> Text(result, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (source == Source.SPOTIFY && error?.let { it.contains("User Management") || it.contains("403") } == true) SpotifyAccessHelp(onDismiss)
             }
         },
         confirmButton = {
@@ -239,6 +240,29 @@ private fun ImportOption(icon: ImageVector, title: String, subtitle: String, onC
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+}
+
+@Composable
+private fun SpotifyAccessHelp(onDismiss: () -> Unit) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = !open }, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(t("How to fix")) }
+    if (open) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(
+            "The Spotify app Nocturne signs in through only lets in accounts its owner has added.",
+            "1. Owner: open developer.spotify.com/dashboard → the app → Settings → User Management.",
+            "2. Add the name and email of the Spotify account that sees this error.",
+            "3. Sign out of Spotify in Nocturne and sign in again.",
+            "Or make your own free Spotify app and paste its Client ID in Settings → Spotify — then no list is needed.",
+        ).forEach { Text(t(it), style = MaterialTheme.typography.bodySmall) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { uri.openUri("https://developer.spotify.com/dashboard") }) { Text(t("Open dashboard")) }
+            TextButton(onClick = {
+                onDismiss()
+                AppGraph.instance.navigator.push(app.nocturne.ui.Screen.SettingsPage(SettingsCategory.SPOTIFY))
+            }) { Text(t("Own Client ID")) }
         }
     }
 }
