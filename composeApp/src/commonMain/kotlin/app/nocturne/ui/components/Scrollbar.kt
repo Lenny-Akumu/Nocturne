@@ -142,6 +142,8 @@ private fun Modifier.bar(key: Any, padding: PaddingValues, make: () -> BarSource
     val wide = with(density) { 7.dp.toPx() }
     val inset = with(density) { 3.dp.toPx() }
     val grab = with(density) { 22.dp.toPx() }
+    // a mouse aims well, so it only takes the thin strip under the thumb and rows stay clickable
+    val mouseGrab = with(density) { 12.dp.toPx() }
     val minLen = with(density) { 36.dp.toPx() }
     // frameless desktop window: keep the thumb below the window buttons
     val caption = if (app.nocturne.ui.WindowChrome.bar != null) with(density) { (app.nocturne.ui.WindowChrome.height + 6.dp).toPx() } else 0f
@@ -179,7 +181,8 @@ private fun Modifier.bar(key: Any, padding: PaddingValues, make: () -> BarSource
                 val (y, len) = thumb(box) ?: return@awaitEachGesture
                 val shown = alpha > 0.5f || down.type == PointerType.Mouse
                 val x = box.width - end - inset
-                if (!shown || down.position.x < x - grab || down.position.y < y - grab / 2 || down.position.y > y + len + grab / 2) return@awaitEachGesture
+                val reach = if (down.type == PointerType.Mouse) mouseGrab else grab
+                if (!shown || down.position.x < x - reach || down.position.y < y - grab / 2 || down.position.y > y + len + grab / 2) return@awaitEachGesture
                 down.consume()
                 dragging = true
                 val offset = (down.position.y - y).coerceIn(0f, len)
