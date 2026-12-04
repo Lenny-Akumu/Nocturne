@@ -58,9 +58,11 @@ private class VideoFrame(val image: Image, val epoch: Int)
 // libvlc is only called on its own thread; the UI thread just posts.
 private object Decoder {
     private val exec = Executors.newSingleThreadExecutor { Thread(it, "video-decoder").apply { isDaemon = true } }
-    private fun vlc(block: (EmbeddedMediaPlayer) -> Unit) = exec.execute { player?.let { p -> runCatching { block(p) } } }
+    private fun vlc(block: (EmbeddedMediaPlayer) -> Unit) = exec.execute { runCatching { player?.let(block) } }
 
     private val player: EmbeddedMediaPlayer? by lazy {
+        // the audio engine finds VLC first; asking before that would leave video off for good
+        (app.nocturne.AppGraph.instance.engine as? VlcAudioEngine)?.available
         val f = VideoFactory.factory ?: return@lazy null
         val p = f.mediaPlayers().newEmbeddedMediaPlayer()
         p.videoSurface().set(f.videoSurfaces().newVideoSurface(Format, Render, true))
@@ -155,6 +157,8 @@ private object Decoder {
         minGapMs = if (sharp > 0) 28L else 60L
     }
 
+    fun warm() = exec.execute { runCatching { player } }
+
     fun setPlaying(playing: Boolean) = vlc { it.controls().setPause(!playing) }
     fun setRate(speed: Float) = vlc { it.controls().setRate(speed) }
     fun sync(positionMs: Long) = vlc { p ->
@@ -162,6 +166,9 @@ private object Decoder {
         if (t >= 0 && abs(t - positionMs) > 700) p.controls().setTime(positionMs)
     }
 }
+
+// Loads libVLC's video side in the background, so the first video doesn't wait for the plugin scan.
+fun warmVideoDecoder() = Decoder.warm()
 
 // Minimized or hidden to tray: nothing is drawn, so don't decode either.
 @Composable
