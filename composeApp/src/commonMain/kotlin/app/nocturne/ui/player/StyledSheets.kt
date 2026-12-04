@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.textInput
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -263,7 +265,7 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
                     if (on) Text("● " + t("playing"), color = LPink, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            LBtn("🚗  " + t("Car mode"), modifier = Modifier.fillMaxWidth()) { onDismiss(); onCarMode() }
+            if (app.nocturne.data.Feature.CAR_MODE.on()) LBtn("🚗  " + t("Car mode"), modifier = Modifier.fillMaxWidth()) { onDismiss(); onCarMode() }
         }
     }
 }
@@ -435,7 +437,7 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
                 else -> add("s" to (t("start") to { m.party.host() }))
             }
             add("tab" to ((if (devices) t("together") else t("devices")) to { devices = !devices }))
-            add("c" to (t("car mode") to { onDismiss(); onCarMode() }))
+            if (app.nocturne.data.Feature.CAR_MODE.enabled) add("c" to (t("car mode") to { onDismiss(); onCarMode() }))
             add("esc" to (t("close") to onDismiss))
         }
         ArchKeys(*keys.toTypedArray())
@@ -567,7 +569,8 @@ private fun TerminalConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: (
             }
             status?.let { Text(t(it), color = TPink, style = MaterialTheme.typography.bodySmall) }
         }
-        TermKeys("c" to (t("car mode") to { onDismiss(); onCarMode() }), "esc" to (t("close") to onDismiss))
+        if (app.nocturne.data.Feature.CAR_MODE.on()) TermKeys("c" to (t("car mode") to { onDismiss(); onCarMode() }), "esc" to (t("close") to onDismiss))
+        else TermKeys("esc" to (t("close") to onDismiss))
     }
 }
 

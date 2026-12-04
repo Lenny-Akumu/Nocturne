@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +38,7 @@ import app.nocturne.source.LiveTranscript
 import kotlinx.coroutines.launch
 
 /** Radio and podcasts without a transcript get one made on the device. */
-internal fun wantsLiveText(track: Track) = LiveTranscript.supported
+internal fun wantsLiveText(track: Track) = LiveTranscript.supported && app.nocturne.data.Feature.LIVE_TEXT.enabled
 
 @Composable
 internal fun LiveTranscriptView(track: Track, modifier: Modifier = Modifier.fillMaxSize()) {

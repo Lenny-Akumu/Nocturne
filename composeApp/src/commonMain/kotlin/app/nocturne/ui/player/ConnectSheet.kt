@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.demo
 import androidx.compose.foundation.clickable
@@ -180,7 +182,7 @@ fun ConnectSheet(onDismiss: () -> Unit, onCarMode: () -> Unit) {
                 RelayDiagnostics(party)
             }
 
-            OptionGroup(t("Car mode"), icon = Icons.Rounded.DirectionsCar) {
+            if (app.nocturne.data.Feature.CAR_MODE.on()) OptionGroup(t("Car mode"), icon = Icons.Rounded.DirectionsCar) {
                 OptionRow(Modifier.clickable { onDismiss(); onCarMode() }, padding = PaddingValues(16.dp)) {
                     Text(t("Open car mode"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

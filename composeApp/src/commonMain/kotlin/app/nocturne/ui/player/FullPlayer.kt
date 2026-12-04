@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.likePop
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -246,9 +248,9 @@ private fun PlayerContent(onCollapse: () -> Unit) {
                     val s = graph.player.state.value
                     val sleep = s.sleepAtMs?.let { t("Sleep timer · %s min", ((it - nowMillis()) / 60_000).coerceAtLeast(0) + 1) }
                         ?: if (s.sleepAfterTrack) t("Sleep timer") + " · " + t("End of track") else t("Sleep timer")
-                    menu(track, TrackMenuContext(extras = listOf(
-                        MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true },
-                        MenuExtra(Icons.Rounded.BlurOn, t("Visualizer")) { overlays.visualizer = true },
+                    menu(track, TrackMenuContext(extras = listOfNotNull(
+                        MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true }.takeIf { app.nocturne.data.Feature.SLEEP_TIMER.enabled },
+                        MenuExtra(Icons.Rounded.BlurOn, t("Visualizer")) { overlays.visualizer = true }.takeIf { app.nocturne.data.Feature.VISUALIZER.enabled },
                     )))
                 })
             }
@@ -418,7 +420,7 @@ private fun Controls(compact: Boolean = false, cards: Boolean = false) {
                 ArtistLinks(track, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
             }
         }
-        if (track.source == app.nocturne.model.Source.YOUTUBE_MUSIC || track.source == app.nocturne.model.Source.SOUNDCLOUD) {
+        if (app.nocturne.data.Feature.COMMENTS.on() && (track.source == app.nocturne.model.Source.YOUTUBE_MUSIC || track.source == app.nocturne.model.Source.SOUNDCLOUD)) {
             val overlays = LocalOverlays.current
             TransportButton(Icons.Rounded.ChatBubbleOutline, "Comments", { overlays.comments = true }, iconSize = 24.dp, tint = cs.onSurfaceVariant, circle = true)
             Box(Modifier.padding(horizontal = 4.dp).size(1.dp, 24.dp).background(cs.onSurface.copy(alpha = 0.2f)))
@@ -529,7 +531,7 @@ private fun ActionsRow(modifier: Modifier, pane: Pane, onPane: (Pane) -> Unit, h
             },
         )
         val current = state.current
-        if (current != null && current.source != app.nocturne.model.Source.SOUNDCLOUD && current.source != app.nocturne.model.Source.LOCAL) {
+        if (app.nocturne.data.Feature.VIDEO.on() && current != null && current.source != app.nocturne.model.Source.SOUNDCLOUD && current.source != app.nocturne.model.Source.LOCAL) {
             ToggleGlyph(
                 settings.showVideo, { graph.settings.update { it.copy(showVideo = !it.showVideo) } },
                 if (settings.showVideo) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
@@ -537,7 +539,7 @@ private fun ActionsRow(modifier: Modifier, pane: Pane, onPane: (Pane) -> Unit, h
                 label = "Video",
             )
         }
-        ToggleGlyph(settings.eqEnabled || settings.playbackSpeed != 1f, { overlays.audio = true }, "Equalizer and speed", label = "EQ") { tint, size ->
+        if (app.nocturne.data.Feature.EQUALIZER.on()) ToggleGlyph(settings.eqEnabled || settings.playbackSpeed != 1f, { overlays.audio = true }, "Equalizer and speed", label = "EQ") { tint, size ->
             EqBars(state.isPlaying, Modifier.size(size), tint)
         }
         if (settings.showLyrics) {
@@ -592,7 +594,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
                     TextButton(onClick = { player.setSleepTimer(m); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(t("%s minutes", m)) }
                 }
                 TextButton(onClick = { player.sleepAfterCurrentTrack(); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(t("End of track")) }
-                AlarmRow()
+                if (app.nocturne.data.Feature.ALARM.on()) AlarmRow()
             }
         },
         confirmButton = {

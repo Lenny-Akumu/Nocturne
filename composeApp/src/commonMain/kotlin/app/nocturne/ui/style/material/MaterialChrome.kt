@@ -82,7 +82,7 @@ import kotlin.math.abs
 // Null = NocturneTheme falls back to system dynamic color (Android 12+) or the accent violet.
 @Composable
 fun rememberMaterialSeed(settings: Settings): Color? {
-    val on = settings.designStyle == DesignStyle.MATERIAL && settings.dynamicColor
+    val on = settings.designStyle == DesignStyle.MATERIAL && settings.dynamicColor && settings.colorSource != "system"
     val state = AppGraph.instance.player.state
     // Only the artwork URL, so position ticks don't recompose the app root.
     val art by remember(state) { state.map { it.current?.artworkUrl }.distinctUntilChanged() }.collectAsState(state.value.current?.artworkUrl)

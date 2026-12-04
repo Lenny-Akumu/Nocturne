@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.components.rowMotion
@@ -80,7 +82,7 @@ fun LyricsView() {
     LaunchedEffect(lyrics, settings.lyricsTranslate, target) {
         translated = null
         val l = lyrics ?: return@LaunchedEffect
-        if (!settings.lyricsTranslate) return@LaunchedEffect
+        if (!settings.lyricsTranslate || !app.nocturne.data.Feature.TRANSLATE.enabled) return@LaunchedEffect
         val src = l.synced?.takeIf { it.isNotEmpty() }?.map { it.text } ?: l.plain?.lines() ?: return@LaunchedEffect
         translated = graph.translator.lines(src, target)
         if (translated != null) app.nocturne.data.Achievements.unlock("translated")
@@ -98,16 +100,20 @@ fun LyricsView() {
             ?: lyrics?.plain?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
     }
     card?.let { i -> LyricCardDialog(track, cardLines, i) { card = null } }
+    val canTranslate = app.nocturne.data.Feature.TRANSLATE.on()
+    val canSync = app.nocturne.data.Feature.LYRICS_SYNC.on()
+    val canCard = app.nocturne.data.Feature.LYRICS_CARD.on()
+    val canKaraoke = app.nocturne.data.Feature.KARAOKE.on()
     val translateButton: @Composable () -> Unit = {
-        IconButton(onClick = { graph.settings.update { it.copy(lyricsTranslate = !it.lyricsTranslate) } }) {
+        if (canTranslate) IconButton(onClick = { graph.settings.update { it.copy(lyricsTranslate = !it.lyricsTranslate) } }) {
             Icon(Icons.Rounded.Translate, t("Translate lyrics"), tint = if (settings.lyricsTranslate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     val toolButtons: @Composable () -> Unit = {
-        if (cardLines.isNotEmpty()) IconButton(onClick = { card = -1 }) {
+        if (canCard && cardLines.isNotEmpty()) IconButton(onClick = { card = -1 }) {
             Icon(Icons.Rounded.IosShare, t("Lyrics card"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = { timing = true }) {
+        if (canSync) IconButton(onClick = { timing = true }) {
             Icon(Icons.Rounded.AvTimer, t("Sync lyrics"), tint = if (graph.lyrics.hasOwnTiming(track)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -142,7 +148,7 @@ fun LyricsView() {
             Row(Modifier.align(Alignment.TopEnd).zIndex(1f)) {
                 toolButtons()
                 translateButton()
-                IconButton(onClick = { karaoke = true }) {
+                if (canKaraoke) IconButton(onClick = { karaoke = true }) {
                     Icon(Icons.Rounded.Fullscreen, "Karaoke", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -156,7 +162,7 @@ fun LyricsView() {
                             .clip(MaterialTheme.shapes.medium)
                             .combinedClickable(
                                 onClick = { graph.player.seekTo(line.timeMs) },
-                                onLongClick = { card = cardLines.indexOf(line.text) },
+                                onLongClick = { if (canCard) card = cardLines.indexOf(line.text) },
                             )
                             .alpha(alpha)
                             .padding(horizontal = 8.dp, vertical = 10.dp),

@@ -54,6 +54,8 @@ enum class LyricsAlign(val label: String) { START("Left"), CENTER("Center") }
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    // Material You 3 with dynamic color: "artwork" = the playing song, "system" = wallpaper / accent colors
+    val colorSource: String = "artwork",
     val accentColor: Long = 0xFF7C5CFF,
     val pureBlack: Boolean = false,
     val playerBackground: PlayerBackground = PlayerBackground.GRADIENT,
@@ -62,6 +64,8 @@ data class Settings(
     val playerArtworkTint: Boolean = true,
     // full player: control size and the panel behind them (0 = none, 1 = the design's own, 2 = twice as solid)
     val playerButtonScale: Float = 1f,
+    // Settings → Features: name → on; missing = the feature's default
+    val features: Map<String, Boolean> = emptyMap(),
     val playerPanelOpacity: Float = 1f,
     val showSourceBadges: Boolean = true,
     val windowBackdrop: WindowBackdrop = WindowBackdrop.MICA,

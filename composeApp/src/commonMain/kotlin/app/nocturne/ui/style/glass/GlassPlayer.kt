@@ -1,5 +1,7 @@
 package app.nocturne.ui.style.glass
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -158,7 +160,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
                         val s = graph.player.state.value
                         val sleep = s.sleepAtMs?.let { t("Sleep timer · %s min", ((it - nowMillis()) / 60_000).coerceAtLeast(0) + 1) }
                             ?: if (s.sleepAfterTrack) t("Sleep timer") + " · " + t("End of track") else t("Sleep timer")
-                        menu(track, TrackMenuContext(extras = listOf(MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true })))
+                        menu(track, TrackMenuContext(extras = listOfNotNull(MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true }.takeIf { app.nocturne.data.Feature.SLEEP_TIMER.enabled })))
                     }, Modifier.size(40.dp), contentDescription = t("More")) {
                         Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(22.dp), tint = cs.onSurface)
                     }
@@ -188,7 +190,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             val liked = library.liked.any { it.key == track.key }
             GlassSurface(Modifier.glassAppear(80).height(42.dp), RoundedCornerShape(50), tint) {
                 Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (track.source == Source.YOUTUBE_MUSIC) {
+                    if (app.nocturne.data.Feature.COMMENTS.on() && track.source == Source.YOUTUBE_MUSIC) {
                         PillButton(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurface) { overlays.comments = true }
                         Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 20.dp).background(cs.onSurface.copy(alpha = 0.22f)))
                     }
@@ -224,11 +226,11 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             RoundedCornerShape(26.dp), tint,
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-                val c = track.source != Source.SOUNDCLOUD && track.source != Source.LOCAL
+                val c = app.nocturne.data.Feature.VIDEO.on() && track.source != Source.SOUNDCLOUD && track.source != Source.LOCAL
                 if (c) ActionItem(settings.showVideo, if (settings.showVideo) "Show artwork" else "Show video", { graph.settings.update { it.copy(showVideo = !it.showVideo) } }) { col ->
                     Icon(if (settings.showVideo) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, null, Modifier.size(25.dp), tint = col)
                 }
-                ActionItem(settings.eqEnabled || settings.playbackSpeed != 1f, "Equalizer and speed", { overlays.audio = true }) { col ->
+                if (app.nocturne.data.Feature.EQUALIZER.on()) ActionItem(settings.eqEnabled || settings.playbackSpeed != 1f, "Equalizer and speed", { overlays.audio = true }) { col ->
                     EqBars(state.isPlaying, Modifier.size(25.dp), col)
                 }
                 if (settings.showLyrics) ActionItem(pane == Pane.LYRICS, "Lyrics", { onPane(if (pane == Pane.LYRICS) Pane.ARTWORK else Pane.LYRICS) }) { col ->

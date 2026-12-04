@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.enabled
+import app.nocturne.data.on
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -196,7 +198,7 @@ private fun clock(ms: Long): String {
     return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
 }
 
-private fun canComment(track: Track) = track.source == Source.YOUTUBE_MUSIC || track.source == Source.SOUNDCLOUD
+private fun canComment(track: Track) = app.nocturne.data.Feature.COMMENTS.enabled && (track.source == Source.YOUTUBE_MUSIC || track.source == Source.SOUNDCLOUD)
 
 /** Same ⋮ menu as the regular player: track actions plus sleep timer and visualizer. */
 @Composable
@@ -207,9 +209,9 @@ private fun rememberMore(track: Track): () -> Unit {
         val s = AppGraph.instance.player.state.value
         val sleep = s.sleepAtMs?.let { t("Sleep timer · %s min", ((it - nowMillis()) / 60_000).coerceAtLeast(0) + 1) }
             ?: if (s.sleepAfterTrack) t("Sleep timer") + " · " + t("End of track") else t("Sleep timer")
-        menu(track, TrackMenuContext(extras = listOf(
-            MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true },
-            MenuExtra(Icons.Rounded.BlurOn, t("Visualizer")) { overlays.visualizer = true },
+        menu(track, TrackMenuContext(extras = listOfNotNull(
+            MenuExtra(Icons.Rounded.Bedtime, sleep) { overlays.sleep = true }.takeIf { app.nocturne.data.Feature.SLEEP_TIMER.enabled },
+            MenuExtra(Icons.Rounded.BlurOn, t("Visualizer")) { overlays.visualizer = true }.takeIf { app.nocturne.data.Feature.VISUALIZER.enabled },
         )))
     }
 }
@@ -227,7 +229,7 @@ private fun rememberLyricState(track: Track, pos: Long): LyricState? {
     LaunchedEffect(lyrics, settings.lyricsTranslate, target) {
         translated = null
         val l = lyrics ?: return@LaunchedEffect
-        if (!settings.lyricsTranslate) return@LaunchedEffect
+        if (!settings.lyricsTranslate || !app.nocturne.data.Feature.TRANSLATE.enabled) return@LaunchedEffect
         val src = l.synced?.takeIf { it.isNotEmpty() }?.map { it.text } ?: l.plain?.lines() ?: return@LaunchedEffect
         translated = runCatching { graph.translator.lines(src, target) }.getOrNull()
     }
@@ -387,7 +389,7 @@ private fun LinuxControls(track: Track) {
                     SmallIcon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) LPink else Color.White) { graph.toggleLike(track) }
                     if (canComment(track)) SmallIcon(Icons.Rounded.ChatBubbleOutline, t("Comments"), Color.White) { overlays.comments = true }
                     SmallIcon(Icons.Rounded.ThumbDownOffAlt, t("Not interested"), Color.White) { graph.notInterested(track) }
-                    EqButton(state.isPlaying, if (settings.eqEnabled) LPink else Color.White) { overlays.audio = true }
+                    if (app.nocturne.data.Feature.EQUALIZER.on()) EqButton(state.isPlaying, if (settings.eqEnabled) LPink else Color.White) { overlays.audio = true }
                     SmallIcon(if (settings.volume <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, t("Volume"), Color.White, Modifier.scrollVolume()) { volume = true }
                 }
             }
@@ -486,7 +488,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 ArchToggle("z", if (state.smartShuffle) "✦ " + t("smart shuffle") else t("shuffle"), state.shuffle) { p.toggleShuffle() }
                                 ArchToggle("r", t("repeat") + when (state.repeat) { RepeatMode.ONE -> ":one"; RepeatMode.OFF -> ":off"; else -> ":all" }, state.repeat != RepeatMode.OFF) { p.cycleRepeat() }
                                 ArchToggle("♥", if (liked) t("liked") else t("like"), liked, GRed) { graph.toggleLike(track) }
-                                Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
+                                if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
                                     Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                     EqBars(state.isPlaying, Modifier.size(16.dp), if (settings.eqEnabled) GGreen else cs.onSurfaceVariant)
                                     Text("] " + t("eq") + if (settings.playbackSpeed != 1f) " ${settings.playbackSpeed}x" else "", color = if (settings.eqEnabled) cs.onSurface else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -597,7 +599,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                             SmallIcon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) TRed else cs.onSurfaceVariant) { graph.toggleLike(track) }
                             if (canComment(track)) SmallIcon(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurfaceVariant) { overlays.comments = true }
                             if (wide) SmallIcon(Icons.Rounded.ThumbDownOffAlt, t("Not interested"), cs.onSurfaceVariant) { graph.notInterested(track) }
-                            EqButton(state.isPlaying, if (settings.eqEnabled) TGreen else cs.onSurfaceVariant) { overlays.audio = true }
+                            if (app.nocturne.data.Feature.EQUALIZER.on()) EqButton(state.isPlaying, if (settings.eqEnabled) TGreen else cs.onSurfaceVariant) { overlays.audio = true }
                         }
                         }
                     }
@@ -608,7 +610,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                 TermBox(
                     "³" + t("stream"), TSky, Modifier.weight(1f).fillMaxHeight(),
                     header = {
-                        Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
+                        if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
                             Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                             EqBars(state.isPlaying, Modifier.size(14.dp), if (settings.eqEnabled) TGreen else cs.onSurfaceVariant)
                             Text("] " + t("equalizer"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
@@ -654,14 +656,14 @@ private fun TermStream() {
     val off = cs.outline.copy(alpha = 0.45f)
     Column {
         MeterRow(t("volume"), "${(settings.volume * 100).toInt()}%") { BlockMeter(settings.volume, ::setVolume, TGreen, off, it, cells = 24) }
-        MeterRow(t("speed"), "${settings.playbackSpeed}x", onClick = { overlays.audio = true }) { BlockMeter(((settings.playbackSpeed - 0.5f) / 1.5f).coerceIn(0f, 1f), { overlays.audio = true }, TPeach, off, it, cells = 24) }
+        MeterRow(t("speed"), "${settings.playbackSpeed}x", onClick = { if (app.nocturne.data.Feature.EQUALIZER.enabled) overlays.audio = true }) { BlockMeter(((settings.playbackSpeed - 0.5f) / 1.5f).coerceIn(0f, 1f), { if (app.nocturne.data.Feature.EQUALIZER.enabled) overlays.audio = true }, TPeach, off, it, cells = 24) }
         val frac = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
         MeterRow(t("track"), "${(frac * 100).toInt()}%") { BlockMeter(frac, { f -> if (state.durationMs > 0) p.seekTo((f * state.durationMs).toLong()) }, TMauve, off, it, cells = 24) }
         val q = if (state.queue.size > 1) state.index.toFloat() / (state.queue.size - 1) else 1f
         MeterRow(t("queue"), "${state.index + 1}/${state.queue.size}") { BlockMeter(q, { f -> p.skipTo((f * (state.queue.size - 1)).toInt()) }, TBlue, off, it, cells = 24) }
         Text(
             listOfNotNull(state.current?.source?.label?.lowercase(), if (settings.eqEnabled) "eq on" else "eq off", if (settings.crossfadeSec > 0) "crossfade ${settings.crossfadeSec}s" else null).joinToString(" · "),
-            color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp).clickable { overlays.audio = true },
+            color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp).clickable { if (app.nocturne.data.Feature.EQUALIZER.enabled) overlays.audio = true },
         )
         Canvas(Modifier.fillMaxWidth().weight(1f, fill = false).height(70.dp).padding(top = 8.dp)) {
             val step = size.width / (history.size - 1)

@@ -132,6 +132,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.nocturne.AppGraph
 import app.nocturne.PlatformKind
+import app.nocturne.data.has
+import app.nocturne.data.with
 import app.nocturne.data.DesignStyle
 import app.nocturne.data.LyricsAlign
 import app.nocturne.data.PlayerBackground
@@ -159,6 +161,7 @@ enum class SettingsCategory(val title: String, val summary: String, val icon: Im
     CONTENT("Content & sources", "YouTube Music, Spotify, SoundCloud, region", Icons.Rounded.Public),
     PLAYER("Player & audio", "Quality, autoplay, queue", Icons.Rounded.PlayCircle),
     LYRICS("Lyrics", "Synced lyrics display", Icons.Rounded.Lyrics),
+    FEATURES("Features", "Turn parts of the app on or off", Icons.Rounded.Tune),
     FLOATING("Floating player", "Always-on-top mini player", Icons.Rounded.PictureInPicture),
     SHORTCUTS("Keyboard shortcuts", "Customize hotkeys", Icons.Rounded.Keyboard),
     DISCORD("Discord", "Rich Presence — show what you're listening to", Icons.Rounded.SportsEsports),
@@ -352,6 +355,11 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             if (desktop) "Follow your system accent" else "Colors from your wallpaper (Android 12+)",
                             Icons.Rounded.Wallpaper, s.dynamicColor,
                         ) { v -> set { it.copy(dynamicColor = v) } }
+                        if (s.dynamicColor && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL) {
+                            Choice("Color source", Icons.Rounded.Palette, s.colorSource, listOf("system", "artwork"), {
+                                when (it) { "system" -> if (desktop) "System accent" else "System (Material You)"; else -> "Playing song" }
+                            }) { v -> set { it.copy(colorSource = v) } }
+                        }
                         if (!s.dynamicColor) AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
@@ -455,6 +463,14 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Show lyrics button", "Synced lyrics from LRCLIB", Icons.Rounded.Lyrics, s.showLyrics) { v -> set { it.copy(showLyrics = v) } }
                         SliderPref("Text size", "${s.lyricsTextSize}sp", s.lyricsTextSize.toFloat(), 16f..40f, 11) { v -> set { it.copy(lyricsTextSize = v.toInt()) } }
                         Choice("Alignment", Icons.Rounded.FormatSize, s.lyricsAlign, LyricsAlign.entries, { it.label }) { v -> set { it.copy(lyricsAlign = v) } }
+                    }
+                    SettingsCategory.FEATURES -> {
+                        for ((head, on) in listOf("Always on" to true, "Extras" to false)) {
+                            Header(head)
+                            app.nocturne.data.Feature.entries.filter { it.default == on }.forEach { f ->
+                                Toggle(f.title, f.summary, null, s.has(f)) { v -> set { it.with(f, v) } }
+                            }
+                        }
                     }
                     SettingsCategory.SPOTIFY -> {
                         Text(
@@ -748,6 +764,7 @@ private fun categoryColor(c: SettingsCategory) = when (c) {
     SettingsCategory.CONTENT -> Color(0xFF34C759)
     SettingsCategory.PLAYER -> Color(0xFFFA2D48)
     SettingsCategory.LYRICS -> Color(0xFFFF2D55)
+    SettingsCategory.FEATURES -> Color(0xFFFF9500)
     SettingsCategory.FLOATING -> Color(0xFF32ADE6)
     SettingsCategory.SHORTCUTS -> Color(0xFF8E8E93)
     SettingsCategory.DISCORD -> Color(0xFF5865F2)
