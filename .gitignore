@@ -19,3 +19,4 @@ iosApp/iosApp/Info.plist
 iosApp/xcode.log
 __pycache__/
 /winter-icons/
+docs/promo/*.png
