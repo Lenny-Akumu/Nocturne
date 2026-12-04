@@ -56,6 +56,12 @@ data class RecapResult(
     val tracks: List<Pair<Track, Int>>,
     val artists: List<Pair<String, Int>>,
     val days: Int,
+    /** Artists first heard in this period. */
+    val newArtists: List<String> = emptyList(),
+    /** Hour of day (0..23) with the most listening, from the detailed log. */
+    val peakHour: Int? = null,
+    /** Busiest day as days since epoch, with its minutes. */
+    val topDay: Pair<Long, Long>? = null,
 )
 
 object Recaps {
@@ -140,10 +146,21 @@ object Recaps {
         artistCounts(live).forEach { (k, n) -> artists[k] = (artists[k] ?: 0) + n }
         val top = tracks.entries.sortedByDescending { it.value }
             .mapNotNull { (k, n) -> (meta[k] ?: library.trackFor(k))?.let { it to n } }.take(100)
+        // first month each artist shows up in, over everything we still know
+        val firstSeen = HashMap<String, Int>()
+        d.recapArchive.forEach { (k, snap) -> val m = k.toIntOrNull() ?: return@forEach; snap.artists.keys.forEach { a -> if (m < (firstSeen[a] ?: Int.MAX_VALUE)) firstSeen[a] = m } }
+        d.plays.forEach { p -> val m = monthOf(p.t, off); p.a.split(", ").map { it.trim() }.filter { it.isNotEmpty() }.forEach { a -> if (m < (firstSeen[a] ?: Int.MAX_VALUE)) firstSeen[a] = m } }
+        val oldest = firstSeen.values.minOrNull()
+        val fresh = artists.keys.filter { a -> firstSeen[a]?.let { it in months && it != oldest } == true }.sortedByDescending { artists[it] }
+        val hours = live.groupingBy { (((it.t / 60_000L + off) % 1440 + 1440) % 1440 / 60).toInt() }.fold(0L) { acc, e -> acc + e.d }
+        val byDay = live.groupBy { dayOf(it.t, off) }.mapValues { (_, ps) -> ps.sumOf { it.d } / 60_000 }
         return RecapResult(
             period, minutes, plays, top,
             artists.entries.sortedByDescending { it.value }.take(20).map { it.key to it.value },
             live.map { dayOf(it.t, off) }.toSet().size,
+            newArtists = fresh.take(20),
+            peakHour = hours.maxByOrNull { it.value }?.key,
+            topDay = byDay.maxByOrNull { it.value }?.toPair(),
         )
     }
 
@@ -171,4 +188,7 @@ object Recaps {
     }
 
     fun isCurrent(p: RecapPeriod): Boolean = currentMonth() in p.months
+
+    /** "d month" for a day number from [RecapResult.topDay]. */
+    fun dayLabel(day: Long, t: (String) -> String): String = civil(day).let { (_, m, d) -> "$d ${t(MONTH_NAMES[m - 1])}" }
 }

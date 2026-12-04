@@ -1,5 +1,17 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.encodePng
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -191,6 +203,22 @@ fun RecapScreen(id: String, padding: PaddingValues) {
             }
         }
         if (tracks.isNotEmpty()) item { PlaylistButtons(name, tracks, showOpen = true, subtitle = title) }
+        item {
+            var story by remember { mutableStateOf(false) }
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = { story = true }, enabled = r.plays > 0) {
+                    Icon(Icons.Rounded.IosShare, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Share as a story"))
+                }
+            }
+            if (story) RecapStoryDialog(r, title, p) { story = false }
+        }
+        if (r.peakHour != null || r.topDay != null || r.newArtists.isNotEmpty()) item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                r.peakHour?.let { h -> Fact(Icons.Rounded.Schedule, t("Your hour"), t(hourName(h)) + " · " + "%02d:00".fmt(h)) }
+                r.topDay?.let { (day, min) -> Fact(Icons.Rounded.CalendarMonth, t("Biggest day"), Recaps.dayLabel(day) { t(it) } + " · " + t("%s minutes", min)) }
+                if (r.newArtists.isNotEmpty()) Fact(Icons.Rounded.NewReleases, t("New to you"), t("%s artists for the first time", r.newArtists.size) + ": " + r.newArtists.take(3).joinToString(", "))
+            }
+        }
         if (r.artists.size > 1) {
             item { Text(t("Top artists"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 14.dp, bottom = 8.dp)) }
             item {
@@ -347,6 +375,90 @@ fun RecapEntry() {
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(t("Recap"), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             Text(t("Your months, seasons and years in music"), color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun String.fmt(h: Int) = replace("%02d", h.toString().padStart(2, '0'))
+
+private fun hourName(h: Int) = when (h) {
+    in 5..11 -> "Morning listener"
+    in 12..17 -> "Afternoon listener"
+    in 18..22 -> "Evening listener"
+    else -> "Night owl"
+}
+
+@Composable
+private fun Fact(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+// 9:16 card for Instagram / Telegram stories, drawn once on screen and saved from that layer.
+@Composable
+private fun RecapStoryDialog(r: app.nocturne.data.RecapResult, title: String, p: RecapPeriod, onDismiss: () -> Unit) {
+    val graph = AppGraph.instance
+    val layer = androidx.compose.ui.graphics.rememberGraphicsLayer()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.width(300.dp).aspectRatio(9f / 16f)
+                    .drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
+                    .clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(grad(p))).padding(22.dp),
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        app.nocturne.ui.NocturneLogo(Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(((if (p.kind == RecapKind.YEAR) t("Wrapped") else t("Recap")) + " · " + title).uppercase(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    r.tracks.firstOrNull()?.let { (top, _) ->
+                        Artwork(top.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp))
+                        Spacer(Modifier.height(10.dp))
+                        Text(t("Your top song"), color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
+                        Text(top.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(top.artistNames, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Big("${r.minutes}", t("minutes"))
+                        Big("${r.plays}", t("plays"))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    r.artists.take(3).forEachIndexed { i, (a, _) ->
+                        Text("${i + 1}. $a", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Nocturne", color = Color.White.copy(alpha = 0.6f), fontSize = 10.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onDismiss) { Text(t("Cancel")) }
+                FilledTonalButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val name = "Nocturne " + title.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                        val where = runCatching { app.nocturne.ui.shareImage(layer.toImageBitmap().encodePng(), name) }
+                            .onFailure { graph.toast(t("Couldn't make the picture")) }.getOrNull()
+                        where?.let { graph.toast(t("Saved to %s", it)) }
+                        busy = false
+                        if (where != null || app.nocturne.platformKind != app.nocturne.PlatformKind.DESKTOP) onDismiss()
+                    }
+                }) { Icon(Icons.Rounded.IosShare, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(t("Share")) }
+            }
         }
     }
 }
