@@ -243,14 +243,17 @@ class InnerTube(
         return root.path("playlistId").str ?: throw SourceUnavailableException("Couldn't create playlist")
     }
 
-    suspend fun playlistTracks(playlistId: String): Pair<String?, List<Track>> {
+    data class PlaylistData(val title: String?, val tracks: List<Track>, val suggestions: List<Track> = emptyList())
+
+    suspend fun playlistTracks(playlistId: String): PlaylistData {
         val root = browse(if (playlistId.startsWith("VL")) playlistId else "VL$playlistId")
         val title = root.findAll("musicResponsiveHeaderRenderer").firstOrNull().path("title").runsText()
             ?: root.findAll("musicDetailHeaderRenderer").firstOrNull().path("title").runsText()
             ?: root.findAll("musicEditablePlaylistDetailHeaderRenderer").firstOrNull()?.findAll("title")?.firstOrNull().runsText()
-        val tracks = songsIn(root).toMutableList()
-        // long playlists (Liked music) come ~100 at a time: follow the continuations to the end
-        var token = nextPage(root)
+        // own playlists carry a "Suggestions" shelf after the list: keep it apart
+        val shelf = root.findAll("musicPlaylistShelfRenderer").firstOrNull()
+        val tracks = (if (shelf != null) songsIn(shelf) else songsIn(root)).toMutableList()
+        var token = if (shelf != null) nextPage(shelf) else nextPage(root)
         var pages = 0
         while (token != null && pages++ < 200) {
             val more = runCatching { request("browse", mapOf("continuation" to primitive(token))) }.getOrNull() ?: break
@@ -259,7 +262,16 @@ class InnerTube(
             tracks += got
             token = nextPage(more)?.takeIf { it != token }
         }
-        return title to tracks.distinctBy { it.id }
+        val ids = tracks.map { it.id }.toSet()
+        val suggestions = if (shelf == null) emptyList() else runCatching {
+            val more = root.findAll("sectionListRenderer").firstNotNullOfOrNull { sl ->
+                sl.path("continuations")?.arr?.firstOrNull().path("nextContinuationData", "continuation").str
+                    ?: sl.path("contents")?.arr?.lastOrNull().path("continuationItemRenderer", "continuationEndpoint", "continuationCommand", "token").str
+            } ?: return@runCatching emptyList()
+            val got = request("browse", mapOf("continuation" to primitive(more)))
+            got.findAll("musicShelfRenderer").flatMap { songsIn(it) }
+        }.getOrDefault(emptyList()).let { root.findAll("musicShelfRenderer").flatMap { s -> songsIn(s) } + it }.filter { it.id !in ids }.distinctBy { it.id }
+        return PlaylistData(title, tracks.distinctBy { it.id }, suggestions)
     }
 
     private fun songsIn(root: JsonElement): List<Track> =
@@ -309,7 +321,7 @@ class InnerTube(
         val allSongs = shelf.path("title", "runs", 0, "navigationEndpoint", "browseEndpoint", "browseId").str
             ?: shelf.path("bottomEndpoint", "browseEndpoint", "browseId").str
         if (allSongs != null && allSongs.startsWith("VL")) {
-            runCatching { playlistTracks(allSongs).second }.getOrNull()?.takeIf { it.size > songs.size }?.let { songs = it }
+            runCatching { playlistTracks(allSongs).tracks }.getOrNull()?.takeIf { it.size > songs.size }?.let { songs = it }
         }
         val ref = CollectionRef(fallback.id, Source.YOUTUBE_MUSIC, CollectionType.ARTIST, name, fallback.subtitle?.takeIf { it != "Artist" } ?: "Artist", art)
         val stats = listOfNotNull(

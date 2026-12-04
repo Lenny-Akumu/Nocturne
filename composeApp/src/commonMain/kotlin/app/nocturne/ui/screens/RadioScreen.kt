@@ -83,7 +83,7 @@ fun RadioView(padding: PaddingValues) {
     }
 
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
-    app.nocturne.ui.components.JumpBox(jumpState) {
+    app.nocturne.ui.components.JumpBox(jumpState, bottom = padding.calculateBottomPadding()) {
     BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {

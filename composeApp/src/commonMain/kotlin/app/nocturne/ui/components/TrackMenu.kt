@@ -85,6 +85,7 @@ data class TrackMenuContext(
     val playlistId: String? = null,
     val queueIndex: Int? = null,
     val remotePlaylist: CollectionRef? = null,
+    val inLiked: Boolean = false,
     val extras: List<MenuExtra> = emptyList(),
 )
 

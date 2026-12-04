@@ -44,7 +44,7 @@ class YouTubeMusicProvider(
     }
 
     override suspend fun likedTracks(): List<Track> =
-        if (isSignedIn) innerTube.playlistTracks("LM").second else emptyList()
+        if (isSignedIn) innerTube.playlistTracks("LM").tracks else emptyList()
 
     override suspend fun library(): AccountLibrary? {
         if (!isSignedIn) return null
@@ -100,10 +100,11 @@ class YouTubeMusicProvider(
             val id = ref.id.removePrefix("VL")
             val account = if (isSignedIn || id == "LM") runCatching { innerTube.playlistTracks(id) } else null
             val viaAccount = account?.getOrNull()
-            if (viaAccount != null && viaAccount.second.isNotEmpty()) {
+            if (viaAccount != null && viaAccount.tracks.isNotEmpty()) {
                 CollectionPage(
-                    ref.copy(title = viaAccount.first ?: ref.title, artworkUrl = ref.artworkUrl ?: viaAccount.second.first().artworkUrl),
-                    viaAccount.second,
+                    ref.copy(title = viaAccount.title ?: ref.title, artworkUrl = ref.artworkUrl ?: viaAccount.tracks.first().artworkUrl),
+                    viaAccount.tracks,
+                    suggestions = viaAccount.suggestions,
                 )
             } else if (id == "LM") {
                 // "Liked music" exists only behind the account; the public extractor rejects it

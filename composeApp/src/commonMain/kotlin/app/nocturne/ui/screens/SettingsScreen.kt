@@ -95,6 +95,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Window
 import androidx.compose.material.icons.rounded.Speed
 import app.nocturne.ui.kit.AlertDialog
@@ -155,10 +156,12 @@ expect fun ShortcutSettings()
 
 enum class SettingsCategory(val title: String, val summary: String, val icon: ImageVector) {
     ACCOUNTS("Accounts", "YouTube Music, Spotify, SoundCloud sign-in", Icons.Rounded.AccountCircle),
-    LANGUAGE("Language", "App language", Icons.Rounded.Language),
+    CONTENT("Content & sources", "YouTube Music, Spotify, SoundCloud, region", Icons.Rounded.Public),
     DEVICES("Devices & sync", "Your phone, PC and iPhone in sync", Icons.Rounded.Devices),
     APPEARANCE("Appearance", "Theme, colors, player style", Icons.Rounded.Palette),
-    CONTENT("Content & sources", "YouTube Music, Spotify, SoundCloud, region", Icons.Rounded.Public),
+    PLAYER_LOOK("Player screen", "Background, seek bar, buttons", Icons.Rounded.Wallpaper),
+    LISTS("Lists & gestures", "Song rows, badges, swipes", Icons.Rounded.Swipe),
+    LANGUAGE("Language", "App language", Icons.Rounded.Language),
     PLAYER("Player & audio", "Quality, autoplay, queue", Icons.Rounded.PlayCircle),
     LYRICS("Lyrics", "Synced lyrics display", Icons.Rounded.Lyrics),
     FEATURES("Features", "Turn parts of the app on or off", Icons.Rounded.Tune),
@@ -185,9 +188,11 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         val desktopOnly = setOf(SettingsCategory.SHORTCUTS, SettingsCategory.DISCORD, SettingsCategory.FLOATING)
         val visible = SettingsCategory.entries.filter { it !in desktopOnly || platformKind == PlatformKind.DESKTOP }
         val groups = listOf(
-            visible.filter { it in listOf(SettingsCategory.ACCOUNTS, SettingsCategory.LANGUAGE, SettingsCategory.DEVICES, SettingsCategory.APPEARANCE, SettingsCategory.CONTENT, SettingsCategory.PLAYER, SettingsCategory.LYRICS) },
+            visible.filter { it in listOf(SettingsCategory.ACCOUNTS, SettingsCategory.CONTENT, SettingsCategory.DEVICES) },
+            visible.filter { it in listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYER_LOOK, SettingsCategory.LISTS, SettingsCategory.LANGUAGE) },
+            visible.filter { it in listOf(SettingsCategory.PLAYER, SettingsCategory.LYRICS, SettingsCategory.FEATURES) },
             visible.filter { it in desktopOnly },
-            visible.filter { it in listOf(SettingsCategory.SPOTIFY, SettingsCategory.STORAGE, SettingsCategory.PRIVACY, SettingsCategory.ABOUT) },
+            visible.filter { it in listOf(SettingsCategory.STORAGE, SettingsCategory.PRIVACY, SettingsCategory.SPOTIFY, SettingsCategory.ABOUT) },
         ).filter { it.isNotEmpty() }
         items(groups) { group ->
             Column(
@@ -339,17 +344,18 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         }
                     }
                     SettingsCategory.APPEARANCE -> {
-                        Header("Language")
-                        Choice("Interface language", Icons.Rounded.Language, s.uiLanguage, app.nocturne.i18n.I18n.languages.map { it.first }, { code ->
-                            app.nocturne.i18n.I18n.languages.firstOrNull { it.first == code }?.second ?: code
-                        }) { v -> set { it.copy(uiLanguage = v) } }
-                        if (desktop) {
-                            Toggle("Frameless window", "Window buttons in a frosted capsule (Windows) · restart to apply", Icons.Rounded.Web, s.customTitleBar) { v -> set { it.copy(customTitleBar = v) } }
-                            Toggle("Close to tray", "Closing the window keeps Nocturne playing in the tray", Icons.Rounded.Minimize, s.closeToTray) { v -> set { it.copy(closeToTray = v) } }
-                            SliderPref("Interface scale", "${(s.uiScale * 100).roundToInt()}%  ·  Ctrl + / Ctrl −", s.uiScale, 0.6f..1.8f, 11) { v -> set { it.copy(uiScale = (v * 10).roundToInt() / 10f) } }
-                        }
-                        Header("Theme")
+                        Header("Style")
+                        if (s.christianUnlocked) {
+                            // null stands for Christian Edition, first in the list
+                            Choice<DesignStyle?>("Design style", Icons.Rounded.BlurOn, s.designStyle.takeUnless { s.christian }, listOf(null) + DesignStyle.entries, { it?.label ?: "Christian Edition" }) { v ->
+                                set { if (v == null) it.copy(christian = true, designStyle = app.nocturne.data.defaultDesignStyle()) else it.copy(christian = false, designStyle = v) }
+                            }
+                            if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
+                            if (s.christian) Choice("Startup sound", Icons.Rounded.MusicNote, s.christianChoir, listOf(false, true), { if (it) "Angel choir" else "“Glory to Jesus Christ”" }) { v -> set { it.copy(christianChoir = v) } }
+                        } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
+                        Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         Choice("Theme", Icons.Rounded.DarkMode, s.themeMode, ThemeMode.entries, { it.label }) { v -> set { it.copy(themeMode = v) } }
+                        Header("Colors")
                         Toggle(
                             if (desktop) "Use Windows accent color" else "Dynamic color (Material You)",
                             if (desktop) "Follow your system accent" else "Colors from your wallpaper (Android 12+)",
@@ -364,6 +370,12 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
                         }) { v -> set { it.copy(colorStyle = v) } }
+                        Header("App icon")
+                        AppIconSettings(s, set)
+                        Header("Text & background")
+                        Choice("Font", Icons.Rounded.FormatSize, s.fontStyle, listOf("default", "serif", "mono", "cursive", "minecraft"), {
+                            when (it) { "serif" -> "Serif"; "mono" -> "Monospace"; "cursive" -> "Handwritten"; "minecraft" -> "Minecraft"; else -> "Default" }
+                        }) { v -> set { it.copy(fontStyle = v) } }
                         Toggle("Fluent icons", "Cleaner icon set from Windows 11", Icons.Rounded.Palette, s.fluentIcons) { v -> set { it.copy(fluentIcons = v) } }
                         AppBackgroundRow(s, set)
                         Header("Atmosphere")
@@ -375,32 +387,23 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             { when (it) { "santa" -> "Santa's laugh (winter icons)"; "standard" -> "Standard chime"; else -> "Off" } },
                         ) { v -> set { it.copy(startupSound = v != "off", santaSound = v == "santa") } }
                         Toggle("Seasonal effects", "Falling leaves in autumn, snow in winter, fresh leaves in spring, sun rays in summer", Icons.Rounded.AcUnit, s.seasonalEffects) { v -> set { it.copy(seasonalEffects = v) } }
-                        Choice("Font", Icons.Rounded.FormatSize, s.fontStyle, listOf("default", "serif", "mono", "cursive", "minecraft"), {
-                            when (it) { "serif" -> "Serif"; "mono" -> "Monospace"; "cursive" -> "Handwritten"; "minecraft" -> "Minecraft"; else -> "Default" }
-                        }) { v -> set { it.copy(fontStyle = v) } }
-                        if (s.christianUnlocked) {
-                            // null stands for Christian Edition, first in the list
-                            Choice<DesignStyle?>("Design style", Icons.Rounded.BlurOn, s.designStyle.takeUnless { s.christian }, listOf(null) + DesignStyle.entries, { it?.label ?: "Christian Edition" }) { v ->
-                                set { if (v == null) it.copy(christian = true, designStyle = app.nocturne.data.defaultDesignStyle()) else it.copy(christian = false, designStyle = v) }
-                            }
-                            if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
-                            if (s.christian) Choice("Startup sound", Icons.Rounded.MusicNote, s.christianChoir, listOf(false, true), { if (it) "Angel choir" else "“Glory to Jesus Christ”" }) { v -> set { it.copy(christianChoir = v) } }
-                        } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
-                        Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         // desktop follows the monitor through vsync
                         if (!desktop) {
                             Choice("Refresh rate", Icons.Rounded.Speed, s.refreshRate, listOf(0, 60, 90, 120), { if (it == 0) "Auto" else "$it Hz" }) { v -> set { it.copy(refreshRate = v) } }
                         }
                         if (desktop) {
+                            Header("Window")
+                            Toggle("Frameless window", "Window buttons in a frosted capsule (Windows) · restart to apply", Icons.Rounded.Web, s.customTitleBar) { v -> set { it.copy(customTitleBar = v) } }
+                            Toggle("Close to tray", "Closing the window keeps Nocturne playing in the tray", Icons.Rounded.Minimize, s.closeToTray) { v -> set { it.copy(closeToTray = v) } }
+                            SliderPref("Interface scale", "${(s.uiScale * 100).roundToInt()}%  ·  Ctrl + / Ctrl −", s.uiScale, 0.6f..1.8f, 11) { v -> set { it.copy(uiScale = (v * 10).roundToInt() / 10f) } }
                             Choice("Window effect", Icons.Rounded.Window, s.windowBackdrop, WindowBackdrop.entries, { it.label }) { v -> set { it.copy(windowBackdrop = v) }; graph.toast(t("Restart Nocturne to apply the window effect")) }
                             app.nocturne.ui.WindowChrome.effectStatus?.let { st ->
                                 Text(st, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 8.dp))
                             }
                         }
-                        Header("App icon")
-                        AppIconSettings(s, set)
-                        Header("Player")
+                    }
+                    SettingsCategory.PLAYER_LOOK -> {
                         Choice("Player background", Icons.Rounded.Wallpaper, s.playerBackground, PlayerBackground.entries, { it.label }) { v -> set { it.copy(playerBackground = v) } }
                         if (s.playerBackground != PlayerBackground.SOLID) {
                             Toggle("Animated", "Slowly flowing colors over the background", Icons.Rounded.Animation, s.animatedBackground) { v -> set { it.copy(animatedBackground = v) } }
@@ -415,9 +418,15 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             SliderPref("Panel opacity", if (s.playerPanelOpacity < 0.01f) t("Off") else "${(s.playerPanelOpacity * 100).roundToInt()}%", s.playerPanelOpacity, 0f..2f, 19) { v -> set { it.copy(playerPanelOpacity = (v * 10).roundToInt() / 10f) } }
                             SliderPref("Panel size", "${(s.playerPanelSize * 100).roundToInt()}%", s.playerPanelSize, 0.5f..1.5f, 9) { v -> set { it.copy(playerPanelSize = (v * 10).roundToInt() / 10f) } }
                         }
-                        Header("Lists")
+                    }
+                    SettingsCategory.LISTS -> {
                         Toggle("Source badges", "Show YouTube Music / Spotify / SoundCloud icons", Icons.Rounded.Tune, s.showSourceBadges) { v -> set { it.copy(showSourceBadges = v) } }
                         Toggle("Compact lists", "Denser song rows", Icons.Rounded.FormatSize, s.compactLists) { v -> set { it.copy(compactLists = v) } }
+                        Header("Swipe actions")
+                        val swipes = app.nocturne.ui.components.SwipeAction.entries
+                        Choice("Swipe right", Icons.Rounded.Swipe, app.nocturne.ui.components.SwipeAction.of(s.swipeRight), swipes, { it.label }) { v -> set { it.copy(swipeRight = v.id) } }
+                        Choice("Swipe left", Icons.Rounded.Swipe, app.nocturne.ui.components.SwipeAction.of(s.swipeLeft), swipes, { it.label }) { v -> set { it.copy(swipeLeft = v.id) } }
+                        Note(t("Remove works in playlists, Liked and the queue."))
                     }
                     SettingsCategory.CONTENT -> {
                         Header("Sources")
@@ -449,6 +458,8 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Header("Filters")
                         Toggle("Hide explicit content", null, Icons.Rounded.Explicit, s.hideExplicit) { v -> set { it.copy(hideExplicit = v) } }
                         Toggle("Search suggestions", null, Icons.Rounded.Search, s.searchSuggestions) { v -> set { it.copy(searchSuggestions = v) } }
+                        Header("Notifications")
+                        Toggle("New release alerts", "Notify when artists you follow release something", Icons.Rounded.NotificationsActive, s.releaseAlerts) { v -> set { it.copy(releaseAlerts = v) } }
                     }
                     SettingsCategory.PLAYER -> {
                         Header("Audio")
@@ -460,7 +471,6 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Spotify songs in the Spotify app", "The original Spotify audio, with Premium", Icons.Rounded.PlayCircle, s.spotifyConnect) { v -> set { it.copy(spotifyConnect = v) } }
                         Note(t(if (s.spotifyConnect) "Nocturne steers the Spotify app open on this device: the real Spotify recording plays there. Equalizer and effects don't apply to it. Without Premium or the app, the same recording plays from YouTube Music." else "Spotify songs play as the same recording from YouTube Music."))
                         Header("Queue")
-                        Toggle("New release alerts", "Notify when artists you follow release something", Icons.Rounded.NotificationsActive, s.releaseAlerts) { v -> set { it.copy(releaseAlerts = v) } }
                         Toggle("Autoplay", "Keep playing similar songs when the queue ends", Icons.Rounded.Radio, s.autoplayRadio) { v -> set { it.copy(autoplayRadio = v) } }
                         Toggle("Remember queue", "Restore the last queue on launch", Icons.Rounded.Restore, s.persistQueue) { v -> set { it.copy(persistQueue = v) } }
                         Toggle("Resume playback on launch", null, Icons.Rounded.PlayCircle, s.resumeOnStart) { v -> set { it.copy(resumeOnStart = v) } }
@@ -528,8 +538,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         val dlItems by graph.downloads.items.collectAsState()
                         Action("Downloads", t("%s songs · %s MB", dlItems.size, (dlItems.values.sumOf { it.bytes } / (1024 * 1024)).toString()), Icons.Rounded.Storage) {}
                         if (desktop) Locations(dlItems.size)
-                        Action("Clear listening history", null, Icons.Rounded.History) { graph.library.clearHistory() }
-                        Action("Clear search history", null, Icons.Rounded.Search) { graph.library.clearSearchHistory() }
+                        Header("Reset")
                         Action("Reset all settings", null, Icons.Rounded.Restore) { graph.settings.reset() }
                     }
                     SettingsCategory.PRIVACY -> {
@@ -537,6 +546,8 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Pause search history", null, Icons.Rounded.Search, s.pauseSearchHistory) { v -> set { it.copy(pauseSearchHistory = v) } }
                         val lib by graph.library.state.collectAsState()
                         Action("Reset “Not interested”", t("%s hidden songs", lib.notInterested.size), Icons.Rounded.Restore) { graph.library.clearNotInterested() }
+                        Action("Clear listening history", null, Icons.Rounded.History) { graph.library.clearHistory() }
+                        Action("Clear search history", null, Icons.Rounded.Search) { graph.library.clearSearchHistory() }
                     }
                     SettingsCategory.ABOUT -> {
                         val uri = LocalUriHandler.current
@@ -770,6 +781,8 @@ private fun categoryColor(c: SettingsCategory) = when (c) {
     SettingsCategory.LANGUAGE -> Color(0xFF5856D6)
     SettingsCategory.DEVICES -> Color(0xFF34C759)
     SettingsCategory.APPEARANCE -> Color(0xFF5856D6)
+    SettingsCategory.PLAYER_LOOK -> Color(0xFFAF52DE)
+    SettingsCategory.LISTS -> Color(0xFF30B0C7)
     SettingsCategory.CONTENT -> Color(0xFF34C759)
     SettingsCategory.PLAYER -> Color(0xFFFA2D48)
     SettingsCategory.LYRICS -> Color(0xFFFF2D55)

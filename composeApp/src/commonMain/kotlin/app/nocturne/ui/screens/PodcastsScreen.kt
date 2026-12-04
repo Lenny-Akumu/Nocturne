@@ -76,7 +76,7 @@ fun PodcastsView(padding: PaddingValues) {
     open?.let { sub -> PodcastPage(sub, padding) { open = null }; return }
 
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
-    app.nocturne.ui.components.JumpBox(jumpState) {
+    app.nocturne.ui.components.JumpBox(jumpState, bottom = padding.calculateBottomPadding()) {
     BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             OutlinedTextField(
@@ -148,7 +148,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
     LaunchedEffect(sub.feedUrl) { episodes = Podcasts.episodes(sub) }
     val subscribed = settings.podcasts.any { it.feedUrl == sub.feedUrl }
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
-    app.nocturne.ui.components.JumpBox(jumpState) {
+    app.nocturne.ui.components.JumpBox(jumpState, bottom = padding.calculateBottomPadding()) {
     BarLazyColumn(state = jumpState, contentPadding = padding) {
         item {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -39,12 +39,12 @@ import app.nocturne.ui.kit.Icon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A list with a centred arrow that shows up while scrolling: back to the playing item, or to the top. */
+/** A list with a pill above the bottom bar while scrolling: back to the playing item, or to the top. */
 @Composable
-fun JumpBox(state: LazyListState, active: Int? = null, modifier: Modifier = Modifier.fillMaxSize(), content: @Composable BoxScope.() -> Unit) {
+fun JumpBox(state: LazyListState, active: Int? = null, bottom: androidx.compose.ui.unit.Dp = 0.dp, modifier: Modifier = Modifier.fillMaxSize(), content: @Composable BoxScope.() -> Unit) {
     Box(modifier) {
         content()
-        ScrollJump(state, active, Modifier.align(Alignment.TopCenter).padding(top = 10.dp))
+        ScrollJump(state, active, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 12.dp))
     }
 }
 

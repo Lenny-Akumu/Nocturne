@@ -199,7 +199,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     if (splitStyle && maxWidth >= 900.dp) SplitCollection(p, header, error, local, editable, ref, contentPadding, topBar, headerInfo) { attempt++ }
     else {
-    app.nocturne.ui.components.JumpBox(listState, active) {
+    app.nocturne.ui.components.JumpBox(listState, active, contentPadding.calculateBottomPadding()) {
     BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
         item { topBar() }
         item { headerInfo() }
@@ -222,7 +222,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                             onClick = { graph.player.play(p.tracks, i, header.displayTitle()) },
                             index = if (header.type == CollectionType.ALBUM) i + 1 else null,
                             plays = p.plays[p.tracks[i].key],
-                            menuContext = TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null),
+                            menuContext = TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null, inLiked = local && ref.id == LikedRef.id),
                         )
                     }
                 }
@@ -238,6 +238,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                         Icon(if (showAll) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                     }
                 }
+                suggestionItems(p.suggestions, if (editable) ref.copy(title = header.title) else null)
                 p.sections.forEach { section ->
                     item { SectionView(section) { list, i -> graph.player.play(list, i) } }
                 }
@@ -302,7 +303,7 @@ private fun SplitCollection(
                 p == null && error != null -> MessageBox(Icons.Rounded.ErrorOutline, "Couldn't load", error, actionLabel = "Retry", onAction = retry)
                 p == null -> LoadingBox()
                 all.isEmpty() && p.sections.isEmpty() -> MessageBox(Icons.Rounded.MusicOff, "No songs here yet")
-                else -> app.nocturne.ui.components.JumpBox(listState, active) {
+                else -> app.nocturne.ui.components.JumpBox(listState, active, contentPadding.calculateBottomPadding()) {
                     val keys = app.nocturne.ui.components.occurrenceKeys(all)
                     BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
                         items(shown.size, key = { keys[shown[it]] }) { n ->
@@ -312,9 +313,10 @@ private fun SplitCollection(
                                 onClick = { graph.player.play(all, i, header.displayTitle()) },
                                 index = if (header.type == CollectionType.ALBUM) i + 1 else null,
                                 plays = p.plays[all[i].key],
-                                menuContext = TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null),
+                                menuContext = TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null, inLiked = local && ref.id == LikedRef.id),
                             )
                         }
+                        if (q.isEmpty()) suggestionItems(p.suggestions, if (editable) ref.copy(title = header.title) else null)
                         if (q.isEmpty()) p.sections.forEach { section ->
                             item { SectionView(section) { list, i -> graph.player.play(list, i) } }
                         }
@@ -406,3 +408,22 @@ private fun CoEditDialog(playlistId: String, onDismiss: () -> Unit) {
 }
 
 private const val ARTIST_PREVIEW = 5
+
+private fun androidx.compose.foundation.lazy.LazyListScope.suggestionItems(tracks: List<app.nocturne.model.Track>, editRef: CollectionRef?) {
+    if (tracks.isEmpty()) return
+    item(key = "suggestions") {
+        Column(Modifier.padding(top = 20.dp)) {
+            androidx.compose.material3.HorizontalDivider(Modifier.padding(bottom = 16.dp))
+            Text(t("Suggestions"), style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 6.dp))
+        }
+    }
+    items(tracks.size, key = { "sg-" + tracks[it].key }) { i ->
+        val graph = AppGraph.instance
+        Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { TrackRow(tracks[i], onClick = { graph.player.play(tracks, i, t("Suggestions")) }) }
+            if (editRef != null) IconButton(onClick = { graph.remotePlaylists.add(editRef, listOf(tracks[i])) }) {
+                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, t("Add to playlist"))
+            }
+        }
+    }
+}

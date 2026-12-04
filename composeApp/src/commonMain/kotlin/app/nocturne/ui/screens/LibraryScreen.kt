@@ -176,7 +176,7 @@ private fun TrackList(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playing by player.state.collectAsState()
     val active = playing.current?.key?.let { k -> tracks.indexOfFirst { it.key == k } }?.takeIf { it >= 0 }?.plus(1)
-    app.nocturne.ui.components.JumpBox(listState, active) {
+    app.nocturne.ui.components.JumpBox(listState, active, padding.calculateBottomPadding()) {
     BarLazyColumn(state = listState, contentPadding = padding) {
         item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

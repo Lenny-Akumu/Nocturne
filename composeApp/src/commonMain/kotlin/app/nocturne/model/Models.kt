@@ -70,6 +70,8 @@ data class CollectionPage(
     val stats: List<String> = emptyList(),
     /** Plays as the service shows them, by track key ("3.1B plays"). */
     val plays: Map<String, String> = emptyMap(),
+    /** Tracks the service suggests for this playlist, kept off the list itself. */
+    val suggestions: List<Track> = emptyList(),
 )
 
 /** What a service tells about one song, for the "Song info" sheet; null fields = unknown. */

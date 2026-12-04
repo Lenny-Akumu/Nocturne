@@ -100,6 +100,7 @@ fun TrackRow(
     androidx.compose.runtime.LaunchedEffect(hovered) {
         if (hovered && !isCurrent) { kotlinx.coroutines.delay(350); graph.player.prefetch(track) }
     }
+    SwipeActions(track, menuContext) {
     Row(
         modifier
             .fillMaxWidth()
@@ -170,6 +171,7 @@ fun TrackRow(
         IconButton(onClick = { menu(track, menuContext) }) {
             Icon(Icons.Rounded.MoreVert, "More", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
     }
 }
 
