@@ -62,6 +62,8 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
         } ?: return null
         val patchList = patchListName?.let { name ->
             release.path("assets").arr.orEmpty().firstOrNull { it.path("name").str == name }?.path("browser_download_url").str
+                // since 1.14.1 the list sits next to the pieces, off the release page
+                ?: "https://raw.githubusercontent.com/${BuildInfo.REPO}/update-files-${if ("windows" in name) "windows" else "linux"}/${name.removeSuffix(".json")}-$version.json"
         }
         val info = UpdateInfo(
             version = version,

@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "1.14.1",
+        en = listOf("Winter app icons and a festive launch", "Features page in Settings: turn parts of the app on or off", "Pick the part of your background image that shows", "Player button size and the panel under them", "Android: system colours (Material You)", "Linux: packages for more distros and tiling window managers fixes", "Smaller, cleaner downloads page", "Performance updates and optimisations", "Bug fixes"),
+        uk = listOf("Зимові іконки додатку та святковий запуск", "Розділ «Фішки» в налаштуваннях: вмикай і вимикай частини додатку", "Вибір частини фонового зображення", "Розмір кнопок плеєра й підкладки під ними", "Android: системні кольори (Material You)", "Linux: пакети для більшості дистрибутивів і виправлення для тайлових менеджерів вікон", "Менша й чистіша сторінка завантажень", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
+    ),
+    ChangelogEntry(
         "1.14.0",
         en = listOf("Nocturne for macOS (Apple Silicon)", "Scrollbars in every list", "Performance updates and optimisations", "Bug fixes"),
         uk = listOf("Nocturne для macOS (Apple Silicon)", "Повзунок прокрутки в усіх списках", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),

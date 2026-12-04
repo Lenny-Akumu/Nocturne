@@ -24,7 +24,9 @@
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-android.apk"><img src="https://img.shields.io/badge/Android-Download%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download APK"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-Setup.exe"><img src="https://img.shields.io/badge/Windows-Download%20.exe-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-macos-arm64.dmg"><img src="https://img.shields.io/badge/macOS-Download%20.dmg-111111?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
-  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Linux-Download%20.tar.gz-E95420?style=for-the-badge&logo=linux&logoColor=white" alt="Download for Linux"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.deb"><img src="https://img.shields.io/badge/Mint%20%2F%20Ubuntu-Download%20.deb-87CF3E?style=for-the-badge&logo=linuxmint&logoColor=white" alt="Download for Linux Mint, Ubuntu, Debian"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.rpm"><img src="https://img.shields.io/badge/Fedora-Download%20.rpm-51A2DA?style=for-the-badge&logo=fedora&logoColor=white" alt="Download for Fedora, openSUSE"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.tar.gz"><img src="https://img.shields.io/badge/Arch%20%2F%20CachyOS-Download%20.tar.gz-1793D1?style=for-the-badge&logo=archlinux&logoColor=white" alt="Download for Arch, CachyOS and other Linux"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-ios.ipa"><img src="https://img.shields.io/badge/iPhone-Download%20.ipa-8B6BFF?style=for-the-badge&logo=apple&logoColor=white" alt="Download for iPhone"></a>
 </p>
 
@@ -165,7 +167,9 @@ The buttons at the top always point to the latest version. Every build is also o
 | **Android** 8.0+ | `Nocturne-android.apk` | Open the APK, or install from [**Orion Store**](https://rookieenough.github.io/Orion-Data/app/?id=nocturne) to get updates automatically |
 | **Windows** 10 / 11 | `Nocturne-Setup.exe` | Run the installer. The audio engine (libVLC) is built in, and updates install from the app |
 | **macOS** (Apple Silicon) | `Nocturne-macos-arm64.dmg` | Open the dmg and drag Nocturne to Applications |
-| **Linux** x86_64 | `Nocturne-linux-x64.tar.gz` | Easiest with one command, see below |
+| **Linux** Mint, Ubuntu, Debian, Pop!_OS, Zorin | `Nocturne-linux-x64.deb` | Open it, the package installer adds VLC too |
+| **Linux** Fedora, openSUSE, Nobara | `Nocturne-linux-x64.rpm` | Open it, or `sudo dnf install ./Nocturne-linux-x64.rpm` |
+| **Linux** Arch, CachyOS, Manjaro, any other | `Nocturne-linux-x64.tar.gz` | One command below (updates install from the app), or `makepkg -si` with [`packaging/linux/PKGBUILD`](packaging/linux/PKGBUILD) |
 | **iPhone** | `Nocturne-ios.ipa` | With TrollStore, SideStore or AltStore. Updates install from the app |
 
 > **macOS:** Nocturne isn't signed by Apple. If macOS says the app is damaged or can't be opened, run this once in Terminal:
@@ -174,7 +178,7 @@ The buttons at the top always point to the latest version. Every build is also o
 > xattr -cr /Applications/Nocturne.app
 > ```
 
-**Linux** in one command: downloads the latest version, installs VLC if needed, and adds Nocturne to your app menu and a `nocturne` command.
+**Linux** in one command, on any distro: downloads the latest version, installs VLC if needed, and adds Nocturne to your app menu and a `nocturne` command. Works on GNOME, KDE, Cinnamon and tiling setups like niri, Hyprland and Sway.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.sh | sh

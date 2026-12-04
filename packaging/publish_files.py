@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Keeps patch pieces on the update-files-<os> branch (one commit, only what the newest list links),
-so Releases only show the downloads. Also tidies version releases: old f-* assets and versioned
+"""Keeps patch pieces and the file list on the update-files-<os> branch (one commit, only what the newest
+list links), so Releases only show the downloads. The list goes up as <name>.json and <name>-<version>.json;
+the app asks for the versioned one, so a list for another version is never used. Also tidies version releases: old f-* assets and versioned
 copies that have a stable-named twin.
 
 usage: publish_files.py <os> <file list json> <pieces dir> [--no-tidy]
@@ -35,6 +36,13 @@ for f in os.listdir(work):
         os.remove(os.path.join(work, f))
 for f in glob.glob(os.path.join(pieces, "f-*")):
     shutil.copyfile(f, os.path.join(work, os.path.basename(f)))
+for f in os.listdir(work):
+    if f.endswith(".json"):
+        os.remove(os.path.join(work, f))
+base = os.path.basename(listfile)[:-5]
+version = json.load(open(listfile, encoding="utf-8"))["version"]
+shutil.copyfile(listfile, os.path.join(work, f"{base}.json"))
+shutil.copyfile(listfile, os.path.join(work, f"{base}-{version}.json"))
 with open(os.path.join(work, "README.md"), "w") as fh:
     fh.write("Pieces for Nocturne's in-app updates. Nothing to download here: grab Nocturne from the latest release.\n")
 git("add", "-A")
@@ -66,6 +74,6 @@ for rel in flat(f"repos/{repo}/releases?per_page=100"):
     sizes = {a["name"]: a["size"] for a in rel["assets"]}
     for a in rel["assets"]:
         n = a["name"]
-        if n.startswith(f"f-{osname}-") or any(rx.match(n) and sizes.get(rx.sub(twin, n)) == a["size"] for rx, twin in versioned):
+        if n.startswith(f"f-{osname}-") or n in (f"Nocturne-files-{osname}.json", f"Nocturne-patch-{osname}.json") or any(rx.match(n) and sizes.get(rx.sub(twin, n)) == a["size"] for rx, twin in versioned):
             print("delete", rel["tag_name"], n)
             gh("api", "-X", "DELETE", f"repos/{repo}/releases/assets/{a['id']}", check=False)

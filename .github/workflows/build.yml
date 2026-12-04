@@ -215,7 +215,10 @@ jobs:
           # the previous release's file list: unchanged files keep its links, changed ones become this release's patch
           prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
           # the list is Nocturne-patch-windows.json since 1.13.2 (older builds must not see it); earlier ones had the old name
-          if [ -n "$prev" ]; then
+          mkdir -p prev-files
+          # since 1.14.1 the list lives on the update-files branch, not in the release
+          curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/update-files-windows/Nocturne-patch-windows.json" -o prev-files/Nocturne-files-windows.json || rm -f prev-files/Nocturne-files-windows.json
+          if [ -n "$prev" ] && [ ! -f prev-files/Nocturne-files-windows.json ]; then
             gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-patch-windows.json" -D prev-files \
               || gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-files-windows.json" -D prev-files || true
             [ -f prev-files/Nocturne-patch-windows.json ] && mv prev-files/Nocturne-patch-windows.json prev-files/Nocturne-files-windows.json
@@ -235,7 +238,7 @@ jobs:
         run: |
           tag="v${{ needs.meta.outputs.version }}"
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
-          gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$tag" $(ls dist/* | grep -v '\.json$') -R "$GITHUB_REPOSITORY" --clobber
           python packaging/publish_files.py windows dist/Nocturne-patch-windows.json pieces
 
   linux:
@@ -282,7 +285,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           prev=$(gh release list -R "$GITHUB_REPOSITORY" -L 10 --json tagName -q '.[].tagName' | grep '^v' | grep -vx "v${{ needs.meta.outputs.version }}" | head -1 || true)
-          [ -n "$prev" ] && gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-files-linux.json" -D prev-files || true
+          mkdir -p prev-files
+          curl -sfL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/update-files-linux/Nocturne-files-linux.json" -o prev-files/Nocturne-files-linux.json || rm -f prev-files/Nocturne-files-linux.json
+          [ ! -f prev-files/Nocturne-files-linux.json ] && [ -n "$prev" ] && gh release download "$prev" -R "$GITHUB_REPOSITORY" -p "Nocturne-files-linux.json" -D prev-files || true
           python3 packaging/manifest.py --dir composeApp/build/compose/binaries/main-release/app/Nocturne --os linux \
             --version "${{ needs.meta.outputs.version }}" --repo "$GITHUB_REPOSITORY" --prev prev-files/Nocturne-files-linux.json --out dist --blobs pieces
       - uses: actions/upload-artifact@v4
@@ -297,7 +302,7 @@ jobs:
         run: |
           tag="v${{ needs.meta.outputs.version }}"
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
-          gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$tag" $(ls dist/* | grep -v '\.json$') -R "$GITHUB_REPOSITORY" --clobber
           python3 packaging/publish_files.py linux dist/Nocturne-files-linux.json pieces
 
   macos:
