@@ -3,6 +3,7 @@
 package app.nocturne
 
 import kotlinx.cinterop.BetaInteropApi
+import platform.AVFAudio.currentRoute
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
@@ -136,7 +137,7 @@ actual fun aesDecrypt(key: ByteArray, data: ByteArray): ByteArray = throw Unsupp
 actual fun deviceName(): String = platform.UIKit.UIDevice.currentDevice.name.ifBlank { "iPhone" }
 
 actual fun bluetoothOutput(): Boolean = runCatching {
-    platform.AVFAudio.AVAudioSession.sharedInstance().currentRoute.outputs.any { o ->
+    platform.AVFAudio.AVAudioSession.sharedInstance().currentRoute.outputs.any { o: Any? ->
         val t = (o as platform.AVFAudio.AVAudioSessionPortDescription).portType
         t == platform.AVFAudio.AVAudioSessionPortBluetoothA2DP || t == platform.AVFAudio.AVAudioSessionPortBluetoothLE || t == platform.AVFAudio.AVAudioSessionPortBluetoothHFP
     }
