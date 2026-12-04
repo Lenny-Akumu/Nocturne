@@ -5,19 +5,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import app.nocturne.player.VlcAudioEngine
 import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Rect
+import org.jetbrains.skia.SamplingMode
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.player.base.MediaPlayer
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer
@@ -25,131 +27,201 @@ import uk.co.caprica.vlcj.player.embedded.videosurface.callback.BufferFormat
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.BufferFormatCallbackAdapter
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.RenderCallback
 import uk.co.caprica.vlcj.player.embedded.videosurface.callback.format.RV32BufferFormat
+import java.awt.Frame
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
+import java.awt.event.WindowAdapter
+import java.awt.event.WindowEvent
 import java.nio.ByteBuffer
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
 import kotlin.math.abs
 import kotlin.math.max
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import kotlin.math.min
 
 private object VideoFactory {
     val factory: MediaPlayerFactory? by lazy {
         if (VlcAudioEngine.bundledDir() == null && !VlcAudioEngine.systemVlc) null
-        else runCatching { MediaPlayerFactory("--quiet", "--intf=dummy", "--no-audio", "--http-reconnect") }.getOrNull()
+        else {
+            val base = arrayOf("--quiet", "--intf=dummy", "--no-audio", "--http-reconnect")
+            // no title/subtitle overlay blended into every frame; plain args if this VLC rejects them
+            runCatching { MediaPlayerFactory(*base, "--no-video-title-show", "--no-spu", "--no-osd") }.getOrNull()
+                ?: runCatching { MediaPlayerFactory(*base) }.getOrNull()
+        }
     }
 }
 
-private class VideoFrames(url: String) {
-    @Volatile var image: org.jetbrains.skia.Image? = null
-    private var bytes = ByteArray(0)
-    val listeners = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
-    val player: EmbeddedMediaPlayer? = VideoFactory.factory?.mediaPlayers()?.newEmbeddedMediaPlayer()
+private class VideoFrame(val image: Image, val epoch: Int)
 
-    init {
-        val f = VideoFactory.factory
-        if (f != null && player != null) {
-            val format = object : BufferFormatCallbackAdapter() {
-                override fun getBufferFormat(sourceWidth: Int, sourceHeight: Int): BufferFormat {
-                    return RV32BufferFormat(sourceWidth, sourceHeight)
-                }
-            }
-            val render = object : RenderCallback {
-                override fun lock(mediaPlayer: MediaPlayer) = Unit
-                override fun unlock(mediaPlayer: MediaPlayer) = Unit
-                override fun display(mediaPlayer: MediaPlayer, nativeBuffers: Array<ByteBuffer>, bufferFormat: BufferFormat, displayWidth: Int, displayHeight: Int) {
-                    val buf = nativeBuffers.firstOrNull() ?: return
-                    val w = bufferFormat.width
-                    val h = bufferFormat.height
-                    val pitch = bufferFormat.pitches.firstOrNull() ?: (w * 4)
-                    val need = pitch * h
-                    if (w <= 0 || h <= 0 || buf.capacity() < need) return
-                    if (bytes.size != need) bytes = ByteArray(need)
-                    buf.rewind()
-                    buf.get(bytes, 0, need)
-                    image = runCatching {
-                        org.jetbrains.skia.Image.makeRaster(ImageInfo.makeN32(w, h, ColorAlphaType.OPAQUE), bytes, pitch)
-                    }.getOrNull() ?: return
-                    SwingUtilities.invokeLater { listeners.forEach { it() } }
-                }
-            }
-            player.videoSurface().set(f.videoSurfaces().newVideoSurface(format, render, true))
-            player.submit { player.media().play(url, ":no-audio", ":input-repeat=0", ":network-caching=400", ":http-user-agent=${app.nocturne.source.InnerTube.USER_AGENT}") }
+// One VLC player for the whole app, reused from track to track, so there is only ever one decoder.
+// libvlc is only called on its own thread; the UI thread just posts.
+private object Decoder {
+    private val exec = Executors.newSingleThreadExecutor { Thread(it, "video-decoder").apply { isDaemon = true } }
+    private fun vlc(block: (EmbeddedMediaPlayer) -> Unit) = exec.execute { player?.let { p -> runCatching { block(p) } } }
+
+    private val player: EmbeddedMediaPlayer? by lazy {
+        val f = VideoFactory.factory ?: return@lazy null
+        val p = f.mediaPlayers().newEmbeddedMediaPlayer()
+        p.videoSurface().set(f.videoSurfaces().newVideoSurface(Format, Render, true))
+        p
+    }
+
+    // UI thread only
+    var image by mutableStateOf<Image?>(null, neverEqualPolicy())
+        private set
+    private var url: String? = null
+    private var refs = 0
+    private var epoch = 0
+    private var sharp = 0
+
+    // set on the decoder thread once the old media is stopped, so late frames of the previous track get dropped
+    @Volatile private var live = 0
+    // blurred backdrop alone needs ~15 fps, the artwork ~30
+    @Volatile private var minGapMs = 60L
+    private val pending = AtomicReference<VideoFrame?>(null)
+
+    private object Format : BufferFormatCallbackAdapter() {
+        override fun getBufferFormat(sourceWidth: Int, sourceHeight: Int): BufferFormat = RV32BufferFormat(sourceWidth, sourceHeight)
+    }
+
+    private object Render : RenderCallback {
+        private var bytes = ByteArray(0)
+        private var lastAt = 0L
+        override fun lock(mediaPlayer: MediaPlayer) = Unit
+        override fun unlock(mediaPlayer: MediaPlayer) = Unit
+        override fun display(mediaPlayer: MediaPlayer, nativeBuffers: Array<ByteBuffer>, bufferFormat: BufferFormat, displayWidth: Int, displayHeight: Int) {
+            val now = System.nanoTime() / 1_000_000
+            if (now - lastAt < minGapMs) return // skip before copying anything
+            val buf = nativeBuffers.firstOrNull() ?: return
+            val w = bufferFormat.width
+            val h = bufferFormat.height
+            val pitch = bufferFormat.pitches.firstOrNull() ?: (w * 4)
+            val need = pitch * h
+            if (w <= 0 || h <= 0 || buf.capacity() < need) return
+            lastAt = now
+            if (bytes.size != need) bytes = ByteArray(need)
+            buf.rewind()
+            buf.get(bytes, 0, need)
+            val img = runCatching { Image.makeRaster(ImageInfo.makeN32(w, h, ColorAlphaType.OPAQUE), bytes, pitch) }.getOrNull() ?: return
+            // keep at most one frame in flight: a slow UI thread drops frames instead of queueing them
+            val prev = pending.getAndSet(VideoFrame(img, live))
+            if (prev != null) prev.image.close() else SwingUtilities.invokeLater(::publish)
         }
     }
 
-    fun release() {
-        val p = player ?: return
-        p.submit { runCatching { p.controls().stop(); p.release() } }
+    private fun publish() {
+        val f = pending.getAndSet(null) ?: return
+        if (f.epoch != epoch) { f.image.close(); return }
+        val old = image
+        image = f.image
+        old?.close() // native pixels go now, not whenever the GC gets to them
+    }
+
+    private fun clear() {
+        val old = image
+        image = null
+        old?.close()
+    }
+
+    fun acquire(url: String, startMs: Long, paused: Boolean, sharp: Boolean) {
+        if (sharp) setSharp(1)
+        if (url == this.url) { refs++; return }
+        this.url = url
+        refs = 1
+        val e = ++epoch
+        clear()
+        val opts = listOfNotNull(
+            ":no-audio", ":input-repeat=0", ":network-caching=400",
+            ":http-user-agent=${app.nocturne.source.InnerTube.USER_AGENT}",
+            // open where the song is instead of at 0 and seeking after the first buffer
+            ":start-time=${startMs / 1000.0}".takeIf { startMs > 1000 },
+            ":start-paused".takeIf { paused },
+        )
+        vlc { p -> p.controls().stop(); live = e; p.media().play(url, *opts.toTypedArray()) }
+    }
+
+    fun release(url: String, sharp: Boolean) {
+        if (sharp) setSharp(-1)
+        if (url != this.url || --refs > 0) return
+        this.url = null
+        val e = ++epoch
+        clear()
+        vlc { p -> p.controls().stop(); live = e }
+    }
+
+    private fun setSharp(d: Int) {
+        sharp += d
+        minGapMs = if (sharp > 0) 28L else 60L
+    }
+
+    fun setPlaying(playing: Boolean) = vlc { it.controls().setPause(!playing) }
+    fun setRate(speed: Float) = vlc { it.controls().setRate(speed) }
+    fun sync(positionMs: Long) = vlc { p ->
+        val t = p.status().time()
+        if (t >= 0 && abs(t - positionMs) > 700) p.controls().setTime(positionMs)
     }
 }
 
-// Artwork and backdrop share one decoder per url.
-private object SharedFrames {
-    private val map = HashMap<String, Pair<VideoFrames, Int>>()
-    fun acquire(url: String): VideoFrames = synchronized(map) {
-        val (f, n) = map[url] ?: (VideoFrames(url) to 0)
-        map[url] = f to n + 1
-        f
+// Minimized or hidden to tray: nothing is drawn, so don't decode either.
+@Composable
+private fun rememberWindowShown(): Boolean {
+    val window = app.nocturne.MainWindow.window ?: return true
+    fun shown() = window.isVisible && window.extendedState and Frame.ICONIFIED == 0
+    var shown by remember(window) { mutableStateOf(shown()) }
+    DisposableEffect(window) {
+        val w = object : WindowAdapter() {
+            override fun windowIconified(e: WindowEvent) { shown = shown() }
+            override fun windowDeiconified(e: WindowEvent) { shown = shown() }
+        }
+        val c = object : ComponentAdapter() {
+            override fun componentShown(e: ComponentEvent) { shown = shown() }
+            override fun componentHidden(e: ComponentEvent) { shown = shown() }
+        }
+        window.addWindowListener(w)
+        window.addComponentListener(c)
+        onDispose { window.removeWindowListener(w); window.removeComponentListener(c) }
     }
-    fun release(url: String) = synchronized(map) {
-        val (f, n) = map[url] ?: return
-        if (n <= 1) { map.remove(url); f.release() } else map[url] = f to n - 1
-    }
+    return shown
 }
 
 @Composable
-private fun rememberFrames(url: String, positionMs: Long, playing: Boolean, speed: Float): Pair<VideoFrames, Int> {
-    val frames = remember(url) { SharedFrames.acquire(url) }
-    var tick by remember { mutableIntStateOf(0) }
-    DisposableEffect(frames) {
-        val l = { tick++; Unit }
-        frames.listeners.add(l)
-        onDispose { frames.listeners.remove(l); SharedFrames.release(url) }
+private fun rememberDecoder(url: String, positionMs: Long, playing: Boolean, speed: Float, sharp: Boolean) {
+    val shown = rememberWindowShown()
+    val run = playing && shown
+    DisposableEffect(url) {
+        Decoder.acquire(url, positionMs, !run, sharp)
+        onDispose { Decoder.release(url, sharp) }
     }
-    LaunchedEffect(frames, playing) {
-        val p = frames.player ?: return@LaunchedEffect
-        p.submit { p.controls().setPause(!playing) }
-    }
-    LaunchedEffect(frames, speed) {
-        val p = frames.player ?: return@LaunchedEffect
-        p.submit { p.controls().setRate(speed) }
-    }
-    LaunchedEffect(frames, positionMs / 1000) {
-        val p = frames.player ?: return@LaunchedEffect
-        p.submit {
-            val t = p.status().time()
-            if (t >= 0 && abs(t - positionMs) > 700) p.controls().setTime(positionMs)
-        }
-    }
-    return frames to tick
+    LaunchedEffect(url, run) { Decoder.setPlaying(run) }
+    LaunchedEffect(url, speed) { Decoder.setRate(speed) }
+    LaunchedEffect(url, positionMs / 1000) { if (shown) Decoder.sync(positionMs) }
+}
+
+// Draws straight from the Skia image: no per-draw copy into a Compose bitmap.
+private fun DrawScope.drawFrame(img: Image, fit: Boolean) {
+    val sw = size.width / img.width
+    val sh = size.height / img.height
+    val scale = if (fit) min(sw, sh) else max(sw, sh)
+    val w = img.width * scale
+    val h = img.height * scale
+    drawContext.canvas.nativeCanvas.drawImageRect(
+        img,
+        Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
+        Rect.makeXYWH((size.width - w) / 2, (size.height - h) / 2, w, h),
+        SamplingMode.LINEAR, null, true,
+    )
 }
 
 @Composable
 actual fun VideoBackdrop(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier) {
-    val (frames, tick) = rememberFrames(url, positionMs, playing, speed)
-    Canvas(modifier.blur(48.dp)) {
-        if (tick < 0) return@Canvas
-        val image = runCatching { frames.image?.toComposeImageBitmap() }.getOrNull() ?: return@Canvas
-        val scale = max(size.width / image.width, size.height / image.height)
-        val w = (image.width * scale).toInt()
-        val h = (image.height * scale).toInt()
-        drawImage(image, dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = IntSize(w, h), filterQuality = FilterQuality.Low)
-    }
+    rememberDecoder(url, positionMs, playing, speed, sharp = false)
+    // the frame is read only while drawing, so a new frame redraws without recomposing
+    Canvas(modifier.blur(48.dp)) { Decoder.image?.let { drawFrame(it, fit = false) } }
 }
 
 @Composable
 actual fun VideoSurface(url: String, positionMs: Long, playing: Boolean, speed: Float, modifier: Modifier, fit: Boolean) {
-    val (frames, tick) = rememberFrames(url, positionMs, playing, speed)
-    Canvas(modifier) {
-        if (tick < 0) return@Canvas
-        val image = runCatching { frames.image?.toComposeImageBitmap() }.getOrNull() ?: return@Canvas
-        val scale = if (fit) min(size.width / image.width, size.height / image.height) else max(size.width / image.width, size.height / image.height)
-        val w = (image.width * scale).toInt()
-        val h = (image.height * scale).toInt()
-        drawImage(
-            image,
-            dstOffset = IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()),
-            dstSize = IntSize(w, h),
-        )
-    }
+    rememberDecoder(url, positionMs, playing, speed, sharp = true)
+    Canvas(modifier) { Decoder.image?.let { drawFrame(it, fit) } }
 }
