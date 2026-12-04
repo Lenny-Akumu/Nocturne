@@ -36,7 +36,10 @@ class YouTubeMusicProvider(
         videoCache[track.id]?.let { return it.await() }
         val pending = kotlinx.coroutines.CompletableDeferred<String?>()
         videoCache[track.id] = pending
-        val id = runCatching { innerTube.musicVideoId(track.id) }.getOrDefault(track.id)
+        // callers sit on Main; the "next" response is big, parse it off the UI thread
+        val id = runCatching {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { innerTube.musicVideoId(track.id) }
+        }.getOrDefault(track.id)
         val url = id?.let { runCatching { newPipe.videoStream(source, watchUrl(it), 480) }.getOrNull() }
         pending.complete(url)
         if (url == null) videoCache.remove(track.id)

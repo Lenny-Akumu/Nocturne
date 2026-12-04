@@ -142,6 +142,8 @@ private fun launchApp() {
         // before any window exists: transparent Skia layers for Mica / Acrylic
         remember { WindowEffects.arm(graph.settings.value.windowBackdrop) }
         val settings by graph.settings.state.collectAsState()
+        val wantsVideo = settings.showVideo || settings.playerBackground == app.nocturne.data.PlayerBackground.LIVE
+        androidx.compose.runtime.LaunchedEffect(wantsVideo) { if (wantsVideo) app.nocturne.ui.player.warmVideoDecoder() }
         val windowState = remember {
             val s0 = graph.settings.value
             val onScreen = s0.windowX != Int.MIN_VALUE && java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.any {
