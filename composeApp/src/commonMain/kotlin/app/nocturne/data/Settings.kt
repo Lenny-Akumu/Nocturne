@@ -83,6 +83,7 @@ data class Settings(
     val refreshRate: Int = 0, // display refresh in Hz; 0 = auto
     val designStyle: DesignStyle = defaultDesignStyle(),
     val colorStyle: String = "TonalSpot",
+    val customColors: Map<String, Long> = emptyMap(),
     val fontStyle: String = "default",
     val iconBackground: IconBackground = IconBackground.SQUARE,
     val iconPalette: IconPalette = IconPalette.STANDARD,

@@ -98,7 +98,7 @@ import app.nocturne.ui.components.TrackMenuContext
 import app.nocturne.ui.kit.Icon
 import coil3.compose.AsyncImage
 
-private val TPink = Color(0xFFF5C2E7)
+private val TPink get() = app.nocturne.ui.theme.StyledColors.accent ?: Color(0xFFF5C2E7)
 private val TMauve = Color(0xFFCBA6F7)
 private val TBlue = Color(0xFF89B4FA)
 private val TSky = Color(0xFF89DCEB)
@@ -109,9 +109,9 @@ private val TYellow = Color(0xFFF9E2AF)
 private val GYellow = Color(0xFFFABD2F)
 private val GAqua = Color(0xFF8EC07C)
 private val GGreen = Color(0xFFB8BB26)
-private val GOrange = Color(0xFFFE8019)
+private val GOrange get() = app.nocturne.ui.theme.StyledColors.accent ?: Color(0xFFFE8019)
 private val GRed = Color(0xFFFB4934)
-private val LPink = Color(0xFFFF5C7A)
+private val LPink get() = app.nocturne.ui.theme.StyledColors.accent ?: Color(0xFFFF5C7A)
 private val LViolet = Color(0xFFB36BFF)
 
 internal fun DesignStyle.hasOwnPlayer() = this == DesignStyle.LINUX || this == DesignStyle.ARCH || this == DesignStyle.TERMINAL

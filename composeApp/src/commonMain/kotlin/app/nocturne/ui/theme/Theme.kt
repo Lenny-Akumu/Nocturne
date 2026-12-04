@@ -1,5 +1,8 @@
 package app.nocturne.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -362,6 +365,8 @@ fun NocturneTheme(
             else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
         }
     }
+    if (settings.customColors.isNotEmpty() && !christianOn) scheme = ColorRole.paint(scheme, settings.customColors)
+    androidx.compose.runtime.SideEffect { StyledColors.set(settings.customColors.takeUnless { christianOn }) }
     val christian = christianOn
     if (christian) scheme = app.nocturne.ui.christian.christianColorScheme(settings.christianTheme)
     val baseTypography = when (style) {
@@ -406,3 +411,51 @@ expect fun minecraftFont(): androidx.compose.ui.text.font.FontFamily?
 
 // Platform-specific family for a font setting, or null to use the generic one.
 expect fun platformFontFamily(font: String): androidx.compose.ui.text.font.FontFamily?
+
+/** Parts of the interface the user can paint (Settings → Appearance → Custom colors). */
+enum class ColorRole(val key: String, val label: String, val hint: String, val current: (ColorScheme) -> Color) {
+    BACKGROUND("background", "Background", "Behind everything", { it.background }),
+    CARD("card", "Blocks and cards", "Lists, panels, player bar", { it.surfaceContainer }),
+    RAISED("raised", "Menus and dialogs", "Popups, chips, raised blocks", { it.surfaceContainerHigh }),
+    ACCENT("accent", "Accent", "Buttons, sliders, highlights", { it.primary }),
+    SELECTED("selected", "Selected items", "Active tab, chosen item, tonal buttons", { it.secondaryContainer }),
+    BORDER("border", "Borders and dividers", "Frames, outlines, separators", { it.outlineVariant }),
+    TEXT("text", "Text", "Titles and main text", { it.onSurface }),
+    MUTED("muted", "Secondary text", "Captions, hints, icons", { it.onSurfaceVariant }),
+    ERROR("error", "Warnings", "Errors and delete actions", { it.error });
+
+    companion object {
+        private fun on(c: Color) = if (c.luminance() > 0.5f) Color(0xFF111111) else Color.White
+
+        fun paint(base: ColorScheme, map: Map<String, Long>): ColorScheme {
+            var s = base
+            fun get(r: ColorRole) = map[r.key]?.let { Color(it) }
+            get(BACKGROUND)?.let { c -> s = s.copy(background = c, surface = c, surfaceDim = c, surfaceContainerLowest = c) }
+            get(CARD)?.let { c -> s = s.copy(surfaceContainer = c, surfaceContainerLow = c, surfaceVariant = c) }
+            get(RAISED)?.let { c -> s = s.copy(surfaceContainerHigh = c, surfaceContainerHighest = c, surfaceBright = c) }
+            get(ACCENT)?.let { c -> s = s.copy(primary = c, onPrimary = on(c), surfaceTint = c, inversePrimary = c, secondary = c, onSecondary = on(c)) }
+            get(SELECTED)?.let { c -> s = s.copy(secondaryContainer = c, onSecondaryContainer = on(c), primaryContainer = c, onPrimaryContainer = on(c)) }
+            get(BORDER)?.let { c -> s = s.copy(outline = c, outlineVariant = c) }
+            get(TEXT)?.let { c -> s = s.copy(onSurface = c, onBackground = c) }
+            get(MUTED)?.let { c -> s = s.copy(onSurfaceVariant = c) }
+            get(ERROR)?.let { c -> s = s.copy(error = c, onError = on(c)) }
+            return s
+        }
+    }
+}
+
+/** The same colors for the hand-drawn Linux, Arch and Terminal pieces, which don't read the color scheme. */
+object StyledColors {
+    var accent by androidx.compose.runtime.mutableStateOf<Color?>(null)
+    var background by androidx.compose.runtime.mutableStateOf<Color?>(null)
+    var card by androidx.compose.runtime.mutableStateOf<Color?>(null)
+    var border by androidx.compose.runtime.mutableStateOf<Color?>(null)
+
+    fun set(map: Map<String, Long>?) {
+        fun c(r: ColorRole) = map?.get(r.key)?.let { Color(it) }
+        if (accent != c(ColorRole.ACCENT)) accent = c(ColorRole.ACCENT)
+        if (background != c(ColorRole.BACKGROUND)) background = c(ColorRole.BACKGROUND)
+        if (card != c(ColorRole.CARD)) card = c(ColorRole.CARD)
+        if (border != c(ColorRole.BORDER)) border = c(ColorRole.BORDER)
+    }
+}

@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.BugReport
 import app.nocturne.ui.components.BarLazyColumn
@@ -372,6 +373,9 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
                         }) { v -> set { it.copy(colorStyle = v) } }
+                        var painting by remember { mutableStateOf(false) }
+                        Action("Custom colors", if (s.customColors.isEmpty()) "Background, blocks, borders, text…" else t("%s changed", s.customColors.size), Icons.Rounded.FormatColorFill, chevron = true) { painting = true }
+                        if (painting) CustomColorsDialog { painting = false }
                         Header("App icon")
                         AppIconSettings(s, set)
                         Header("Text & background")
