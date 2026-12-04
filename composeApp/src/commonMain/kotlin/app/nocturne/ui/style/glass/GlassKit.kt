@@ -77,12 +77,12 @@ object GlassChrome {
 // (over the player's gradient or artwork a blur would look the same). [tint] colors the glass (tinted glass).
 @Composable
 fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation: Dp = 10.dp, overlay: Boolean = false): Modifier {
-    val state = LocalGlass.current
+    val state = app.nocturne.ui.glassBlurState()
     val dark = LocalDarkTheme.current
     val surface = MaterialTheme.colorScheme.surface
     val inSource = LocalInGlassSource.current
     val base = this
-        .then(if (elevation > 0.dp) Modifier.shadow(elevation, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.32f)) else Modifier)
+        .then(if (elevation > 0.dp) Modifier.shadow(if (app.nocturne.ui.lightEffects()) minOf(elevation, 4.dp) else elevation, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.32f)) else Modifier)
         .clip(shape)
     val fill = if (state != null && (overlay || !inSource)) {
         base.hazeEffect(
@@ -95,6 +95,9 @@ fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation:
                 noiseFactor = 0.04f,
             ),
         )
+    } else if (LocalGlass.current != null && (overlay || !inSource)) {
+        // lite mode: no blur, so a denser frosted fill keeps text readable
+        base.background(if (dark) Color(0xFF2C2C2E).copy(alpha = 0.86f) else Color.White.copy(alpha = 0.86f))
     } else {
         base.background(
             if (dark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.09f)))
@@ -184,6 +187,8 @@ fun GlassInnerButton(
 @Composable
 fun Modifier.glassAppear(delayMillis: Int = 0): Modifier {
     val p = remember { Animatable(0f) }
+    // a blur layer per item while lists appear: skipped in lite mode
+    val lite = app.nocturne.ui.lightEffects()
     LaunchedEffect(Unit) {
         if (delayMillis > 0) delay(delayMillis.toLong())
         p.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 300f))
@@ -195,7 +200,7 @@ fun Modifier.glassAppear(delayMillis: Int = 0): Modifier {
         scaleY = s
         alpha = v.coerceIn(0f, 1f)
         val r = (1f - v).coerceIn(0f, 1f) * 10.dp.toPx()
-        renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Decal) else null
+        renderEffect = if (r > 0.5f && !lite) BlurEffect(r, r, TileMode.Decal) else null
     }
 }
 

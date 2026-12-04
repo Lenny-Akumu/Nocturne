@@ -88,13 +88,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -113,7 +111,6 @@ import app.nocturne.ui.components.ArtistLinks
 import app.nocturne.ui.theme.NocturneTheme
 import app.nocturne.ui.theme.isDark
 import app.nocturne.ui.theme.rememberArtworkSeed
-import coil3.compose.AsyncImage
 import kotlin.math.roundToInt
 
 internal enum class Pane { ARTWORK, LYRICS, QUEUE }
@@ -148,12 +145,12 @@ fun FullPlayer(onCollapse: () -> Unit) {
             else if (glassStyle) app.nocturne.ui.style.glass.GlassPlayerBackground(track.artworkUrl)
             else when (settings.playerBackground) {
                 PlayerBackground.BLUR -> {
-                    AsyncImage(track.artworkUrl, null, Modifier.fillMaxSize().blur(80.dp), contentScale = ContentScale.Crop)
+                    app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 80.dp)
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
                 }
                 PlayerBackground.LIVE -> {
                     // Canvas-style: the music video, muted and dimmed, behind the whole player
-                    AsyncImage(track.artworkUrl, null, Modifier.fillMaxSize().blur(80.dp), contentScale = ContentScale.Crop)
+                    app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 80.dp)
                     // same url as the artwork's video (cached per track), so both share one decoder
                     val clip by produceState<String?>(null, track.key) {
                         value = null

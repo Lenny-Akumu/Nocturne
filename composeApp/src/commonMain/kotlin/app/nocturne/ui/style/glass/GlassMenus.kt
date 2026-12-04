@@ -88,7 +88,8 @@ fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, o
         else { p.animateTo(0f, tween(170, easing = FastOutLinearInEasing)); gone() }
     }
     PlatformBackHandler(enabled = visible) { onDismiss() }
-    val haze = LocalGlass.current
+    val haze = app.nocturne.ui.glassBlurState()
+    val lite = app.nocturne.ui.lightEffects()
     val dark = LocalDarkTheme.current
     val cs = MaterialTheme.colorScheme
     val insets = WindowInsets.safeDrawing
@@ -151,7 +152,7 @@ fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, o
                     alpha = (v * 1.6f).coerceIn(0f, 1f)
                     transformOrigin = TransformOrigin(ox, oy)
                     val r = (1f - v).coerceIn(0f, 1f) * 14.dp.toPx()
-                    renderEffect = if (r > 0.5f) BlurEffect(r, r, TileMode.Decal) else null
+                    renderEffect = if (r > 0.5f && !lite) BlurEffect(r, r, TileMode.Decal) else null
                 }
             }
         }

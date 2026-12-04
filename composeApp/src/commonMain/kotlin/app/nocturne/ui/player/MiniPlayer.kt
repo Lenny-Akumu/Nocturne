@@ -5,18 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import app.nocturne.data.PlayerBackground
 import app.nocturne.ui.theme.NocturneTheme
 import app.nocturne.ui.theme.isDark
 import app.nocturne.ui.theme.rememberArtworkSeed
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.foundation.clickable
@@ -137,7 +134,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
     ) {
         if (!glass && settings.playerBackground.let { it == PlayerBackground.BLUR || it == PlayerBackground.LIVE }) {
             Box(Modifier.matchParentSize()) {
-                AsyncImage(track.artworkUrl, null, Modifier.matchParentSize().blur(40.dp), contentScale = ContentScale.Crop)
+                app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.matchParentSize(), 40.dp)
                 Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.5f)))
             }
         }
