@@ -20,3 +20,4 @@ iosApp/xcode.log
 __pycache__/
 /winter-icons/
 docs/promo/*.png
+.claude/
