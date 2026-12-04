@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.Diversity3
 import app.nocturne.data.with
 import app.nocturne.data.on
 import app.nocturne.ui.components.Artwork
@@ -103,6 +105,8 @@ fun LibraryScreen(contentPadding: PaddingValues) {
     val tabs = libraryTabs(settings.libraryTabs)
     var tab by rememberSaveable { mutableStateOf(tabs.first()) }
     var creating by remember { mutableStateOf(false) }
+    var blending by remember { mutableStateOf(false) }
+    if (blending) BlendDialog { blending = false }
     var joining by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { graph.syncLikes() } }
 
@@ -110,6 +114,7 @@ fun LibraryScreen(contentPadding: PaddingValues) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(t("Library"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = { joining = true }) { Icon(Icons.Rounded.Groups, t("Join a shared playlist")) }
+            IconButton(onClick = { blending = true }) { Icon(Icons.Rounded.Diversity3, t("Blend with a friend")) }
             IconButton(onClick = { creating = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "New playlist") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -469,5 +474,38 @@ private fun NameDialog(title: String, initial: String, onDelete: (() -> Unit)? =
         },
         confirmButton = { TextButton(onClick = { onDone(name) }, enabled = name.isNotBlank()) { Text(t("Save")) } },
         dismissButton = { TextButton(onClick = { onDone(null) }) { Text(t("Cancel")) } },
+    )
+}
+
+@Composable
+private fun BlendDialog(onDismiss: () -> Unit) {
+    val graph = AppGraph.instance
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var code by remember { mutableStateOf<String?>(null) }
+    var joinCode by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.Diversity3, null) },
+        title = { Text(t("Blend with a friend")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(t("One playlist from both of your favourites. It keeps updating as you two listen."), style = MaterialTheme.typography.bodyMedium)
+                val c = code
+                if (c == null) {
+                    FilledTonalButton(onClick = { code = graph.blend.create() }, modifier = Modifier.fillMaxWidth()) { Text(t("Start a Blend")) }
+                    Text(t("or join with your friend's code"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(joinCode, { joinCode = it.uppercase().take(12) }, singleLine = true, placeholder = { Text("ABCD2345") }, modifier = Modifier.fillMaxWidth())
+                } else {
+                    Text(t("Send this code to your friend:"), style = MaterialTheme.typography.bodyMedium)
+                    Text(c, style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Black, letterSpacing = 3.sp)
+                    TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(c)); graph.toast(t("Code copied")) }) { Text(t("Copy code")) }
+                }
+            }
+        },
+        confirmButton = {
+            if (code == null) TextButton(enabled = joinCode.count { it.isLetterOrDigit() } >= 6, onClick = { graph.blend.join(joinCode); graph.toast(t("Joined the Blend")); onDismiss() }) { Text(t("Join")) }
+            else TextButton(onClick = onDismiss) { Text(t("Done")) }
+        },
+        dismissButton = { if (code == null) TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
 }

@@ -24,6 +24,8 @@ data class LocalPlaylist(
     val version: Long = 0,
     /** Cover made in the app (a recipe, see GeneratedCover). */
     val cover: String? = null,
+    /** A Blend: everyone in it keeps adding their own favourites. */
+    val blend: Boolean = false,
 ) {
     val ref: CollectionRef
         get() = CollectionRef(id, Source.YOUTUBE_MUSIC, CollectionType.LOCAL, name, app.nocturne.i18n.t("%s songs", tracks.size), cover ?: tracks.firstOrNull()?.artworkUrl)
@@ -264,6 +266,8 @@ class Library(private val settings: SettingsStore) {
     fun applySharedPlaylist(code: String, name: String, tracks: List<Track>, version: Long, cover: String? = null) = mutate { d ->
         d.copy(playlists = d.playlists.map { if (it.shareCode == code && version > it.version) it.copy(name = name, tracks = tracks, version = version, cover = cover) else it })
     }
+
+    fun markBlend(id: String) = mutate { d -> d.copy(playlists = d.playlists.map { if (it.id == id) it.copy(blend = true) else it }) }
 
     fun joinSharedPlaylist(code: String): LocalPlaylist {
         _state.value.playlists.firstOrNull { it.shareCode == code }?.let { return it }
