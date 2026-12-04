@@ -154,7 +154,8 @@ fun App(backdrop: Boolean = false) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                     val crop by app.nocturne.data.AppBackground.crop.collectAsState()
                     AnimatedImage(
-                        bytes, Modifier.fillMaxSize().then(if (settings.backgroundBlur > 0.5f) Modifier.blur(settings.backgroundBlur.dp) else Modifier),
+                        // full-window blur is redone on every frame anything moves; lite drops it
+                        bytes, Modifier.fillMaxSize().then(if (settings.backgroundBlur > 0.5f && !settings.lite) Modifier.blur(settings.backgroundBlur.dp) else Modifier),
                         zoom = crop.zoom, focusX = crop.x, focusY = crop.y,
                     )
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.45f)))

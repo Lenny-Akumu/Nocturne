@@ -124,6 +124,8 @@ data class Settings(
     // Santa's laugh instead of the chime while a winter icon is on
     val santaSound: Boolean = true,
     val seasonalEffects: Boolean = true,
+    // less blur and motion; null = auto, on for weak devices
+    val lighterEffects: Boolean? = null,
     val customTitleBar: Boolean = true,
     val downloadFolder: String = "",
     val halloweenIcon: Boolean = false,

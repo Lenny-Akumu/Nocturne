@@ -60,10 +60,14 @@ fun EqBars(playing: Boolean, modifier: Modifier = Modifier, color: Color = Local
     val bars = remember { FloatArray(BARS) { IDLE } }
     var frame by remember { mutableIntStateOf(0) }
     val live by rememberUpdatedState(playing)
-    LaunchedEffect(playing) {
+    val lite = app.nocturne.ui.lightEffects()
+    LaunchedEffect(playing, lite) {
         val synth = SynthLevels()
         var last = 0L
         while (live || bars.any { abs(it - IDLE) > 0.003f }) {
+            if (app.nocturne.ui.Perf.hidden) { app.nocturne.ui.Perf.awaitShown(); last = 0L }
+            // a playing row is on screen most of the time: ~15 fps is plenty for these bars on a weak PC
+            if (lite) kotlinx.coroutines.delay(66)
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.1f)
                 last = now

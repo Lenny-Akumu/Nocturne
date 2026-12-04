@@ -168,9 +168,14 @@ internal fun Cava(playing: Boolean, modifier: Modifier) {
     val p = AppGraph.instance.player
     val bands = 70
     var heights by remember { mutableStateOf(FloatArray(bands) { 0.1f }) }
-    LaunchedEffect(playing) {
-        val smooth = FloatArray(bands) { 0.1f }
-        while (true) {
+    val lite = app.nocturne.ui.lightEffects()
+    LaunchedEffect(playing, lite) {
+        val smooth = heights.copyOf()
+        // paused and settled: nothing moves, so stop asking for frames
+        while (playing || smooth.any { kotlin.math.abs(it - 0.06f) > 0.002f }) {
+            if (app.nocturne.ui.Perf.hidden) app.nocturne.ui.Perf.awaitShown()
+            // ~770 gradient rects a frame: 30 fps is enough on a weak PC
+            if (lite) kotlinx.coroutines.delay(33)
             withFrameMillis { ms ->
                 // the real spectrum when the engine sees the audio (like cava); coarse band levels, then a soft fake otherwise
                 val sp = if (playing) p.spectrum(bands) else null

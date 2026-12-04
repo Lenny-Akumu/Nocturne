@@ -28,13 +28,18 @@ import dev.chrisbanes.haze.hazeSource
 // Root haze state; non-null only in the Liquid Glass style.
 val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
 
+// The haze state to actually blur with: none in lite mode, so glass falls back to its frosted fill
+// instead of re-blurring the page under every panel on each frame.
+@Composable
+fun glassBlurState(): HazeState? = LocalGlass.current?.takeUnless { lightEffects() }
+
 // True inside a glass source: effects there can't sample their own source, so they fake the blur.
 val LocalInGlassSource = staticCompositionLocalOf { false }
 
 // Content that glass overlays blur; higher [zIndex] layers draw on top.
 @Composable
 fun GlassSource(modifier: Modifier = Modifier, zIndex: Float = 0f, content: @Composable () -> Unit) {
-    val state = LocalGlass.current
+    val state = glassBlurState()
     Box(if (state != null) modifier.hazeSource(state, zIndex) else modifier) {
         CompositionLocalProvider(LocalInGlassSource provides (state != null), content = content)
     }
@@ -44,11 +49,12 @@ fun GlassSource(modifier: Modifier = Modifier, zIndex: Float = 0f, content: @Com
 // [overlay] = drawn in another window (dialog / sheet), so it can always sample the source.
 @Composable
 fun Modifier.liquidGlass(shape: Shape, elevation: Dp = 16.dp, overlay: Boolean = false): Modifier {
-    val state = LocalGlass.current
+    val state = glassBlurState()
     val dark = LocalDarkTheme.current
     val surface = MaterialTheme.colorScheme.surface
     val base = this
-        .shadow(elevation, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.3f))
+        // big soft shadows are a blur too: keep them small in lite mode
+        .shadow(if (lightEffects()) minOf(elevation, 4.dp) else elevation, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.3f))
         .clip(shape)
     val fill = if (state != null && (overlay || !LocalInGlassSource.current)) {
         base.hazeEffect(

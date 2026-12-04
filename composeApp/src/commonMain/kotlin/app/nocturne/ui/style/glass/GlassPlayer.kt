@@ -58,7 +58,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -71,7 +70,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -99,7 +97,6 @@ import app.nocturne.ui.player.TransportButton
 import app.nocturne.ui.player.PlayerControlsScale
 import app.nocturne.ui.player.pressAmount
 import app.nocturne.ui.theme.LocalDarkTheme
-import coil3.compose.AsyncImage
 
 // Solid gradient derived from the artwork-tinted scheme (blurred artwork if the user picked that background).
 @Composable
@@ -108,7 +105,7 @@ fun GlassPlayerBackground(artworkUrl: String?) {
     val cs = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
     if (settings.playerBackground.let { it == PlayerBackground.BLUR || it == PlayerBackground.LIVE }) {
-        AsyncImage(artworkUrl, null, Modifier.fillMaxSize().blur(80.dp), contentScale = ContentScale.Crop)
+        app.nocturne.ui.BlurredArtwork(artworkUrl, Modifier.fillMaxSize(), 80.dp)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.3f), Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.7f)))))
         return
     }

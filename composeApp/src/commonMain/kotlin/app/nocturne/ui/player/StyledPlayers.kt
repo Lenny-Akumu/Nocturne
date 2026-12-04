@@ -60,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -71,7 +70,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -96,7 +94,6 @@ import app.nocturne.ui.components.LocalTrackMenu
 import app.nocturne.ui.components.MenuExtra
 import app.nocturne.ui.components.TrackMenuContext
 import app.nocturne.ui.kit.Icon
-import coil3.compose.AsyncImage
 
 private val TPink get() = app.nocturne.ui.theme.StyledColors.accent ?: Color(0xFFF5C2E7)
 private val TMauve = Color(0xFFCBA6F7)
@@ -123,7 +120,7 @@ internal fun StyledPlayerBackground(style: DesignStyle, artwork: String?) {
     when (style) {
         DesignStyle.LINUX -> {
             app.nocturne.ui.LinuxWallpaper(Modifier.fillMaxSize())
-            AsyncImage(artwork, null, Modifier.fillMaxSize().blur(90.dp), contentScale = ContentScale.Crop, alpha = 0.45f)
+            app.nocturne.ui.BlurredArtwork(artwork, Modifier.fillMaxSize(), 90.dp, alpha = 0.45f)
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
         }
         else -> Box(Modifier.fillMaxSize().background(cs.background))
@@ -350,7 +347,7 @@ private fun androidx.compose.foundation.layout.RowScope.LinuxTabChip(label: Stri
 @Composable
 private fun LinuxArt(track: Track, onTap: () -> Unit = {}) {
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp))) {
-        AsyncImage(track.artworkUrl, null, Modifier.fillMaxSize().blur(60.dp), contentScale = ContentScale.Crop, alpha = 0.5f)
+        app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 60.dp, alpha = 0.5f)
         BoxWithConstraints(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             val side = minOf(maxWidth, maxHeight - 90.dp).coerceAtLeast(120.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

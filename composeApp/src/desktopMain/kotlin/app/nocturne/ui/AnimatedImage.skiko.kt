@@ -35,6 +35,8 @@ actual fun AnimatedImage(bytes: ByteArray, modifier: Modifier, zoom: Float, focu
         var frame = 0
         while (true) {
             delay(info[frame].duration.coerceAtLeast(20).toLong())
+            // frames decode on the UI thread: none while the window is in the tray / minimised
+            Perf.awaitShown()
             val next = (frame + 1) % n
             runCatching { codec.readPixels(bitmap, next, if (next == 0) -1 else frame) }
             bitmap.notifyPixelsChanged()

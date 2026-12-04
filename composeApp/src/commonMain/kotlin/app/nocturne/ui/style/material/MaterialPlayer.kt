@@ -107,25 +107,30 @@ fun WavySeekBar(
     val bands = remember { FloatArray(5) }
     var frame by remember { mutableIntStateOf(0) }
     val waving by rememberUpdatedState(moving)
-    val animated = style == SeekBarStyle.WAVE || style == SeekBarStyle.SPECTRUM
-    LaunchedEffect(moving, style) {
+    // lite: the wave holds still instead of redrawing every frame while playing
+    val lite = app.nocturne.ui.lightEffects()
+    val animated = (style == SeekBarStyle.WAVE && !lite) || style == SeekBarStyle.SPECTRUM
+    LaunchedEffect(moving, style, animated) {
         if (!animated) return@LaunchedEffect
         val player = AppGraph.instance.player
         val synth = app.nocturne.ui.player.SynthLevels()
         var last = 0L
-        while (waving || (style == SeekBarStyle.SPECTRUM && bands.any { it > 0.01f })) withFrameNanos { now ->
-            val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.1f)
-            last = now
-            // Pixel-like: one slow ripple roughly every two seconds
-            phase = (phase + dt * 0.5f) % 1f
-            drift = (drift + dt * 0.08f) % 1f
-            if (style == SeekBarStyle.SPECTRUM) {
-                val src = if (waving) player.levels() ?: synth.next(dt) else null
-                for (i in bands.indices) {
-                    val want = src?.getOrNull(i) ?: 0f
-                    bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 18f else 5f))
+        while (waving || (style == SeekBarStyle.SPECTRUM && bands.any { it > 0.01f })) {
+            if (app.nocturne.ui.Perf.livePaused) { app.nocturne.ui.Perf.awaitLive(); last = 0L }
+            withFrameNanos { now ->
+                val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.1f)
+                last = now
+                // Pixel-like: one slow ripple roughly every two seconds
+                phase = (phase + dt * 0.5f) % 1f
+                drift = (drift + dt * 0.08f) % 1f
+                if (style == SeekBarStyle.SPECTRUM) {
+                    val src = if (waving) player.levels() ?: synth.next(dt) else null
+                    for (i in bands.indices) {
+                        val want = src?.getOrNull(i) ?: 0f
+                        bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 18f else 5f))
+                    }
+                    frame++
                 }
-                frame++
             }
         }
     }

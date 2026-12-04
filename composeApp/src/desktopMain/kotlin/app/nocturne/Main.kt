@@ -27,6 +27,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.debounce
 import app.nocturne.player.VlcAudioEngine
 import app.nocturne.ui.App
+import app.nocturne.ui.lite
 import app.nocturne.ui.theme.isDark
 import java.io.File
 import kotlin.system.exitProcess
@@ -95,6 +96,7 @@ fun main(args: Array<String>) {
         if (System.getenv("NOCTURNE_SHOT") == null && LinkForwarder.forward(LinkForwarder.SHOW)) exitProcess(0)
     }
     LinkForwarder.listen()
+    detectWeakPc()
     app.nocturne.ui.PanelSupport.available = PanelWidget.supported
     Runtime.getRuntime().addShutdownHook(Thread { runCatching { PanelWidget.exit() }; app.nocturne.data.Persist.flushAll() })
     Thread.setDefaultUncaughtExceptionHandler { _, e ->
@@ -112,6 +114,22 @@ fun main(args: Array<String>) {
         reportCrash(t)
         exitProcess(1)
     }
+}
+
+// old / small PCs start with lighter effects (Settings can still turn them back on)
+private fun detectWeakPc() {
+    val cores = Runtime.getRuntime().availableProcessors()
+    val ramGb = runCatching {
+        (java.lang.management.ManagementFactory.getOperatingSystemMXBean() as com.sun.management.OperatingSystemMXBean).totalMemorySize / (1024.0 * 1024 * 1024)
+    }.getOrNull()
+    val software = System.getProperty("skiko.renderApi").orEmpty().startsWith("SOFTWARE") || System.getenv("SKIKO_RENDER_API").orEmpty().startsWith("SOFTWARE")
+    app.nocturne.ui.Perf.weakReason = when {
+        software -> "software rendering"
+        cores <= 4 -> "$cores cores"
+        ramGb != null && ramGb < 6 -> "%.1f GB RAM".format(ramGb)
+        else -> null
+    }
+    app.nocturne.ui.Perf.weakDevice = app.nocturne.ui.Perf.weakReason != null
 }
 
 // nothing is drawn from the tray: drop decoded artwork and caches, then let G1 return the heap
@@ -312,6 +330,14 @@ private fun launchApp() {
             val loaded = playing.current != null
             LaunchedEffect(settings.globalHotkeys, settings.hotkeys, loaded) { GlobalHotkeys.update(settings, loaded) }
             LaunchedEffect(Unit) { DiscordRpc.start() }
+            // skiko falls back to the CPU renderer when the GPU fails: every blur and animation then costs a lot
+            LaunchedEffect(Unit) {
+                kotlinx.coroutines.delay(3000)
+                if (window.renderApi.name.startsWith("SOFTWARE") && !app.nocturne.ui.Perf.weakDevice) {
+                    app.nocturne.ui.Perf.weakReason = "software rendering"
+                    app.nocturne.ui.Perf.weakDevice = true
+                }
+            }
             LaunchedEffect(Unit) {
                 if (isWindows) {
                     kotlinx.coroutines.delay(1500)
@@ -326,8 +352,10 @@ private fun launchApp() {
             val dark = isDark(settings)
             app.nocturne.ui.WindowMorph.dark = dark
             var backdrop by remember { mutableStateOf(false) }
-            LaunchedEffect(settings.windowBackdrop, dark) {
-                backdrop = runCatching { WindowEffects.apply(window, settings.windowBackdrop, dark) }.getOrDefault(false)
+            // Acrylic re-blurs whatever is behind the window as it changes; Mica samples the wallpaper once
+            val effect = if (settings.windowBackdrop == app.nocturne.data.WindowBackdrop.ACRYLIC && settings.lite) app.nocturne.data.WindowBackdrop.MICA else settings.windowBackdrop
+            LaunchedEffect(effect, dark) {
+                backdrop = runCatching { WindowEffects.apply(window, effect, dark) }.getOrDefault(false)
             }
             App(backdrop = backdrop)
         }

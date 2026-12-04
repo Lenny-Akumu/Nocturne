@@ -55,7 +55,7 @@ fun Modifier.seasonalStop(): Modifier = onGloballyPositioned { SeasonalStop.y = 
 @Composable
 fun SeasonalLayer(modifier: Modifier = Modifier, maxHeight: Dp = 320.dp) {
     val settings by AppGraph.instance.settings.state.collectAsState()
-    if (!settings.seasonalEffects || Demo.enabled) return
+    if (!settings.seasonalEffects || settings.lite || Demo.enabled) return
     val season = remember { currentSeason() }
     val count = when (season) { Season.WINTER -> 34; Season.SUMMER -> 0; else -> 14 }
     val rnd = remember { Random(42) }
@@ -68,14 +68,18 @@ fun SeasonalLayer(modifier: Modifier = Modifier, maxHeight: Dp = 320.dp) {
     val time = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
         var last = 0L
-        while (true) withFrameNanos { now ->
-            val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.1f)
-            last = now
-            items.forEach { f ->
-                f.y += f.speed * dt * if (season == Season.WINTER) 0.8f else 1f
-                if (f.y > 1.1f) { f.y = -0.1f; f.x = rnd.nextFloat() }
+        while (true) {
+            // minimised / in the tray: stop ticking, and don't jump on return
+            if (Perf.hidden) { Perf.awaitShown(); last = 0L }
+            withFrameNanos { now ->
+                val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.1f)
+                last = now
+                items.forEach { f ->
+                    f.y += f.speed * dt * if (season == Season.WINTER) 0.8f else 1f
+                    if (f.y > 1.1f) { f.y = -0.1f; f.x = rnd.nextFloat() }
+                }
+                time.longValue = now
             }
-            time.longValue = now
         }
     }
     var top by remember { mutableFloatStateOf(0f) }
