@@ -115,6 +115,10 @@ private fun rememberCopy(): Pair<Boolean, (String) -> Unit> {
 
 private fun pretty(code: String) = code.chunked(4).joinToString("-")
 
+/** Join link for the session we host or joined by code (null for a LAN address). */
+private fun inviteLink(code: String?, joined: String?): String? =
+    (code ?: joined?.takeIf { ':' !in it })?.let { app.nocturne.party.PartyLinks.joinUrl(it) }
+
 private fun presetNames(custom: Map<String, List<Float>>) = listOf("Custom") + Eq.presets.keys + custom.keys.filter { it !in Eq.presets }
 
 private fun selectPreset(name: String) {
@@ -235,10 +239,15 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
                         }
                         LBtn(t("Stop session"), primary = true, modifier = Modifier.weight(1f)) { m.party.stopHosting() }
                     }
+                    inviteLink(code, joined)?.let { link -> LBtn("🔗 " + t("Copy invite link"), modifier = Modifier.fillMaxWidth()) { copy(link) } }
                 }
                 joined != null -> {
                     Text(t("Listening with %s", joined!!), color = LPink, style = MaterialTheme.typography.titleMedium)
-                    LBtn(t("Leave"), primary = true) { m.party.leave() }
+                    if (copied) Text(t("Invite link copied"), color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        inviteLink(code, joined)?.let { link -> LBtn("🔗 " + t("Copy invite link"), modifier = Modifier.weight(1f)) { copy(link) } }
+                        LBtn(t("Leave"), primary = true) { m.party.leave() }
+                    }
                 }
                 else -> {
                     LBtn(t("Start a session"), primary = true, modifier = Modifier.fillMaxWidth()) { m.party.host() }
@@ -433,7 +442,10 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
                         members.forEach { Text("● " + it.name, color = if (it.me) GYellow else GAqua, style = MaterialTheme.typography.bodyMedium) }
                     }
                 }
-                joined != null -> Text(t("Listening with %s", joined!!), color = GGreen, style = MaterialTheme.typography.bodyLarge)
+                joined != null -> {
+                    Text(t("Listening with %s", joined!!), color = GGreen, style = MaterialTheme.typography.bodyLarge)
+                    if (copied) Text(t("Invite link copied"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
                 else -> {
                     Text(t("Friends anywhere hear the same song at the same moment."), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -451,10 +463,14 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
             if (!devices) when {
                 hosting.isNotEmpty() -> {
                     add("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }))
+                    inviteLink(code, joined)?.let { link -> add("i" to (t("Copy invite link").lowercase() to { copy(link) })) }
                     if (discord) add("d" to (("discord" + (if (inDiscord) " ✓" else "")) to { m.party.setShowInDiscord(!inDiscord) }))
                     add("q" to (t("stop") to { m.party.stopHosting() }))
                 }
-                joined != null -> add("q" to (t("leave") to { m.party.leave() }))
+                joined != null -> {
+                    inviteLink(code, joined)?.let { link -> add("i" to (t("Copy invite link").lowercase() to { copy(link) })) }
+                    add("q" to (t("leave") to { m.party.leave() }))
+                }
                 else -> add("s" to (t("start") to { m.party.host() }))
             }
             add("tab" to ((if (devices) t("together") else t("devices")) to { devices = !devices }))
@@ -586,11 +602,14 @@ private fun TerminalConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: (
                 hosting.isNotEmpty() -> {
                     Text(code?.let(::pretty) ?: "…", color = TGreen, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp, modifier = Modifier.clickable { code?.let { copy(pretty(it)) } })
                     Text(if (copied) t("Code copied") else listOf("${members.size} " + t("listeners")).plus(members.map { it.name }).joinToString(" · "), color = TMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TermKeys("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }), "q" to (t("stop") to { m.party.stopHosting() }))
+                    val link = inviteLink(code, joined)
+                    TermKeys("y" to (t("copy") to { code?.let { copy(pretty(it)) }; Unit }), *listOfNotNull(link?.let { l -> "i" to (t("Copy invite link").lowercase() to { copy(l) }) }).toTypedArray(), "q" to (t("stop") to { m.party.stopHosting() }))
                 }
                 joined != null -> {
                     Text(t("Listening with %s", joined!!), color = TGreen, style = MaterialTheme.typography.bodyMedium)
-                    TermKeys("q" to (t("leave") to { m.party.leave() }))
+                    if (copied) Text(t("Invite link copied"), color = TMuted, style = MaterialTheme.typography.bodyMedium)
+                    val link = inviteLink(code, joined)
+                    TermKeys(*listOfNotNull(link?.let { l -> "i" to (t("Copy invite link").lowercase() to { copy(l) }) }).toTypedArray(), "q" to (t("leave") to { m.party.leave() }))
                 }
                 else -> {
                     var address by remember { mutableStateOf("") }
