@@ -100,6 +100,8 @@ object MainWindow {
     fun track(w: java.awt.Frame) {
         fun update() {
             active = w.isActive && w.extendedState and java.awt.Frame.ICONIFIED == 0 && w.isVisible
+            app.nocturne.ui.Perf.hidden = w.extendedState and java.awt.Frame.ICONIFIED != 0 || !w.isVisible
+            app.nocturne.ui.Perf.focused = w.isActive
             if (active) seen = true
         }
         // focus flags settle only after the event, so look again on the next tick

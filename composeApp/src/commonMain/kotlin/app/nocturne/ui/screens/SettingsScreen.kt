@@ -393,6 +393,13 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             { when (it) { "santa" -> "Santa's laugh (winter icons)"; "standard" -> "Standard chime"; else -> "Off" } },
                         ) { v -> set { it.copy(startupSound = v != "off", santaSound = v == "santa") } }
                         Toggle("Seasonal effects", "Falling leaves in autumn, snow in winter, fresh leaves in spring, sun rays in summer", Icons.Rounded.AcUnit, s.seasonalEffects) { v -> set { it.copy(seasonalEffects = v) } }
+                        Choice("Lighter effects", Icons.Rounded.Speed, s.lighterEffects, listOf(null, true, false), {
+                            when (it) {
+                                null -> if (app.nocturne.ui.Perf.weakDevice) "Auto (on for this device)" else "Auto (off for this device)"
+                                true -> "On: less blur and motion"
+                                false -> "Off"
+                            }
+                        }) { v -> set { it.copy(lighterEffects = v) } }
                         // desktop follows the monitor through vsync
                         if (!desktop) {
                             Choice("Refresh rate", Icons.Rounded.Speed, s.refreshRate, listOf(0, 60, 90, 120), { if (it == 0) "Auto" else "$it Hz" }) { v -> set { it.copy(refreshRate = v) } }
