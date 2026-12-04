@@ -1,16 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="280" height="72" viewBox="0 0 280 72">
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="72" viewBox="0 0 250 72">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E1638"/><stop offset="1" stop-color="#110C22"/></linearGradient>
 <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#87CF3E" stop-opacity=".75"/><stop offset=".6" stop-color="#87CF3E" stop-opacity=".12"/><stop offset="1" stop-color="#ffffff" stop-opacity=".08"/></linearGradient>
 <radialGradient id="glow" cx="0.18" cy="0.5" r="0.6"><stop offset="0" stop-color="#87CF3E" stop-opacity=".22"/><stop offset="1" stop-color="#87CF3E" stop-opacity="0"/></radialGradient>
 </defs>
-<rect x="1" y="1" width="278" height="70" rx="17" fill="url(#bg)"/>
-<rect x="1" y="1" width="278" height="70" rx="17" fill="url(#glow)"/>
-<rect x="1" y="1" width="278" height="70" rx="17" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+<rect x="1" y="1" width="248" height="70" rx="17" fill="url(#bg)"/>
+<rect x="1" y="1" width="248" height="70" rx="17" fill="url(#glow)"/>
+<rect x="1" y="1" width="248" height="70" rx="17" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 <rect x="14" y="14" width="44" height="44" rx="12" fill="#87CF3E" fill-opacity=".16"/>
 <g transform="translate(24 24) scale(1)" fill="#87CF3E"><path d="M5.438 5.906v8.438c0 2.06 1.69 3.75 3.75 3.75h5.625c2.06 0 3.75-1.69 3.75-3.75V9.656a2.827 2.827 0 0 0-2.813-2.812 2.8 2.8 0 0 0-1.875.737A2.8 2.8 0 0 0 12 6.844a2.827 2.827 0 0 0-2.812 2.812v4.688h1.875V9.656c0-.529.408-.937.937-.937s.938.408.938.937v4.688h1.875V9.656c0-.529.408-.937.937-.937s.938.408.938.937v4.688a1.86 1.86 0 0 1-1.875 1.875H9.188a1.86 1.86 0 0 1-1.875-1.875V5.906ZM12 0C5.384 0 0 5.384 0 12s5.384 12 12 12 12-5.384 12-12S18.616 0 12 0m0 1.875A10.11 10.11 0 0 1 22.125 12 10.11 10.11 0 0 1 12 22.125 10.11 10.11 0 0 1 1.875 12 10.11 10.11 0 0 1 12 1.875"/></g>
-<text x="72" y="30" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="12" fill="#B9AEDB">Download for</text>
+<text x="72" y="30" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11.5" fill="#B9AEDB">Download .deb</text>
 <text x="72" y="52" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#FFFFFF">Mint · Ubuntu</text>
-<rect x="226" y="12" width="42" height="18" rx="9" fill="#87CF3E" fill-opacity=".18"/>
-<text x="247.0" y="25" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="11" font-weight="700" fill="#87CF3E">.deb</text>
+
 </svg>

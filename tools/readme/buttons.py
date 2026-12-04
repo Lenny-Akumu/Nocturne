@@ -23,14 +23,17 @@ BUTTONS = [
     ('deb', 'linuxmint', '#87CF3E', 'Mint · Ubuntu', '.deb'),
     ('rpm', 'fedora', '#51A2DA', 'Fedora', '.rpm'),
     ('targz', 'archlinux', '#1793D1', 'Arch · CachyOS', '.tar.gz'),
+    ('telegram', 'telegram', '#2AABEE', 'Telegram', ''),
 ]
-SUB = {'en': 'Download for', 'uk': 'Скачати для'}
+SUB = {'en': 'Download', 'uk': 'Скачати'}
+SUB_TG = {'en': 'Join the channel', 'uk': 'Приєднуйся до каналу'}
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
 for key, ic, accent, title, ext in BUTTONS:
     for lang, sub in SUB.items():
-        w, h = (280 if key in ('deb', 'rpm', 'targz') else 212), 72
-        cw = len(ext) * 7 + 14
+        sub = SUB_TG[lang] if key == 'telegram' else f'{sub} {ext}'
+        w, h = (250 if key in ('deb', 'rpm', 'targz', 'telegram') else 196), 72
+        cw = len(ext) * 6.5 + 12
         svg = f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E1638"/><stop offset="1" stop-color="#110C22"/></linearGradient>
@@ -42,11 +45,17 @@ for key, ic, accent, title, ext in BUTTONS:
 <rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="17" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
 <rect x="14" y="14" width="44" height="44" rx="12" fill="{accent}" fill-opacity=".16"/>
 <g transform="translate(24 24) scale(1)" fill="{accent}">{icon(ic)}</g>
-<text x="72" y="30" font-family="{FONT}" font-size="12" fill="#B9AEDB">{sub}</text>
+<text x="72" y="30" font-family="{FONT}" font-size="11.5" fill="#B9AEDB">{sub}</text>
 <text x="72" y="52" font-family="{FONT}" font-size="19" font-weight="700" fill="#FFFFFF">{title}</text>
-<rect x="{w - 12 - cw}" y="12" width="{cw}" height="18" rx="9" fill="{accent}" fill-opacity=".18"/>
-<text x="{w - 12 - cw / 2}" y="25" text-anchor="middle" font-family="{FONT}" font-size="11" font-weight="700" fill="{accent}">{ext}</text>
+
 </svg>
 '''
         open(os.path.join(out, f'{key}{"" if lang == "en" else "-uk"}.svg'), 'w').write(svg)
+div = """<svg xmlns="http://www.w3.org/2000/svg" width="640" height="14" viewBox="0 0 640 14">
+<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#8B6BFF" stop-opacity="0"/><stop offset=".5" stop-color="#B9A3FF" stop-opacity=".9"/><stop offset="1" stop-color="#FF7AD9" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="6.25" width="640" height="1.5" rx=".75" fill="url(#l)"/>
+<circle cx="320" cy="7" r="4" fill="#0d1117" stroke="#B9A3FF" stroke-width="1.5"/><circle cx="320" cy="7" r="1.6" fill="#FF7AD9"/>
+</svg>
+"""
+open(os.path.join(out, '..', 'divider.svg'), 'w').write(div)
 print(out)

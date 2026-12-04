@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest"><img src="https://img.shields.io/github/v/release/Lenny-Akumu/Nocturne?style=for-the-badge&label=Version&color=8B6BFF&labelColor=3B2A80&logo=github" alt="Version"></a>
+  <a href="https://github.com/Lenny-Akumu/Nocturne/releases"><img src="https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/badges/downloads.svg" alt="Downloads"></a>
   <a href="https://github.com/Lenny-Akumu/Nocturne/stargazers"><img src="https://img.shields.io/github/stars/Lenny-Akumu/Nocturne?style=for-the-badge&label=Stars&color=FFB547&labelColor=7A4A00&logo=github" alt="Stars"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-4FC3F7?style=for-the-badge&labelColor=0B4A66" alt="GPL-3.0"></a>
 </p>
@@ -18,6 +19,8 @@
 <p align="center">
   <a href="https://rookieenough.github.io/Orion-Data/app/?id=nocturne"><img src="docs/orion-store-badge.png" height="56" alt="Get on Orion Store"></a>
 </p>
+
+<p align="center"><img src="docs/readme/divider.svg" width="640" alt=""></p>
 
 <p align="center">
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-android.apk"><img src="docs/readme/dl/android.svg" height="72" alt="Android"></a>
@@ -32,8 +35,10 @@
   <a href="https://github.com/Lenny-Akumu/Nocturne/releases/latest/download/Nocturne-linux-x64.tar.gz"><img src="docs/readme/dl/targz.svg" height="72" alt="Arch, CachyOS and other Linux"></a>
 </p>
 
+<p align="center"><img src="docs/readme/divider.svg" width="640" alt=""></p>
+
 <p align="center">
-  <a href="https://t.me/nocturne_mus"><img src="https://img.shields.io/badge/Telegram-Join%20the%20channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
+  <a href="https://t.me/nocturne_mus"><img src="docs/readme/dl/telegram.svg" height="72" alt="Telegram: join the channel"></a>
 </p>
 
 <details>

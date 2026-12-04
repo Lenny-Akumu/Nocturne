@@ -1,0 +1,20 @@
+name: Downloads badge
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/downloads_badge.py

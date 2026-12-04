@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="24" viewBox="0 0 1200 24" preserveAspectRatio="none">
-<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8B6BFF" stop-opacity="0"/><stop offset=".5" stop-color="#8B6BFF"/><stop offset="1" stop-color="#FF7AD9" stop-opacity="0"/></linearGradient></defs>
-<rect x="0" y="11" width="1200" height="2" fill="url(#g)"/><circle cx="600" cy="12" r="5" fill="#FF7AD9"/><circle cx="580" cy="12" r="2.5" fill="#8B6BFF"/><circle cx="620" cy="12" r="2.5" fill="#8B6BFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="14" viewBox="0 0 640 14">
+<defs><linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#8B6BFF" stop-opacity="0"/><stop offset=".5" stop-color="#B9A3FF" stop-opacity=".9"/><stop offset="1" stop-color="#FF7AD9" stop-opacity="0"/></linearGradient></defs>
+<rect x="0" y="6.25" width="640" height="1.5" rx=".75" fill="url(#l)"/>
+<circle cx="320" cy="7" r="4" fill="#0d1117" stroke="#B9A3FF" stroke-width="1.5"/><circle cx="320" cy="7" r="1.6" fill="#FF7AD9"/>
 </svg>
