@@ -300,6 +300,17 @@ class PlayerController(
 
     fun toggle() = if (_state.value.isPlaying) pause() else resume()
 
+    private var btAt = 0L
+    private var btOn = false
+
+    /** [pos] as it reaches the ear: minus what is still in the output buffer and the Bluetooth link, plus the user's own offset. */
+    fun heardMs(pos: Long): Long {
+        val now = nowMillis()
+        if (now - btAt > 2000) { btAt = now; btOn = app.nocturne.bluetoothOutput() }
+        val s = settings.value
+        return pos - engine.outputLatencyMs - (if (btOn) s.bluetoothDelayMs else 0) + s.lyricsOffsetMs
+    }
+
     var remote: RemoteOutput? = null
         set(v) {
             field = v

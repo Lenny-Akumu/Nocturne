@@ -184,7 +184,7 @@ private fun ArchLyrics(modifier: Modifier) {
         // (text, is current, time to seek to)
         val lines: List<Triple<String, Boolean, Long?>> = when {
             synced != null -> {
-                val at = synced.indexOfLast { it.timeMs <= player.positionMs }.coerceAtLeast(0)
+                val at = synced.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(player.positionMs) }.coerceAtLeast(0)
                 (maxOf(0, at - 3)..minOf(synced.lastIndex, at + 6)).map { Triple(synced[it].text, it == at, synced[it].timeMs) }
             }
             !lyrics?.plain.isNullOrBlank() -> lyrics!!.plain!!.lines().take(14).map { Triple(it, false, null) }

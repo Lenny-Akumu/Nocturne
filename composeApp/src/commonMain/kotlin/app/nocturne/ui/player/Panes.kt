@@ -133,7 +133,7 @@ fun LyricsView() {
         !l.synced.isNullOrEmpty() -> {
             val lines = l.synced
             val listState = rememberLazyListState()
-            val current = lines.indexOfLast { it.timeMs <= state.positionMs + 300 }.coerceAtLeast(0)
+            val current = lines.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(state.positionMs) + 300 }.coerceAtLeast(0)
             LaunchedEffect(current) {
                 if (listState.layoutInfo.visibleItemsInfo.none { it.index == current }) listState.scrollToItem(current)
                 val info = listState.layoutInfo

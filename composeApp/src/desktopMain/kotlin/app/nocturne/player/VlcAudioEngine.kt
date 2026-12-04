@@ -41,7 +41,7 @@ class VlcAudioEngine : AudioEngine {
     // libVLC decodes (and applies rate) and hands us PCM; effects run in our own Dsp, output goes to a Java Sound line.
     @Volatile private var factory: MediaPlayerFactory? = null
     @Volatile private var player: MediaPlayer? = null
-    private val dsp = Dsp(RATE).apply { analyzer.latencyMs = 120 } // ≈ Java Sound line buffer
+    private val dsp = Dsp(RATE).apply { analyzer.latencyMs = 250 } // ≈ Java Sound line buffer
     private val sink = Sink()
     @Volatile var dspActive = false
         private set
@@ -161,9 +161,13 @@ class VlcAudioEngine : AudioEngine {
         private var mono = FloatArray(0)
         val vari = VariSpeed()
 
+        /** Frames written but not played yet, as ms. */
+        fun queuedMs(): Long = line?.let { l -> runCatching { (l.bufferSize - l.available()) / 4 * 1000L / RATE }.getOrDefault(0L) } ?: 0L
+
         fun open(): Boolean = line != null || runCatching {
             val l = pickLine()
-            l.open(format, RATE / 8 * 4)
+            // a quarter second: Bluetooth drivers stutter on a shorter line
+            l.open(format, RATE / 4 * 4)
             line = l
         }.isSuccess
 
@@ -236,6 +240,7 @@ class VlcAudioEngine : AudioEngine {
     }
 
     override val positionMs: Long get() = time
+    override val outputLatencyMs: Long get() = if (dspActive) sink.queuedMs() else 0L
     override val durationMs: Long get() = length
     override val isPlaying: Boolean get() = playing
 

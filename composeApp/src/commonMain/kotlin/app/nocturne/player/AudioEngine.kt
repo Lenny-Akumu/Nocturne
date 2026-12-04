@@ -17,6 +17,8 @@ interface AudioEngine {
     val fx: Set<AudioFx> get() = emptySet()
     /** Promo recordings: no real stream is resolved. */
     val fake: Boolean get() = false
+    /** Audio already handed to the device but not heard yet, ms (positions run ahead of the speaker by this). */
+    val outputLatencyMs: Long get() = 0
     fun clearCache(): Long = 0
     val positionMs: Long
     val durationMs: Long

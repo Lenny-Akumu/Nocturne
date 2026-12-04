@@ -81,7 +81,7 @@ internal fun LiveTranscriptView(track: Track, modifier: Modifier = Modifier.fill
     val busy by LiveTranscript.busy.collectAsState()
     val list = rememberLazyListState()
     val pos by app.nocturne.AppGraph.instance.player.state.collectAsState()
-    val currentIdx = if (song) lines.indexOfLast { it.timeMs <= pos.positionMs + 300 }.coerceAtLeast(0) else lines.lastIndex
+    val currentIdx = if (song) lines.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(pos.positionMs) + 300 }.coerceAtLeast(0) else lines.lastIndex
     LaunchedEffect(lines.size, currentIdx) { if (lines.isNotEmpty()) list.animateScrollToItem(currentIdx.coerceIn(0, lines.lastIndex)) }
     Column(modifier) {
         if (lines.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {

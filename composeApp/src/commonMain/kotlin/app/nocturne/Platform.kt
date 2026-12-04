@@ -37,3 +37,6 @@ expect fun aesDecrypt(key: ByteArray, data: ByteArray): ByteArray
 
 /** Default name shown to the user's other devices. */
 expect fun deviceName(): String
+
+/** Sound goes to Bluetooth headphones or a speaker right now. */
+expect fun bluetoothOutput(): Boolean

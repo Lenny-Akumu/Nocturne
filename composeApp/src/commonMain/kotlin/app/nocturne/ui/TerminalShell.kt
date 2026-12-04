@@ -280,7 +280,7 @@ private fun LyricLines() {
     val synced = lyrics?.synced?.takeIf { it.isNotEmpty() }
     Column {
         if (synced != null) {
-            val at = synced.indexOfLast { it.timeMs <= player.positionMs }.coerceAtLeast(0)
+            val at = synced.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(player.positionMs) }.coerceAtLeast(0)
             (maxOf(0, at - 2)..minOf(synced.lastIndex, at + 8)).forEach { i ->
                 Text(
                     synced[i].text, maxLines = 1, overflow = TextOverflow.Ellipsis,

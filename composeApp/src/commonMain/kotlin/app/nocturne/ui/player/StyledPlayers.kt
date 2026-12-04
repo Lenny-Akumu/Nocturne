@@ -236,7 +236,7 @@ private fun rememberLyricState(track: Track, pos: Long): LyricState? {
     val l = lyrics ?: return null
     val synced = l.synced?.takeIf { it.isNotEmpty() }
     return when {
-        synced != null -> LyricState(synced.map { it.text }, translated, synced.indexOfLast { it.timeMs <= pos + 300 }.coerceAtLeast(0), true, synced.map { it.timeMs })
+        synced != null -> LyricState(synced.map { it.text }, translated, synced.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(pos) + 300 }.coerceAtLeast(0), true, synced.map { it.timeMs })
         !l.plain.isNullOrBlank() -> LyricState(l.plain.lines(), translated, -1, false)
         else -> null
     }

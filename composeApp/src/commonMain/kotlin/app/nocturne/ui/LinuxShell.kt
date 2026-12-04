@@ -294,7 +294,7 @@ private fun LyricsLines(key: String, pos: Long) {
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
     Column {
         if (synced != null) {
-            val at = synced.indexOfLast { it.timeMs <= pos }.coerceAtLeast(0)
+            val at = synced.indexOfLast { it.timeMs <= app.nocturne.AppGraph.instance.player.heardMs(pos) }.coerceAtLeast(0)
             (maxOf(0, at - 2)..minOf(synced.lastIndex, at + 4)).forEach { i ->
                 Text(synced[i].text, style = style, color = if (i == at) Color.White else Color(0xFF6F6B88), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { graph.player.seekTo(synced[i].timeMs) }.padding(vertical = 2.dp))
             }

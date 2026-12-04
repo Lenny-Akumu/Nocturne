@@ -74,6 +74,8 @@ data class Settings(
     val windowBackdrop: WindowBackdrop = WindowBackdrop.MICA,
     val compactLists: Boolean = false,
     val swipeLeft: String = "remove",
+    val lyricsOffsetMs: Int = 0,
+    val bluetoothDelayMs: Int = 180,
     val playlistSort: Map<String, String> = emptyMap(),
     val swipeRight: String = "play_next",
     val uiScale: Float = 1f,

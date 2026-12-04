@@ -55,9 +55,9 @@ fun KaraokeDialog(lines: List<LyricLine>, onDismiss: () -> Unit) {
     LaunchedEffect(state.positionMs, state.isPlaying) {
         val base = state.positionMs
         val start = nowMillis()
-        pos = base
+        pos = graph.player.heardMs(base)
         while (state.isPlaying) {
-            withFrameMillis { pos = base + (nowMillis() - start) }
+            withFrameMillis { pos = graph.player.heardMs(base + (nowMillis() - start)) }
         }
     }
     val cs = MaterialTheme.colorScheme

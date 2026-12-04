@@ -134,3 +134,10 @@ actual fun aesEncrypt(key: ByteArray, plain: ByteArray): ByteArray = throw Unsup
 actual fun aesDecrypt(key: ByteArray, data: ByteArray): ByteArray = throw UnsupportedOperationException("Not available on iPhone yet")
 
 actual fun deviceName(): String = platform.UIKit.UIDevice.currentDevice.name.ifBlank { "iPhone" }
+
+actual fun bluetoothOutput(): Boolean = runCatching {
+    platform.AVFAudio.AVAudioSession.sharedInstance().currentRoute.outputs.any { o ->
+        val t = (o as platform.AVFAudio.AVAudioSessionPortDescription).portType
+        t == platform.AVFAudio.AVAudioSessionPortBluetoothA2DP || t == platform.AVFAudio.AVAudioSessionPortBluetoothLE || t == platform.AVFAudio.AVAudioSessionPortBluetoothHFP
+    }
+}.getOrDefault(false)

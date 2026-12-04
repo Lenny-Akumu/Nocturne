@@ -484,6 +484,10 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Show lyrics button", "Synced lyrics from LRCLIB", Icons.Rounded.Lyrics, s.showLyrics) { v -> set { it.copy(showLyrics = v) } }
                         SliderPref("Text size", "${s.lyricsTextSize}sp", s.lyricsTextSize.toFloat(), 16f..40f, 11) { v -> set { it.copy(lyricsTextSize = v.toInt()) } }
                         Choice("Alignment", Icons.Rounded.FormatSize, s.lyricsAlign, LyricsAlign.entries, { it.label }) { v -> set { it.copy(lyricsAlign = v) } }
+                        Header("Timing")
+                        SliderPref("Lyrics offset", offsetLabel(s.lyricsOffsetMs), s.lyricsOffsetMs.toFloat(), -1000f..1000f, 39) { v -> set { it.copy(lyricsOffsetMs = (v / 50).roundToInt() * 50) } }
+                        SliderPref("Bluetooth headphones delay", "${s.bluetoothDelayMs} ms", s.bluetoothDelayMs.toFloat(), 0f..500f, 19) { v -> set { it.copy(bluetoothDelayMs = (v / 25).roundToInt() * 25) } }
+                        Note(t("Lyrics run early or late? Move the offset. The Bluetooth delay is added only while headphones or a speaker are connected over Bluetooth."))
                     }
                     SettingsCategory.FEATURES -> {
                         for ((head, on) in listOf("Always on" to true, "Extras" to false)) {
@@ -928,4 +932,10 @@ private fun enc(v: String): String = buildString {
         if (c in 0x30..0x39 || c in 0x41..0x5A || c in 0x61..0x7A || c == 0x2D || c == 0x2E || c == 0x5F || c == 0x7E) append(c.toChar())
         else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
     }
+}
+
+private fun offsetLabel(ms: Int) = when {
+    ms == 0 -> t("No shift")
+    ms > 0 -> t("%s ms earlier", ms)
+    else -> t("%s ms later", -ms)
 }
