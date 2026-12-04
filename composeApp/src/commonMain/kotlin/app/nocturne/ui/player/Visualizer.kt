@@ -61,25 +61,28 @@ fun VisualizerScreen(onClose: () -> Unit) {
     LaunchedEffect(Unit) {
         val synth = SynthLevels()
         var last = 0L
-        while (true) withFrameNanos { now ->
-            val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.1f)
-            last = now
-            val src = if (graph.player.state.value.isPlaying) graph.player.levels() ?: synth.next(dt) else null
-            for (i in 0 until 5) {
-                val want = src?.getOrNull(i) ?: 0f
-                bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 24f else 6f))
+        while (true) {
+            if (app.nocturne.ui.Perf.livePaused) { app.nocturne.ui.Perf.awaitLive(); last = 0L }
+            withFrameNanos { now ->
+                val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0f, 0.1f)
+                last = now
+                val src = if (graph.player.state.value.isPlaying) graph.player.levels() ?: synth.next(dt) else null
+                for (i in 0 until 5) {
+                    val want = src?.getOrNull(i) ?: 0f
+                    bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 24f else 6f))
+                }
+                bass[0] += ((bands[0] + bands[1]) / 2 - bass[0]) * (1f - exp(-dt * 10f))
+                // spread 5 bands around the circle, mirrored, with a little shimmer
+                val t = now / 1e9f
+                for (k in 0 until RING) {
+                    val pos = (if (k < RING / 2) k else RING - 1 - k) / (RING / 2f) * 4f
+                    val i = pos.toInt().coerceIn(0, 3)
+                    val f = pos - i
+                    val v = bands[i] * (1 - f) + bands[i + 1] * f
+                    ring[k] = (v * (0.85f + 0.15f * sin(t * 7f + k * 0.9f))).coerceIn(0f, 1f)
+                }
+                clock.longValue = now
             }
-            bass[0] += ((bands[0] + bands[1]) / 2 - bass[0]) * (1f - exp(-dt * 10f))
-            // spread 5 bands around the circle, mirrored, with a little shimmer
-            val t = now / 1e9f
-            for (k in 0 until RING) {
-                val pos = (if (k < RING / 2) k else RING - 1 - k) / (RING / 2f) * 4f
-                val i = pos.toInt().coerceIn(0, 3)
-                val f = pos - i
-                val v = bands[i] * (1 - f) + bands[i + 1] * f
-                ring[k] = (v * (0.85f + 0.15f * sin(t * 7f + k * 0.9f))).coerceIn(0f, 1f)
-            }
-            clock.longValue = now
         }
     }
     Box(

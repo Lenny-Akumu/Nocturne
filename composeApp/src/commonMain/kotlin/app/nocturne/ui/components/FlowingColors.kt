@@ -18,11 +18,12 @@ import kotlin.math.sin
 
 @Composable
 fun FlowingColors(colors: List<Color>, modifier: Modifier = Modifier, intensity: Float = 0.55f) {
-    val t = rememberInfiniteTransition(label = "flow").animateFloat(
+    // the mini player keeps this on screen all the time: a still frame lets the window idle (lite mode / hidden)
+    val t = if (app.nocturne.ui.ambientMotion()) rememberInfiniteTransition(label = "flow").animateFloat(
         0f, 1f, infiniteRepeatable(tween(36_000, easing = LinearEasing), RepeatMode.Restart), label = "t",
-    )
+    ) else null
     Canvas(modifier) {
-        val a = (t.value * 2 * PI).toFloat()
+        val a = ((t?.value ?: 0.15f) * 2 * PI).toFloat()
         val r = size.maxDimension * 0.62f
         colors.take(4).forEachIndexed { i, c ->
             val k = i + 1

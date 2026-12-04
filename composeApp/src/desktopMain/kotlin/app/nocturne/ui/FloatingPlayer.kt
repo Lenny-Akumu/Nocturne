@@ -73,8 +73,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -86,7 +84,6 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isTertiaryPressed
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onSizeChanged
@@ -111,7 +108,6 @@ import app.nocturne.model.formatDuration
 import app.nocturne.ui.components.Artwork
 import app.nocturne.ui.theme.NocturneTheme
 import app.nocturne.ui.theme.rememberArtworkSeed
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
@@ -240,9 +236,10 @@ fun FloatingPlayerWindow() {
                     else -> Alignment.TopCenter
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = align) {
-                    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "hl").animateFloat(
+                    // only while highlighted: an idle infinite transition keeps this always-on-top window redrawing at 60 fps
+                    val pulse = if (FloatingEdit.highlight) androidx.compose.animation.core.rememberInfiniteTransition(label = "hl").animateFloat(
                         0.25f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(450), androidx.compose.animation.core.RepeatMode.Reverse), label = "hl",
-                    )
+                    ).value else 1f
                     val pillModifier = Modifier
                         .wrapContentSize(align, unbounded = true)
                         .padding(4.dp)
@@ -391,7 +388,7 @@ private fun Pill(interactive: Boolean, window: java.awt.Window?, canOpen: Boolea
         PillLayout(progress) {
             if (!glass) {
                 Crossfade(track?.artworkUrl, Modifier.layoutId("bg"), tween(500), label = "backdrop") { url ->
-                    if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().blur(36.dp).alpha(0.75f), contentScale = ContentScale.Crop)
+                    BlurredArtwork(url, Modifier.fillMaxSize(), 36.dp, alpha = 0.75f)
                 }
                 Box(Modifier.layoutId("bg").background(Color.Black.copy(alpha = 0.45f)))
             }

@@ -55,7 +55,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -65,7 +64,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -80,7 +78,6 @@ import app.nocturne.ui.components.onRightClick
 import app.nocturne.ui.kit.Icon
 import app.nocturne.ui.theme.LocalDarkTheme
 import app.nocturne.ui.theme.rememberArtworkSeed
-import coil3.compose.AsyncImage
 
 // Aurora: the Windows design. Floating panes over a glow that takes its colours from the playing cover.
 
@@ -108,8 +105,10 @@ private fun auroraColors(): Triple<Color, Color, Color> {
 fun AuroraGlow(modifier: Modifier = Modifier) {
     val (a, b, c) = auroraColors()
     val dark = LocalDarkTheme.current
-    val drift = rememberInfiniteTransition(label = "aurora")
-    val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Reverse), label = "t")
+    val t = if (ambientMotion()) {
+        rememberInfiniteTransition(label = "aurora")
+            .animateFloat(0f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Reverse), label = "t").value
+    } else 0.5f
     val k = if (dark) 1f else 0.55f
     Canvas(modifier) {
         val w = size.width
@@ -172,7 +171,7 @@ private fun DockItem(tab: Tab, nav: Navigator) {
 private fun IslandBackdrop(art: String?) {
     val dark = LocalDarkTheme.current
     Box(Modifier.fillMaxSize()) {
-        if (art != null) AsyncImage(art, null, Modifier.fillMaxSize().blur(44.dp), contentScale = ContentScale.Crop, alpha = 0.6f)
+        BlurredArtwork(art, Modifier.fillMaxSize(), 44.dp, alpha = 0.6f)
         Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF0D0C12).copy(alpha = 0.7f) else Color.White.copy(alpha = 0.72f)))
     }
 }
