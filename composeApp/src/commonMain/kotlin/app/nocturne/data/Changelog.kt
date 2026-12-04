@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "1.15.0",
+        en = listOf("Blend: one shared playlist from your and a friend's favourites", "Select several songs at once, sort playlists or set your own order", "Swipe songs for quick actions, and undo right from the message", "Copy a playlist to another service", "Recap: more facts and a story card to share", "Playlist folders (in Features)", "Lyrics stay in time with Bluetooth headphones", "History button, tidier settings, playlist suggestions in their own block", "Volume and player buttons respond better", "Bug fixes"),
+        uk = listOf("Blend: один спільний плейлист з улюбленого твого і друга", "Вибір кількох пісень одразу, сортування плейлистів і свій порядок", "Свайпи по піснях для швидких дій і скасування просто з повідомлення", "Копіювання плейлиста в інший сервіс", "Підсумки: більше фактів і картка-сторіс, щоб поділитися", "Папки для плейлистів (у «Фішках»)", "Текст пісні не відстає з блютуз-навушниками", "Кнопка історії, охайніші налаштування, рекомендації плейлиста окремим блоком", "Гучність і кнопки плеєра реагують краще", "Виправлення помилок"),
+    ),
+    ChangelogEntry(
         "1.14.1",
         en = listOf("Winter app icons and a festive launch", "Features page in Settings: turn parts of the app on or off", "Pick the part of your background image that shows", "Player button size and the panel under them", "Android: system colours (Material You)", "Linux: packages for more distros and tiling window managers fixes", "Smaller, cleaner downloads page", "Performance updates and optimisations", "Bug fixes"),
         uk = listOf("Зимові іконки додатку та святковий запуск", "Розділ «Фішки» в налаштуваннях: вмикай і вимикай частини додатку", "Вибір частини фонового зображення", "Розмір кнопок плеєра й підкладки під ними", "Android: системні кольори (Material You)", "Linux: пакети для більшості дистрибутивів і виправлення для тайлових менеджерів вікон", "Менша й чистіша сторінка завантажень", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
