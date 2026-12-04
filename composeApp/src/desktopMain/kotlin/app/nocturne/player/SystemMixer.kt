@@ -53,11 +53,13 @@ object MixerSync {
         val mixer = SystemMixer.create() ?: return
         graph.scope.launch(io) {
             var synced = -1f
+            var setAt = 0L
             // the app's slider moved: hand it to the system
             launch {
                 graph.settings.state.map { it.volume.coerceIn(0f, 1f) }.distinctUntilChanged().collect { v ->
                     if (userVolume != null && abs(v - synced) > 0.004f) {
                         synced = v
+                        setAt = System.currentTimeMillis()
                         runCatching { mixer.set(v) }
                         userVolume = v
                         engine?.refreshGain()
@@ -76,8 +78,8 @@ object MixerSync {
                     runCatching { mixer.set(v) }
                     userVolume = v
                     engine?.refreshGain()
-                } else if (abs(os - synced) > 0.015f) {
-                    // moved in the system mixer
+                } else if (abs(os - synced) > 0.015f && System.currentTimeMillis() - setAt > 1500) {
+                    // moved in the system mixer (right after our own change it may still report the old level)
                     synced = os
                     userVolume = os
                     graph.settings.update { it.copy(volume = os) }

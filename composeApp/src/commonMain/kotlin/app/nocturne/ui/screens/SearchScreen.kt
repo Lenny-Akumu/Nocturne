@@ -113,7 +113,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         if (s.query.isBlank() || s.query == s.submitted || linkIn(s.query) != null) { liveTracks = emptyList(); return@LaunchedEffect }
         delay(400)
         val provider = s.source?.let { graph.provider(it) } ?: graph.youtube
-        liveTracks = runCatching { provider.search(s.query, SearchFilter.SONGS) }.getOrDefault(emptyList())
+        liveTracks = attempt { provider.search(s.query, SearchFilter.SONGS) }.orEmpty()
             .filterIsInstance<MediaEntry.Song>().map { it.track }.take(6)
     }
     if (!s.initialized) {
@@ -134,7 +134,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
     LaunchedEffect(s.query, settings.searchSuggestions) {
         if (!settings.searchSuggestions || s.query.isBlank() || s.query == s.submitted) { suggestions = emptyList(); return@LaunchedEffect }
         delay(250)
-        suggestions = runCatching { graph.youtube.suggestions(s.query) }.getOrDefault(emptyList()).take(6)
+        suggestions = attempt { graph.youtube.suggestions(s.query) }.orEmpty().take(6)
     }
 
     LaunchedEffect(s.submitted, s.byLyrics) {
@@ -156,7 +156,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
     }
 
     LaunchedEffect(s.submitted, s.source, s.filter, s.byLyrics) {
-        val q = s.submitted?.takeIf { !s.byLyrics } ?: return@LaunchedEffect
+        val q = s.submitted?.takeIf { !s.byLyrics } ?: run { if (s.submitted == null) s.loading = false; return@LaunchedEffect }
         s.loading = true
         s.error = null
         s.results = null
@@ -177,7 +177,12 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 val errs = mutableListOf<String>()
                 val lists = coroutineScope {
                     providers.map { p ->
-                        async { runCatching { p.search(query, s.filter) }.getOrElse { errs += "${p.source.label}: ${it.message}"; emptyList() } }
+                        async {
+                            try { p.search(query, s.filter) } catch (e: Throwable) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                errs += "${p.source.label}: ${e.message}"; emptyList()
+                            }
+                        }
                     }.awaitAll()
                 }
                 var merged = interleave(lists)
@@ -398,4 +403,10 @@ private val linkRegex = Regex("""(https?://\S+|spotify:[a-z]+:[A-Za-z0-9]+|(?:op
 // First link in the pasted text (share sheets often add "Listen to … on Spotify:" around it).
 private fun linkIn(text: String): String? = linkRegex.find(text.trim())?.value?.trimEnd('.', ',', ')', '"')?.let {
     if (it.startsWith("http") || it.startsWith("spotify:")) it else "https://$it"
+}
+
+// runCatching that lets cancellation through, so a stale search never overwrites a newer one
+private suspend fun <T> attempt(block: suspend () -> T): T? = try { block() } catch (e: Throwable) {
+    if (e is kotlinx.coroutines.CancellationException) throw e
+    null
 }
