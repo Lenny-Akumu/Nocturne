@@ -78,10 +78,11 @@ class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
 
     // Freeverb-style room: 4 combs + 2 allpasses per side, right slightly detuned for width
     private val scale = rate / 44100.0
-    private val combsL = intArrayOf(1116, 1188, 1277, 1356).map { Comb((it * scale).toInt() + 1) }
-    private val combsR = intArrayOf(1139, 1211, 1300, 1379).map { Comb((it * scale).toInt() + 1) }
-    private val apL = intArrayOf(556, 441).map { Allpass((it * scale).toInt() + 1) }
-    private val apR = intArrayOf(579, 464).map { Allpass((it * scale).toInt() + 1) }
+    // arrays, not lists: the per-sample loops below then need no iterator objects
+    private val combsL = intArrayOf(1116, 1188, 1277, 1356).map { Comb((it * scale).toInt() + 1) }.toTypedArray()
+    private val combsR = intArrayOf(1139, 1211, 1300, 1379).map { Comb((it * scale).toInt() + 1) }.toTypedArray()
+    private val apL = intArrayOf(556, 441).map { Allpass((it * scale).toInt() + 1) }.toTypedArray()
+    private val apR = intArrayOf(579, 464).map { Allpass((it * scale).toInt() + 1) }.toTypedArray()
     private var revMix = 0f
 
     private val hp = Biquad()

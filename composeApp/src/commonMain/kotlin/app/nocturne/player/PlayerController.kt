@@ -81,6 +81,7 @@ class PlayerController(
     private var loadJob: Job? = null
     private var radioJob: Job? = null
     private var retried = false
+    private var retryPos = 0L
     private var loadingKey: String? = null
     private var loadedKey: String? = null
     private var pendingPlay: Boolean? = null
@@ -116,7 +117,8 @@ class PlayerController(
             var djFor: String? = null
             var djFrom = -1L
             while (isActive) {
-                delay(50)
+                // 20 Hz only for crossfades and the alarm swell; otherwise 4 checks a second are plenty
+                delay(if (settings.value.crossfadeSec > 0 || wakeAt > 0) 50 else 250)
                 val s = settings.value
                 val st = _state.value
                 val cf = s.crossfadeSec * 1000L
@@ -697,6 +699,7 @@ class PlayerController(
         loadedKey = null
         engine.stop()
         _state.update { PlayerState(shuffle = it.shuffle, repeat = it.repeat) }
+        saveJob?.cancel()
         FileStore.delete(QUEUE_FILE)
     }
 
@@ -721,6 +724,8 @@ class PlayerController(
         val s = _state.value
         engine.onQueueChanged(s.index > 0, s.hasNext || settings.value.autoplayRadio)
         save()
+        // "play next", reorders and radio refills: the new next song is ready at the handoff too
+        if (loadingKey == null && loadedKey != null && s.queue.getOrNull(s.index + 1) != null) prefetchNext()
     }
 
     private class CachedStream(val stream: ResolvedStream, val at: Long)
@@ -729,27 +734,34 @@ class PlayerController(
     private class StreamEntry(val k: String, val u: String, val m: String? = null, val h: Boolean = false, val b: Int = 0, val c: String? = null, val at: Long)
 
     // resolved stream URLs survive restarts (they stay valid for hours), so the first song after launch skips extraction
+    // capped: hover prefetch adds an entry per row, a long browse would otherwise keep thousands of URLs
     private val streamCache: MutableMap<String, CachedStream> by lazy {
         val now = nowMillis()
         runCatching {
             json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), FileStore.read(STREAM_FILE) ?: "[]")
                 .filter { now - it.at < STREAM_TTL }
-                .associateTo(mutableMapOf()) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c), it.at) }
-        }.getOrDefault(mutableMapOf())
+                .sortedBy { it.at }
+                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c), it.at) }
+        }.getOrDefault(app.nocturne.data.Lru(STREAM_MAX))
     }
     private var streamSave: Job? = null
 
     private fun saveStreams() {
         streamSave?.cancel()
-        streamSave = scope.launch(Dispatchers.Default) {
+        streamSave = scope.launch {
             delay(1500)
-            val now = nowMillis()
-            val all = runCatching { streamCache.entries.toList() }.getOrNull() ?: return@launch
-            val list = all.filter { now - it.value.at < STREAM_TTL && !it.value.stream.url.startsWith("file") && !it.value.stream.url.startsWith("/") }
-                .sortedByDescending { it.value.at }.take(150)
-                .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at) }
-            runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
+            // snapshot here (the map is only touched on the main thread), encode and write off it
+            val all = streamCache.entries.map { it.key to it.value }
+            withContext(Dispatchers.Default) { writeStreams(all) }
         }
+    }
+
+    private fun writeStreams(all: List<Pair<String, CachedStream>>) {
+        val now = nowMillis()
+        val list = all.filter { now - it.second.at < STREAM_TTL && !it.second.stream.url.startsWith("file") && !it.second.stream.url.startsWith("/") }
+            .sortedByDescending { it.second.at }.take(150)
+            .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at) }
+        runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
     }
     private val inFlight = mutableMapOf<String, kotlinx.coroutines.Deferred<ResolvedStream>>()
     private var prefetchJob: Job? = null
@@ -903,9 +915,11 @@ class PlayerController(
                     started.exceptionOrNull()?.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
                 }
                 // vocal remover: prefer an official instrumental (bounded wait; the lookup finishes and caches anyway)
-                val inst = if (vocalWanted()) withTimeoutOrNull(4000) { instrumentals.find(track) } else null
+                // the original resolves meanwhile, so a miss doesn't add the lookup time on top
+                val original = if (vocalWanted()) async { runCatching { resolve(track) } } else null
+                val inst = if (original != null) withTimeoutOrNull(4000) { instrumentals.find(track) } else null
                 val instStream = inst?.let { runCatching { resolve(it) }.getOrNull() }
-                val stream = instStream ?: resolve(track)
+                val stream = instStream ?: original?.await()?.getOrThrow() ?: resolve(track)
                 if (_state.value.current?.key != track.key) { if (gen == loadGen) loadingKey = null; return@launch }
                 val play = pendingPlay ?: playWhenReady
                 val start = pendingStartMs ?: startAt?.invoke() ?: startMs
@@ -953,13 +967,19 @@ class PlayerController(
 
     override fun onError(error: Throwable) {
         scope.launch {
-            if (!retried) {
+            val pos = engine.positionMs
+            // one retry per load, plus another after each half minute that played fine (flaky Wi-Fi, network switch)
+            if (!retried || pos - retryPos > 30_000) {
                 retried = true
-                val pos = engine.positionMs
+                retryPos = pos
                 val track = _state.value.current ?: return@launch
+                val gen = loadGen
                 runCatching {
                     val src = audioTrack?.takeIf { _state.value.instrumental } ?: track
-                    engine.load(resolve(src, fresh = true), track, pos, true)
+                    val stream = resolve(src, fresh = true)
+                    // skipped meanwhile: don't put the old song back
+                    if (gen != loadGen || _state.value.current?.key != track.key) return@launch
+                    engine.load(stream, track, pos, true)
                 }.onSuccess { return@launch }
             }
             _state.update { it.copy(isBuffering = false, isPlaying = false, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
@@ -968,17 +988,24 @@ class PlayerController(
 
     override fun onPlayingChanged(playing: Boolean) {
         _state.update { it.copy(isPlaying = playing, isBuffering = if (playing) false else it.isBuffering) }
-        if (!playing) save()
+        if (!playing) save(now = true)
     }
 
     override fun onBufferingChanged(buffering: Boolean) = _state.update { it.copy(isBuffering = buffering) }
 
-    private fun save() {
+    @kotlin.concurrent.Volatile private var saveJob: Job? = null
+
+    // [now] for pauses (the app may be closing); the rest encode the queue off the main thread, so no frame stutters every 10 s
+    private fun save(now: Boolean = false) {
         if (!settings.value.persistQueue) return
         val s = _state.value
         if (s.queue.isEmpty()) return
-        runCatching {
-            FileStore.write(QUEUE_FILE, json.encodeToString(SavedQueue.serializer(), SavedQueue(s.queue.take(300), s.index, if (outside) s.positionMs else engine.positionMs, s.queueTitle)))
+        val saved = SavedQueue(s.queue.take(300), s.index, if (outside) s.positionMs else engine.positionMs, s.queueTitle)
+        saveJob?.cancel()
+        if (now) { runCatching { FileStore.write(QUEUE_FILE, json.encodeToString(SavedQueue.serializer(), saved)) }; return }
+        saveJob = scope.launch(Dispatchers.Default) {
+            val text = runCatching { json.encodeToString(SavedQueue.serializer(), saved) }.getOrNull() ?: return@launch
+            if (isActive) runCatching { FileStore.write(QUEUE_FILE, text) }
         }
     }
 
@@ -986,7 +1013,8 @@ class PlayerController(
     // do that in the background right after launch, on a track you're likely to play anyway.
     private fun warmUp() {
         if (engine.fake) return
-        scope.launch(Dispatchers.Default) {
+        // main thread: resolve() offloads the network itself, its caches are plain maps
+        scope.launch {
             delay(400)
             if (loadingKey != null || loadedKey != null) return@launch
             val lib = library.state.value
@@ -1012,7 +1040,7 @@ class PlayerController(
         originalOrder = saved.queue
         if (settings.value.resumeOnStart) loadCurrent(saved.positionMs, true)
         // resolve the song that's up first right away, in the background, so pressing play is instant
-        else scope.launch(Dispatchers.Default) {
+        else scope.launch {
             _state.value.current?.let { runCatching { resolve(it) } }
         }
     }
@@ -1021,6 +1049,7 @@ class PlayerController(
         private const val QUEUE_FILE = "queue.json"
         private const val STREAM_FILE = "streams.json"
         private const val STREAM_TTL = 3 * 60 * 60 * 1000L
+        private const val STREAM_MAX = 300
         private const val HEDGE_MS = 4500L
         private const val SLEEP_FADE_MS = 30_000L
         private const val WAKE_FADE_MS = 60_000L

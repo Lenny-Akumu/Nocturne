@@ -73,23 +73,37 @@ object Podcasts {
     suspend fun episodes(sub: PodcastSub, refresh: Boolean = false): List<Episode> {
         if (!refresh) feeds[sub.feedUrl]?.let { return it }
         val xml = runCatching { AppGraph.instance.http.get(sub.feedUrl).bodyAsText() }.getOrNull() ?: return feeds[sub.feedUrl].orEmpty()
-        val channelArt = Regex("<itunes:image[^>]*href=\"([^\"]+)\"").find(xml.substringBefore("<item"))?.groupValues?.get(1) ?: sub.artworkUrl
-        val list = Regex("<item[\\s>].*?</item>", RegexOption.DOT_MATCHES_ALL).findAll(xml).mapNotNull { m ->
+        // big feeds have thousands of items: parse off the main thread, with the patterns compiled once
+        val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { parse(xml, sub) }
+        list.forEach { e -> e.transcript?.let { t -> transcripts[e.url] = t } }
+        feeds[sub.feedUrl] = list
+        return list
+    }
+
+    private val IMAGE = Regex("<itunes:image[^>]*href=\"([^\"]+)\"")
+    private val ITEM = Regex("<item[\\s>].*?</item>", RegexOption.DOT_MATCHES_ALL)
+    private val ENCLOSURE = Regex("<enclosure[^>]*url=\"([^\"]+)\"")
+    private val MARKUP = Regex("<[^>]+>")
+    private val SPACES = Regex("\\s+")
+    private val TAGS = listOf("guid", "title", "pubDate", "itunes:duration", "itunes:summary", "description")
+        .associateWith { Regex("<$it(?:\\s[^>]*)?>(.*?)</$it>", RegexOption.DOT_MATCHES_ALL) }
+
+    private fun parse(xml: String, sub: PodcastSub): List<Episode> {
+        val channelArt = IMAGE.find(xml.substringBefore("<item"))?.groupValues?.get(1) ?: sub.artworkUrl
+        return ITEM.findAll(xml).mapNotNull { m ->
             val it = m.value
-            val url = Regex("<enclosure[^>]*url=\"([^\"]+)\"").find(it)?.groupValues?.get(1)?.let(::unescape) ?: return@mapNotNull null
+            val url = ENCLOSURE.find(it)?.groupValues?.get(1)?.let(::unescape) ?: return@mapNotNull null
             Episode(
                 guid = tag(it, "guid") ?: url,
                 title = tag(it, "title") ?: "Episode",
                 url = url,
                 published = tag(it, "pubDate")?.split(' ')?.drop(1)?.take(3)?.joinToString(" ").orEmpty(),
                 durationMs = parseDuration(tag(it, "itunes:duration")),
-                art = Regex("<itunes:image[^>]*href=\"([^\"]+)\"").find(it)?.groupValues?.get(1) ?: channelArt,
-                summary = (tag(it, "itunes:summary") ?: tag(it, "description")).orEmpty().replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim(),
+                art = IMAGE.find(it)?.groupValues?.get(1) ?: channelArt,
+                summary = (tag(it, "itunes:summary") ?: tag(it, "description")).orEmpty().replace(MARKUP, " ").replace(SPACES, " ").trim(),
                 transcript = transcriptUrl(it),
-            ).also { e -> e.transcript?.let { t -> transcripts[e.url] = t } }
+            )
         }.toList()
-        feeds[sub.feedUrl] = list
-        return list
     }
 
     /** Episode audio url -> transcript url (Podcasting 2.0 <podcast:transcript>). */
@@ -103,7 +117,8 @@ object Podcasts {
     }
 
     private fun tag(x: String, name: String): String? {
-        val raw = Regex("<$name(?:\\s[^>]*)?>(.*?)</$name>", RegexOption.DOT_MATCHES_ALL).find(x)?.groupValues?.get(1) ?: return null
+        val re = TAGS[name] ?: Regex("<$name(?:\\s[^>]*)?>(.*?)</$name>", RegexOption.DOT_MATCHES_ALL)
+        val raw = re.find(x)?.groupValues?.get(1) ?: return null
         val v = raw.trim().removePrefix("<![CDATA[").removeSuffix("]]>").trim()
         return unescape(v).takeIf { it.isNotEmpty() }
     }
