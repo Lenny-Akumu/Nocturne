@@ -575,7 +575,8 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                     Triple("n", t("next"), { p.next() }),
                     Triple("p", t("prev"), { p.previous() }),
                     Triple("l", t("like"), { graph.toggleLike(track) }),
-                    Triple("↑↓", t("vol"), { setVolume((settings.volume + 0.1f).coerceAtMost(1f)) }),
+                    Triple("↑", t("vol") + "+", { setVolume((settings.volume + 0.1f).coerceAtMost(1f)) }),
+                    Triple("↓", t("vol") + "−", { setVolume((settings.volume - 0.1f).coerceAtLeast(0f)) }),
                     Triple("esc", t("close"), onCollapse),
                 ).forEach { (k, v, a) ->
                     Row(Modifier.clickable(onClick = a), verticalAlignment = Alignment.CenterVertically) {

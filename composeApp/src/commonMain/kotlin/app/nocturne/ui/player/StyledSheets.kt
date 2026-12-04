@@ -110,7 +110,10 @@ private fun rememberCopy(): Pair<Boolean, (String) -> Unit> {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { delay(1800); copied = false } }
-    return copied to { s: String -> clipboard.setText(AnnotatedString(s)); copied = true }
+    return copied to { s: String ->
+        clipboard.setText(AnnotatedString(s))
+        if ("://" in s) AppGraph.instance.toast(t("Link copied")) else copied = true
+    }
 }
 
 private fun pretty(code: String) = code.chunked(4).joinToString("-")
