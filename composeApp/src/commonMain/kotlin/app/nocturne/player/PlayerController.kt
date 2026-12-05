@@ -86,7 +86,10 @@ class PlayerController(
     private var loadedKey: String? = null
     private var pendingPlay: Boolean? = null
     private var pendingStartMs: Long? = null
-    private var loadGen = 0
+    // read from engine threads too (VLC calls back on its own)
+    @kotlin.concurrent.Volatile private var loadGen = 0
+    private var endedGen = -1
+    @kotlin.concurrent.Volatile private var failStreak = 0
     private var synced = false
     private val json = Json { ignoreUnknownKeys = true }
     private val instrumentals = Instrumentals(providers, scope)
@@ -168,14 +171,15 @@ class PlayerController(
             while (isActive) {
                 delay(500)
                 val s = _state.value
-                if (s.current != null && loadingKey == null && !outside) {
+                // nothing loaded yet (restored queue, failed load): the engine's position isn't this song's
+                if (s.current != null && loadingKey == null && !outside && loadedKey == s.current?.key) {
                     _state.update { it.copy(positionMs = engine.positionMs, durationMs = engine.durationMs.takeIf { d -> d > 0 } ?: it.current?.durationMs ?: 0) }
                 }
                 s.sleepAtMs?.let { if (nowMillis() >= it) { pause(); _state.update { st -> st.copy(sleepAtMs = null) } } }
                 // the stream ran out without an "ended" event (VLC reports some as stopped): move on anyway
                 val d = engine.durationMs
                 val key = s.current?.key
-                if (key != null && !s.isPlaying && !userPaused && loadingKey == null && !outside && !synced && d > 5000 && engine.positionMs >= d - 1500 && endWatch != key) {
+                if (key != null && !s.isPlaying && !userPaused && loadingKey == null && loadedKey == key && !outside && !synced && d > 5000 && engine.positionMs >= d - 1500 && endWatch != key) {
                     if (++stuckTicks >= 3) { stuckTicks = 0; endWatch = key; onEnded() }
                 } else stuckTicks = 0
                 if (++tick % 20 == 0 && s.isPlaying) save()
@@ -187,9 +191,12 @@ class PlayerController(
         if (tracks.isEmpty()) return
         val filtered = filterExplicit(tracks)
         if (filtered.isEmpty()) return
-        val start = filtered.indexOfFirst { it.key == tracks.getOrNull(startIndex)?.key }.coerceAtLeast(0)
+        val tapped = tracks.getOrNull(startIndex)
+        // a song listed twice: start the copy that was tapped, not the first one
+        val start = (filtered.indexOfFirst { it === tapped }.takeIf { it >= 0 } ?: filtered.indexOfFirst { it.key == tapped?.key }).coerceAtLeast(0)
         originalOrder = filtered
         synced = false
+        newQueue()
         val queue = if (shuffle) {
             val first = filtered[start]
             listOf(first) + (filtered - first).shuffled()
@@ -204,6 +211,7 @@ class PlayerController(
     fun playSynced(track: Track, title: String, playing: Boolean, startAt: () -> Long) {
         originalOrder = listOf(track)
         synced = true
+        newQueue()
         _state.update { it.copy(queue = listOf(track), index = 0, shuffle = false, smartShuffle = false, smartPicks = emptySet(), queueTitle = title, error = null) }
         loadCurrent(startAt(), playing, startAt)
     }
@@ -213,8 +221,15 @@ class PlayerController(
         if (tracks.isEmpty()) return
         originalOrder = tracks
         synced = false
+        newQueue()
         _state.update { it.copy(queue = tracks, index = index.coerceIn(0, tracks.lastIndex), shuffle = false, smartShuffle = false, smartPicks = emptySet(), queueTitle = title, error = null) }
         loadCurrent(startMs.coerceAtLeast(0), playWhenReady)
+    }
+
+    // a radio still being fetched for the old queue would land in (and skip through) the new one
+    private fun newQueue() {
+        radioJob?.cancel()
+        failStreak = 0
     }
 
     /** True while the current track's stream is still being resolved (engine still holds no / the previous media). */
@@ -292,7 +307,8 @@ class PlayerController(
             val t = q.removeAt(from)
             q.add(to, t)
             val cur = s.current
-            s.copy(queue = q, index = q.indexOfFirst { it.key == cur?.key })
+            // the same copy, not an earlier duplicate of it
+            s.copy(queue = q, index = q.indexOfFirst { it === cur }.takeIf { it >= 0 } ?: q.indexOfFirst { it.key == cur?.key })
         }
         queueChanged()
     }
@@ -325,7 +341,7 @@ class PlayerController(
     var remote: RemoteOutput? = null
         set(v) {
             field = v
-            if (v != null) { stopExternal(); engine.stop(); loadedKey = null }
+            if (v != null) { stopExternal(); loadJob?.cancel(); loadingKey = null; engine.stop(); loadedKey = null }
             _state.update { it.copy(remoteName = v?.name, isBuffering = false) }
         }
 
@@ -359,7 +375,7 @@ class PlayerController(
         // play on a song that already ran out: go on (or start it over at the end of the queue)
         val d = engine.durationMs
         if (loadedKey == cur.key && d > 5000 && engine.positionMs >= d - 1000) {
-            if (s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex) loadCurrent(0, true) else onEnded()
+            if (s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex) loadCurrent(0, true) else advanceAfterEnd()
             return
         }
         if (loadedKey != cur.key || engine.durationMs <= 0 && !s.isBuffering) loadCurrent(s.positionMs, true) else engine.play()
@@ -385,11 +401,15 @@ class PlayerController(
 
     fun previous() {
         val s = _state.value
-        if ((if (outside) s.positionMs else engine.positionMs) > 3000 || s.index <= 0) seekTo(0)
+        if (currentPos() > 3000 || s.index <= 0) seekTo(0)
         else { _state.update { it.copy(index = it.index - 1) }; loadCurrent(0, true) }
     }
 
+    // the engine still holds the previous song while this one loads (or none at all after a restore)
+    private fun currentPos(): Long = if (outside || !isLoaded || loadingKey != null) _state.value.positionMs else engine.positionMs
+
     fun seekTo(ms: Long) {
+        endedGen = -1 // played to the end again after a seek back: that end counts too
         remote?.let { it.send("seek", ms); _state.update { s -> s.copy(positionMs = ms) }; return }
         ext?.let { e -> extSend(e, "seek", ms); _state.update { s -> s.copy(positionMs = ms) }; return }
         if (loadingKey != null) pendingStartMs = ms else engine.seekTo(ms)
@@ -398,8 +418,8 @@ class PlayerController(
 
     fun seekBy(deltaMs: Long) {
         val st = _state.value
-        val pos = if (outside) st.positionMs else engine.positionMs
-        val dur = if (outside) st.durationMs else engine.durationMs
+        val pos = currentPos()
+        val dur = if (outside || !isLoaded) st.durationMs else engine.durationMs
         seekTo((pos + deltaMs).coerceIn(0, dur.coerceAtLeast(0)))
     }
 
@@ -694,6 +714,7 @@ class PlayerController(
 
     fun stop() {
         stopExternal()
+        radioJob?.cancel()
         loadJob?.cancel()
         loadingKey = null
         loadedKey = null
@@ -714,9 +735,9 @@ class PlayerController(
             }.getOrDefault(emptyList())
             val fresh = curate(related)
             if (fresh.isEmpty()) return@launch
-            _state.update { s -> s.copy(queue = s.queue + fresh, queueTitle = if (replace) s.queueTitle else s.queueTitle) }
+            _state.update { s -> s.copy(queue = s.queue + fresh) }
             queueChanged()
-            if (advance) next()
+            if (advance && _state.value.current?.key == seed.key) next()
         }
     }
 
@@ -930,44 +951,76 @@ class PlayerController(
                 loadingKey = null
                 pendingPlay = null
                 pendingStartMs = null
-                _state.update { it.copy(positionMs = start) }
+                // VLC fires no buffering event for a paused start: don't leave the spinner on
+                _state.update { it.copy(positionMs = start, isBuffering = if (play) it.isBuffering else false) }
                 if (play) library.recordPlay(track)
                 prefetchNext()
                 val s = _state.value
                 if (settings.value.autoplayRadio && !synced && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) {
                     fetchRadio(track, replace = false)
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
             } catch (e: Throwable) {
-                if (gen == loadGen) loadingKey = null
+                // a timeout inside a provider is a CancellationException too: only a real cancel (skipped) ends quietly
+                if (e is kotlinx.coroutines.CancellationException && !isActive) throw e
+                if (gen != loadGen) return@launch
+                loadingKey = null
+                val play = pendingPlay ?: playWhenReady
                 app.nocturne.data.Errors.playbackFailed(track.title, e.message ?: e::class.simpleName.orEmpty())
                 _state.update { it.copy(isBuffering = false, error = app.nocturne.i18n.t("Can't play “%s”: %s", track.title, e.message ?: e::class.simpleName)) }
-                delay(1500)
-                if (_state.value.current?.key == track.key && _state.value.index < _state.value.queue.lastIndex) next()
+                skipFailed(track, gen, play)
             }
         }
+    }
+
+    // After a song that can't play: on to the next one, keeping play/pause as it was.
+    private suspend fun skipFailed(track: Track, gen: Int, play: Boolean) {
+        delay(1500)
+        val s = _state.value
+        // the user moved on or tried again meanwhile
+        if (gen != loadGen || s.current?.key != track.key) return
+        // everything fails (offline): stop after one round instead of cycling forever
+        if (++failStreak >= minOf(s.queue.size, 5)) return
+        val to = when {
+            s.index < s.queue.lastIndex -> s.index + 1
+            s.repeat == RepeatMode.ALL -> 0
+            else -> return
+        }
+        _state.update { it.copy(index = to) }
+        loadCurrent(0, play)
     }
 
     override fun onEnded() {
+        // the crossfade, the stuck-end check and the engine can all report one end, and late:
+        // only the first report for the song that is loaded now counts
+        val gen = loadGen
         scope.launch {
-            val s = _state.value
-            if (s.sleepAfterTrack) {
-                _state.update { it.copy(sleepAfterTrack = false, isPlaying = false) }
-                if (s.index < s.queue.lastIndex) {
-                    _state.update { it.copy(index = it.index + 1) }
-                    loadCurrent(0, false)
-                }
-                return@launch
-            }
-            // listen-together guest: the host decides what plays next
-            if (synced) { _state.update { it.copy(isPlaying = false) }; return@launch }
-            if (s.repeat == RepeatMode.ONE) loadCurrent(0, true) else next()
+            if (gen != loadGen || endedGen == gen || loadingKey != null || loadedKey == null || loadedKey != _state.value.current?.key) return@launch
+            endedGen = gen
+            advanceAfterEnd()
         }
     }
 
+    private fun advanceAfterEnd() {
+        val s = _state.value
+        if (s.sleepAfterTrack) {
+            userPaused = true
+            _state.update { it.copy(sleepAfterTrack = false, isPlaying = false) }
+            if (s.index < s.queue.lastIndex) {
+                _state.update { it.copy(index = it.index + 1) }
+                loadCurrent(0, false)
+            } else engine.pause()
+            return
+        }
+        // listen-together guest: the host decides what plays next
+        if (synced) { _state.update { it.copy(isPlaying = false) }; return }
+        if (s.repeat == RepeatMode.ONE) loadCurrent(0, true) else next()
+    }
+
     override fun onError(error: Throwable) {
+        val gen0 = loadGen
         scope.launch {
+            // the engine was already stopped for another song: an error from the old stream
+            if (gen0 != loadGen || loadingKey != null) return@launch
             val pos = engine.positionMs
             // one retry per load, plus another after each half minute that played fine (flaky Wi-Fi, network switch)
             if (!retried || pos - retryPos > 30_000) {
@@ -980,15 +1033,22 @@ class PlayerController(
                     val stream = resolve(src, fresh = true)
                     // skipped meanwhile: don't put the old song back
                     if (gen != loadGen || _state.value.current?.key != track.key) return@launch
-                    engine.load(stream, track, pos, true)
+                    engine.load(stream, track, pos, !userPaused)
                 }.onSuccess { return@launch }
             }
-            app.nocturne.data.Errors.playbackFailed(_state.value.current?.title.orEmpty(), error.message.toString())
-            _state.update { it.copy(isBuffering = false, isPlaying = false, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
+            if (gen0 != loadGen) return@launch
+            val track = _state.value.current
+            app.nocturne.data.Errors.playbackFailed(track?.title.orEmpty(), error.message.toString())
+            // the media is dead: play reloads it from here instead of poking it
+            loadedKey = null
+            _state.update { it.copy(isBuffering = false, isPlaying = false, positionMs = pos, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
+            // it never got going: treat it like a song that can't load. Mid-song (network gone) it waits for the user.
+            if (track != null && pos < 5000) skipFailed(track, gen0, !userPaused)
         }
     }
 
     override fun onPlayingChanged(playing: Boolean) {
+        if (playing) failStreak = 0
         _state.update { it.copy(isPlaying = playing, isBuffering = if (playing) false else it.isBuffering) }
         if (!playing) save(now = true)
     }
@@ -1002,7 +1062,7 @@ class PlayerController(
         if (!settings.value.persistQueue) return
         val s = _state.value
         if (s.queue.isEmpty()) return
-        val saved = SavedQueue(s.queue.take(300), s.index, if (outside) s.positionMs else engine.positionMs, s.queueTitle)
+        val saved = SavedQueue(s.queue.take(300), s.index, currentPos(), s.queueTitle)
         saveJob?.cancel()
         if (now) { runCatching { FileStore.write(QUEUE_FILE, json.encodeToString(SavedQueue.serializer(), saved)) }; return }
         saveJob = scope.launch(Dispatchers.Default) {

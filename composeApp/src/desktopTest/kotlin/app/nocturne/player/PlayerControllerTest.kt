@@ -1,0 +1,346 @@
+package app.nocturne.player
+
+import app.nocturne.AppDirs
+import app.nocturne.data.Library
+import app.nocturne.data.SettingsStore
+import app.nocturne.model.CollectionPage
+import app.nocturne.model.CollectionRef
+import app.nocturne.model.MediaEntry
+import app.nocturne.model.ResolvedStream
+import app.nocturne.model.SearchFilter
+import app.nocturne.model.Source
+import app.nocturne.model.Track
+import app.nocturne.source.MusicProvider
+import app.nocturne.source.SourceUnavailableException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.test.fail
+
+/** Engine stand-in. Like VLC, stop() keeps the last position and nothing fires on a paused load. */
+class FakeEngine : AudioEngine {
+    data class Load(val id: String, val startMs: Long, val play: Boolean)
+
+    @Volatile var pos = 0L
+    @Volatile var dur = 0L
+    @Volatile var playing = false
+    /** false: the stream reports no length (live / some HLS). */
+    @Volatile var reportsDuration = true
+    val loads = CopyOnWriteArrayList<Load>()
+    lateinit var l: EngineListener
+
+    override val positionMs: Long get() = pos
+    override val durationMs: Long get() = dur
+    override val isPlaying: Boolean get() = playing
+    override fun setListener(listener: EngineListener) { l = listener }
+
+    override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+        loads += Load(track.id, startPositionMs, playWhenReady)
+        pos = startPositionMs
+        dur = if (reportsDuration) track.durationMs else 0
+        playing = playWhenReady
+        if (playWhenReady) { l.onPlayingChanged(true); l.onBufferingChanged(false) }
+    }
+
+    override fun play() { playing = true; l.onPlayingChanged(true) }
+    override fun pause() { playing = false; l.onPlayingChanged(false) }
+    override fun stop() { playing = false }
+    override fun seekTo(positionMs: Long) { pos = positionMs }
+    override fun setVolume(volume: Float) {}
+    override fun release() {}
+
+    /** The song played out. */
+    fun finish() {
+        pos = dur
+        playing = false
+        l.onPlayingChanged(false)
+        l.onEnded()
+    }
+}
+
+class FakeProvider : MusicProvider {
+    override val source = Source.YOUTUBE_MUSIC
+    val failing: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val timingOut: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    val slow = ConcurrentHashMap<String, Long>()
+    val calls = CopyOnWriteArrayList<String>()
+    @Volatile var related: suspend (Track) -> List<Track> = { emptyList() }
+
+    override suspend fun search(query: String, filter: SearchFilter): List<MediaEntry> = emptyList()
+    override suspend fun collection(ref: CollectionRef): CollectionPage = error("not here")
+    override suspend fun related(track: Track): List<Track> = related.invoke(track)
+
+    override suspend fun stream(track: Track, quality: app.nocturne.model.AudioQuality): ResolvedStream {
+        calls += track.id
+        slow[track.id]?.let { delay(it) }
+        if (track.id in failing) throw SourceUnavailableException("blocked")
+        // a timeout inside the provider surfaces as a CancellationException
+        if (track.id in timingOut) withTimeout(10) { delay(1000) }
+        return ResolvedStream("https://fake/${track.id}")
+    }
+}
+
+class PlayerControllerTest {
+    private val main = Executors.newSingleThreadExecutor { Thread(it, "test-main") }.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + main)
+    private val engine = FakeEngine()
+    private val provider = FakeProvider()
+    private lateinit var settings: SettingsStore
+    private lateinit var player: PlayerController
+
+    private fun t(id: String, ms: Long = 200_000) = Track(id, Source.YOUTUBE_MUSIC, id, durationMs = ms)
+
+    private fun setup(dir: java.io.File? = null, engine: AudioEngine = this.engine, tweak: (app.nocturne.data.Settings) -> app.nocturne.data.Settings = { it }): PlayerController {
+        AppDirs.root = dir ?: java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-player-" + System.nanoTime()).apply { mkdirs() }
+        settings = SettingsStore()
+        settings.update { tweak(it.copy(autoplayRadio = false, crossfadeSec = 0)) }
+        return on { PlayerController(engine, mapOf(Source.YOUTUBE_MUSIC to provider), settings, Library(settings), scope) }.also { player = it }
+    }
+
+    private fun <T> on(block: () -> T): T = runBlocking(main) { block() }
+
+    private fun waitFor(what: String, ms: Long = 3000, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            if (on(cond)) return
+            Thread.sleep(20)
+        }
+        fail("timed out waiting for: $what (state ${player.state.value.let { "index=${it.index} queue=${it.queue.map { q -> q.id }} playing=${it.isPlaying} buffering=${it.isBuffering} error=${it.error}" }})")
+    }
+
+    private val current get() = player.state.value.current?.id
+    private fun loaded(id: String) = waitFor("$id loaded") { player.isLoaded && current == id }
+
+    @AfterTest
+    fun tearDown() {
+        scope.cancel()
+        main.close()
+    }
+
+    @Test
+    fun playsAndSkipsThroughTheQueue() {
+        setup()
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        on { player.next() }
+        loaded("b")
+        on { player.previous() }
+        loaded("a")
+        engine.finish()
+        loaded("b")
+        assertEquals(listOf("a", "b", "a", "b"), engine.loads.map { it.id })
+    }
+
+    @Test
+    fun aDuplicateEndedEventAdvancesOnlyOnce() {
+        // the crossfade loop and the engine's own "finished" can both report the same end
+        setup()
+        provider.slow["b"] = 300
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        // both reported before the controller got to move on
+        on { engine.finish(); engine.l.onEnded() }
+        loaded("b")
+        Thread.sleep(400)
+        assertEquals("b", current)
+    }
+
+    @Test
+    fun crossfadeAdvanceIsNotFollowedBySecondSkip() {
+        setup { it.copy(crossfadeSec = 2) }
+        provider.slow["b"] = 400
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        engine.pos = 199_900 // inside the faded-out tail: the loop moves on by itself
+        waitFor("crossfade moved on") { current == "b" }
+        engine.finish() // VLC's late "finished" for a
+        loaded("b")
+        Thread.sleep(300)
+        assertEquals("b", current)
+        assertEquals(listOf("a", "b"), engine.loads.map { it.id })
+    }
+
+    @Test
+    fun sleepAfterTrackStaysAsleepWhenTheEndIsReportedTwice() {
+        setup()
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        on { player.sleepAfterCurrentTrack() }
+        // both reported before the controller got to move on
+        on { engine.finish(); engine.l.onEnded() }
+        loaded("b")
+        Thread.sleep(2500)
+        assertEquals("b", current)
+        assertFalse(player.state.value.isPlaying)
+        assertFalse(engine.loads.last().play)
+    }
+
+    @Test
+    fun aSongThatCannotLoadSkipsJustThatSong() {
+        setup()
+        provider.failing += "x"
+        on { player.play(listOf(t("a"), t("x"), t("b"), t("c"))) }
+        loaded("a")
+        engine.pos = 199_500 // the stopped engine still reports a's position near its end
+        engine.finish()
+        loaded("b")
+        Thread.sleep(2500)
+        assertEquals("b", current)
+    }
+
+    @Test
+    fun timeoutInsideTheProviderDoesNotHangLoading() {
+        setup()
+        provider.timingOut += "x"
+        on { player.play(listOf(t("x"), t("b"))) }
+        loaded("b")
+        assertFalse(player.isLoading)
+    }
+
+    @Test
+    fun failedLastSongWrapsWithRepeatAllButNeverSpins() {
+        setup()
+        provider.failing += "x"
+        on { player.play(listOf(t("a"), t("x"))); player.cycleRepeat() }
+        assertEquals(RepeatMode.ALL, player.state.value.repeat)
+        loaded("a")
+        on { player.next() }
+        loaded("a") // wrapped around
+        // everything broken: it stops after one round instead of looping forever
+        provider.failing += listOf("y", "z")
+        on { player.play(listOf(t("y"), t("z"))) }
+        Thread.sleep(4500)
+        val tries = provider.calls.size
+        Thread.sleep(2000)
+        assertEquals(tries, provider.calls.size)
+        assertNotNull(player.state.value.error)
+        assertEquals(RepeatMode.ALL, player.state.value.repeat)
+    }
+
+    @Test
+    fun failedLoadWhilePausedDoesNotStartPlaying() {
+        setup()
+        provider.failing += "x"
+        on { player.playQueue(listOf(t("x"), t("b")), 0, 0, playWhenReady = false) }
+        loaded("b")
+        assertFalse(engine.loads.last().play)
+        assertFalse(player.state.value.isBuffering)
+    }
+
+    @Test
+    fun engineErrorThatPersistsSkipsToTheNextSong() {
+        setup()
+        on { player.play(listOf(t("a"), t("b"))) }
+        loaded("a")
+        engine.pos = 0
+        engine.l.onError(IllegalStateException("VLC could not play this stream"))
+        waitFor("retry") { engine.loads.size == 2 }
+        engine.l.onError(IllegalStateException("VLC could not play this stream"))
+        loaded("b")
+    }
+
+    @Test
+    fun staleEngineErrorWhileTheNextSongLoadsIsIgnored() {
+        setup()
+        provider.slow["b"] = 500
+        on { player.play(listOf(t("a"), t("b"))) }
+        loaded("a")
+        on { player.next() }
+        engine.l.onError(IllegalStateException("old stream died"))
+        loaded("b")
+        Thread.sleep(800)
+        assertEquals(listOf("a", "b"), engine.loads.map { it.id })
+    }
+
+    @Test
+    fun previousWhileTheNextSongLoadsGoesBack() {
+        setup()
+        provider.slow["b"] = 600
+        on { player.play(listOf(t("a"), t("b"))) }
+        loaded("a")
+        engine.pos = 100_000
+        on { player.next() }
+        on { player.previous() }
+        loaded("a")
+        Thread.sleep(800)
+        assertEquals("a", current)
+    }
+
+    @Test
+    fun radioFromTheOldQueueDoesNotLandInTheNewOne() {
+        setup { it.copy(autoplayRadio = true) }
+        var first = true
+        provider.related = { seed ->
+            if (seed.id == "a" && first) { first = false; emptyList() } // nothing at load time
+            else { delay(500); (1..6).map { t("${seed.id}-r$it") } }
+        }
+        provider.slow["x"] = 800 // the old radio answers first
+        on { player.play(listOf(t("a"))) }
+        loaded("a")
+        engine.finish() // queue ran out: radio is being fetched
+        on { player.play(listOf(t("x"), t("y"))) }
+        loaded("x")
+        Thread.sleep(900)
+        assertEquals("x", current)
+        assertTrue(player.state.value.queue.none { it.id.startsWith("a-r") }, "queue: ${player.state.value.queue.map { it.id }}")
+    }
+
+    @Test
+    fun restoredPositionIsKeptUntilPlayIsPressed() {
+        val dir = java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-restore-" + System.nanoTime()).apply { mkdirs() }
+        setup(dir)
+        on { player.play(listOf(t("a"), t("b"), t("c")), 1) }
+        loaded("b")
+        engine.pos = 61_000
+        on { player.pause() }
+        Thread.sleep(300)
+        scope.coroutineContext[kotlinx.coroutines.Job]!!.children.forEach { it.cancel() }
+
+        // next launch
+        val e2 = FakeEngine()
+        val p2 = setup(dir, e2)
+        assertEquals("b", p2.state.value.current?.id)
+        Thread.sleep(1200)
+        // a queue edit before pressing play must not overwrite the saved spot either
+        on { p2.addToQueue(listOf(t("d"))) }
+        assertEquals(61_000, p2.state.value.positionMs)
+        on { p2.resume() }
+        waitFor("resumed") { e2.loads.isNotEmpty() }
+        assertEquals("b" to 61_000L, e2.loads.first().let { it.id to it.startMs })
+    }
+
+    @Test
+    fun movingTracksKeepsTheRightCopyCurrent() {
+        setup()
+        val a1 = t("a"); val b = t("b"); val a2 = t("a"); val c = t("c")
+        on { player.play(listOf(a1, b, a2, c), 2) }
+        waitFor("loaded") { player.isLoaded }
+        on { player.move(0, 1) } // b, a1, a2, c
+        assertEquals(2, player.state.value.index)
+        on { player.next() }
+        loaded("c")
+    }
+
+    @Test
+    fun missingDurationStillPlaysAndAdvances() {
+        setup()
+        engine.reportsDuration = false
+        on { player.play(listOf(t("a", 0), t("b", 0))) }
+        loaded("a")
+        engine.finish()
+        loaded("b")
+    }
+}
