@@ -345,10 +345,11 @@ internal fun ArtworkView(track: app.nocturne.model.Track, playing: Boolean, side
             .aspectRatio(ratio)
             .pointerInput(video != null) {
                 if (video == null) return@pointerInput
+                val own = LongArray(1)
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent(PointerEventPass.Initial)
-                        if (e.type == PointerEventType.Scroll) {
+                        if (e.type == PointerEventType.Scroll && app.nocturne.ui.WheelGuard.owns(e, own)) {
                             val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
                             if (dy > 0) setFull(true) else if (dy < 0) setFull(false)
                             e.changes.forEach { it.consume() }
@@ -516,10 +517,11 @@ private fun ActionsRow(modifier: Modifier, pane: Pane, onPane: (Pane) -> Unit, h
             false, onVolume,
             if (settings.volume <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp, "Volume",
             modifier = Modifier.pointerInput(Unit) {
+                val own = LongArray(1)
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent()
-                        if (e.type != PointerEventType.Scroll) continue
+                        if (e.type != PointerEventType.Scroll || !app.nocturne.ui.WheelGuard.owns(e, own)) continue
                         val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
                         val cur = graph.settings.value.volume
                         graph.player.setVolume((cur - dy * 0.05f).coerceIn(0f, 1f))

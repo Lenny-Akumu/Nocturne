@@ -24,6 +24,9 @@ interface SystemMixer {
     fun get(): Float?
     fun set(v: Float)
 
+    /** Which output / stream the last get() looked at; a new one starts at its own remembered level. */
+    val where: String? get() = null
+
     companion object {
         fun create(): SystemMixer? {
             val os = System.getProperty("os.name").orEmpty()
@@ -50,6 +53,7 @@ object MixerSync {
 
     fun start(graph: AppGraph, engine: VlcAudioEngine?) {
         engine?.onExternalVolume = { v -> if (userVolume == null) graph.settings.update { it.copy(volume = v) } }
+        if (engine != null) graph.scope.launch { graph.settings.state.map { it.volume }.distinctUntilChanged().collect { engine.userLevel = it } }
         val mixer = SystemMixer.create() ?: return
         graph.scope.launch(io) {
             var synced = -1f
@@ -66,15 +70,17 @@ object MixerSync {
                     }
                 }
             }
+            var lastWhere: String? = null
             while (true) {
                 val os = if (engine?.mixerReady == true) runCatching { mixer.get() }.getOrNull() else null
                 if (os == null) {
                     // our stream is gone (or not there yet): the app does the volume itself again
                     if (userVolume != null) { userVolume = null; engine?.refreshGain() }
-                } else if (userVolume == null) {
+                } else if (userVolume == null || mixer.where != lastWhere) {
                     // stream found: the app's volume wins once, then they follow each other
                     val v = graph.settings.value.volume.coerceIn(0f, 1f)
                     synced = v
+                    setAt = System.currentTimeMillis()
                     runCatching { mixer.set(v) }
                     userVolume = v
                     engine?.refreshGain()
@@ -85,6 +91,7 @@ object MixerSync {
                     graph.settings.update { it.copy(volume = os) }
                     engine?.refreshGain()
                 }
+                lastWhere = if (os == null) null else mixer.where
                 // pactl is a process per look, so Linux checks once a second; WASAPI is cheap
                 delay(if (os == null) 5000 else if (mixer === WindowsMixer) 300 else 1000)
             }
@@ -117,7 +124,10 @@ private object PulseMixer : SystemMixer {
         }
     }
 
-    override fun get(): Float? = ours().firstOrNull()?.let { it.percent / 100f }
+    @Volatile private var input: String? = null
+    override val where: String? get() = input
+
+    override fun get(): Float? = ours().firstOrNull()?.let { input = it.index; it.percent / 100f }
 
     override fun set(v: Float) {
         val pct = "${(v * 100).roundToInt().coerceIn(0, 100)}%"
@@ -129,6 +139,8 @@ private object PulseMixer : SystemMixer {
 private object WindowsMixer : SystemMixer {
     private val pid = ProcessHandle.current().pid().toInt()
     private var comReady = false
+    @Volatile private var device: String? = null
+    override val where: String? get() = device
 
     private val CLSID_MMDeviceEnumerator = Guid.GUID("{BCDE0395-E52F-467C-8E3D-C4579291692E}")
     private val IID_IMMDeviceEnumerator = Guid.GUID("{A95664D2-9614-4F35-A746-DE8DB63617E6}")
@@ -156,6 +168,11 @@ private object WindowsMixer : SystemMixer {
         val dev = PointerByReference()
         try {
             if (call(enumerator, 4, 0, 1, dev) != 0) return out // GetDefaultAudioEndpoint(eRender, eMultimedia)
+            val idRef = PointerByReference()
+            if (call(dev.value, 5, idRef) == 0 && idRef.value != null) { // GetId
+                device = runCatching { idRef.value.getWideString(0) }.getOrNull()
+                Ole32.INSTANCE.CoTaskMemFree(idRef.value)
+            }
             val mgr = PointerByReference()
             if (call(dev.value, 3, IID_IAudioSessionManager2, CLSCTX_ALL, null, mgr) != 0) return out // Activate
             val sessions = PointerByReference()

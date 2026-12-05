@@ -67,11 +67,18 @@ class VlcAudioEngine : AudioEngine {
     /** VLC's own output: the Windows mixer row moved (VLC reports it as a volume change we didn't make). */
     @Volatile var onExternalVolume: ((Float) -> Unit)? = null
     @Volatile private var sentVlc = -1
+    @Volatile private var sentAt = 0L
+    /** The user's volume, so fades can be told apart from it. */
+    @Volatile var userLevel = 1f
 
     private val events = object : MediaPlayerEventAdapter() {
         override fun volumeChanged(mediaPlayer: MediaPlayer, volume: Float) {
             if (mediaPlayer !== player || dspActive || volume < 0f) return
             val pct = (volume * 100).roundToInt()
+            // VLC reports our own changes late; during fades (crossfade, sleep timer, alarm) those stale levels
+            // used to be read as the mixer moving and got saved as the user's volume, so it kept sinking
+            val fading = kotlin.math.abs(level - userLevel) > 0.01f
+            if (fading || System.currentTimeMillis() - sentAt < 1500) return
             if (sentVlc >= 0 && kotlin.math.abs(pct - sentVlc) > 1) {
                 sentVlc = pct
                 onExternalVolume?.invoke(volume.coerceIn(0f, 1f))
@@ -82,7 +89,7 @@ class VlcAudioEngine : AudioEngine {
             if (mediaPlayer !== player) return
             playing = true
             mediaPlayer.submit {
-                if (!dspActive) { sentVlc = volume; mediaPlayer.audio().setVolume(volume) }
+                if (!dspActive) { sentVlc = volume; sentAt = System.currentTimeMillis(); mediaPlayer.audio().setVolume(volume) }
                 if (vlcRate != 1f) mediaPlayer.controls().setRate(vlcRate)
             }
             listener?.onPlayingChanged(true)
@@ -381,7 +388,7 @@ class VlcAudioEngine : AudioEngine {
         val gain = if (user == null) level else if (user < 0.001f) 1f else (level / user)
         this.volume = (gain * 100).toInt().coerceIn(0, 200)
         dsp.volume = gain.coerceIn(0f, 2f)
-        if (!dspActive) { sentVlc = volume; async { audio().setVolume(this@VlcAudioEngine.volume) } }
+        if (!dspActive) { sentVlc = volume; sentAt = System.currentTimeMillis(); async { audio().setVolume(this@VlcAudioEngine.volume) } }
     }
 
     companion object {

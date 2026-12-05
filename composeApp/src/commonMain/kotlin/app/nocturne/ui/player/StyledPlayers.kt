@@ -150,10 +150,11 @@ private fun Modifier.dragValue(value: () -> Float, onChange: (Float) -> Unit): M
     .pointerInput(Unit) { detectTapGestures { o -> onChange((o.x / size.width).coerceIn(0f, 1f)) } }
     .pointerInput(Unit) { detectHorizontalDragGestures { c, _ -> onChange((c.position.x / size.width).coerceIn(0f, 1f)) } }
     .pointerInput(Unit) {
+        val own = LongArray(1)
         awaitPointerEventScope {
             while (true) {
                 val e = awaitPointerEvent()
-                if (e.type != PointerEventType.Scroll) continue
+                if (e.type != PointerEventType.Scroll || !app.nocturne.ui.WheelGuard.owns(e, own)) continue
                 val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
                 onChange((value() - dy * 0.05f).coerceIn(0f, 1f))
                 e.changes.forEach { it.consume() }
@@ -162,10 +163,11 @@ private fun Modifier.dragValue(value: () -> Float, onChange: (Float) -> Unit): M
     }
 
 private fun Modifier.scrollVolume(): Modifier = pointerInput(Unit) {
+    val own = LongArray(1)
     awaitPointerEventScope {
         while (true) {
             val e = awaitPointerEvent()
-            if (e.type != PointerEventType.Scroll) continue
+            if (e.type != PointerEventType.Scroll || !app.nocturne.ui.WheelGuard.owns(e, own)) continue
             val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
             setVolume((AppGraph.instance.settings.value.volume - dy * 0.05f).coerceIn(0f, 1f))
             e.changes.forEach { it.consume() }

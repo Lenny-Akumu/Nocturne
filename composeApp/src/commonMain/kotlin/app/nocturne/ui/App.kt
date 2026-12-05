@@ -149,7 +149,7 @@ fun App(backdrop: Boolean = false) {
     // a custom background makes the chrome translucent the same way a window backdrop does
     NocturneTheme(settings, seedOverride = app.nocturne.ui.style.material.rememberMaterialSeed(settings), backdrop = backdrop || wallpaper != null) {
         app.nocturne.ui.screens.ErrorReportHost()
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().wheelRoot()) {
             if (maxHeight.value > 0f) BackgroundAspect.value = maxWidth.value / maxHeight.value
             wallpaper?.let { bytes ->
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
