@@ -235,9 +235,9 @@ class Library(private val settings: SettingsStore) {
 
     fun deletePlaylist(id: String) = mutate { d -> d.copy(playlists = d.playlists.filterNot { it.id == id }) }
 
-    fun addToPlaylist(id: String, tracks: List<Track>) = mutate { d ->
+    fun addToPlaylist(id: String, tracks: List<Track>, again: Boolean = false) = mutate { d ->
         d.copy(playlists = d.playlists.map { p ->
-            if (p.id != id) p else p.copy(tracks = p.tracks + tracks.filter { t -> p.tracks.none { it.key == t.key } })
+            if (p.id != id) p else p.copy(tracks = p.tracks + if (again) tracks else tracks.filter { t -> p.tracks.none { it.key == t.key } })
         })
     }
 

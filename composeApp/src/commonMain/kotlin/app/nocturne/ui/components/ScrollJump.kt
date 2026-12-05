@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 fun JumpBox(state: LazyListState, active: Int? = null, bottom: androidx.compose.ui.unit.Dp = 0.dp, modifier: Modifier = Modifier.fillMaxSize(), content: @Composable BoxScope.() -> Unit) {
     Box(modifier) {
         content()
-        ScrollJump(state, active, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 12.dp))
+        ScrollJump(state, active, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom + 30.dp))
     }
 }
 

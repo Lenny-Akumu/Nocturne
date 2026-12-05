@@ -146,7 +146,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val raw = localPage ?: page
     val p = remember(raw, sortMode) { raw?.let { if (sortMode == "custom") it else it.copy(tracks = sortTracks(it.tracks, sortMode)) } }
     val header = p?.ref ?: ref
-    val canReorder = local && ref.id != LikedRef.id && sortMode == "custom"
+    val canReorder = local && ref.id != LikedRef.id
     var reorder by remember(ref.key) { mutableStateOf(false) }
     var selected by remember(ref.key) { mutableStateOf<Set<String>?>(null) }
     app.nocturne.ui.PlatformBackHandler(enabled = selected != null || reorder) { selected = null; reorder = false }
@@ -236,7 +236,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         item { topBar() }
         item { headerInfo() }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
-            ListTools(ref.key, sortMode, canReorder, reorder, { reorder = it; selected = null }) { selected = if (selected == null) emptySet() else null }
+            ListTools(ref.key, sortMode, canReorder, reorder, { on -> if (on && sortMode != "custom") graph.settings.update { it.copy(playlistSort = it.playlistSort - ref.key) }; reorder = on; selected = null }) { selected = if (selected == null) emptySet() else null }
         }
         when {
             p == null && error != null -> item {
@@ -250,7 +250,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                 }
                 val keys = app.nocturne.ui.components.occurrenceKeys(p.tracks)
                 val folds = header.type == CollectionType.ARTIST && p.tracks.size > ARTIST_PREVIEW
-                if (reorder && canReorder) reorderItems(ref.id, p.tracks)
+                if (reorder && canReorder && sortMode == "custom") reorderItems(ref.id, p.tracks)
                 else items(if (folds && !showAll) ARTIST_PREVIEW else p.tracks.size, key = { keys[it] }) { i ->
                     Box(rowMotion().padding(horizontal = 4.dp)) {
                         TrackRow(
@@ -290,7 +290,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         SelectionBar(
             tracks.filter { it.key in sel }, tracks,
             TrackMenuContext(playlistId = if (local && ref.id != LikedRef.id) ref.id else null, remotePlaylist = if (editable) ref.copy(title = header.title) else null, inLiked = local && ref.id == LikedRef.id),
-            Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 8.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = contentPadding.calculateBottomPadding() + 22.dp),
             onSelectAll = { selected = tracks.map { it.key }.toSet() },
         ) { selected = null }
     }
@@ -530,14 +530,14 @@ private fun ListTools(key: String, mode: String, canReorder: Boolean, reorder: B
 private fun androidx.compose.foundation.lazy.LazyListScope.reorderItems(id: String, source: List<app.nocturne.model.Track>) {
     item(key = "reorder") {
         val graph = AppGraph.instance
-        var order by remember(source) { mutableStateOf(source) }
+        var order by remember(source) { mutableStateOf(source.zip(app.nocturne.ui.components.occurrenceKeys(source))) }
         var dragging by remember { mutableStateOf<String?>(null) }
         var dy by remember { mutableStateOf(0f) }
         var rowH by remember { mutableStateOf(1f) }
         Column {
-            order.forEach { tr ->
-                androidx.compose.runtime.key(tr.key) {
-                    val me = dragging == tr.key
+            order.forEach { (tr, k) ->
+                androidx.compose.runtime.key(k) {
+                    val me = dragging == k
                     Row(
                         Modifier.fillMaxWidth()
                             .onSizeChanged { rowH = it.height.toFloat().coerceAtLeast(1f) }
@@ -550,15 +550,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.reorderItems(id: Stri
                         Box(Modifier.weight(1f)) { TrackRow(tr, onClick = {}) }
                         Icon(
                             Icons.Rounded.DragHandle, t("Move"),
-                            Modifier.padding(end = 8.dp).size(40.dp).padding(8.dp).pointerInput(tr.key) {
+                            Modifier.padding(end = 8.dp).size(40.dp).padding(8.dp).pointerInput(k) {
                                 detectDragGestures(
-                                    onDragStart = { dragging = tr.key; dy = 0f },
-                                    onDragEnd = { dragging = null; dy = 0f; graph.library.reorderPlaylist(id, order) },
+                                    onDragStart = { dragging = k; dy = 0f },
+                                    onDragEnd = { dragging = null; dy = 0f; graph.library.reorderPlaylist(id, order.map { it.first }) },
                                     onDragCancel = { dragging = null; dy = 0f },
                                 ) { change, drag ->
                                     change.consume()
                                     dy += drag.y
-                                    val i = order.indexOfFirst { it.key == tr.key }
+                                    val i = order.indexOfFirst { it.second == k }
                                     if (dy > rowH / 2 && i < order.lastIndex) { order = order.toMutableList().apply { add(i + 1, removeAt(i)) }; dy -= rowH }
                                     else if (dy < -rowH / 2 && i > 0) { order = order.toMutableList().apply { add(i - 1, removeAt(i)) }; dy += rowH }
                                 }

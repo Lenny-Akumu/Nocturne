@@ -238,6 +238,23 @@ fun AddToPlaylistDialog(tracks: List<Track>, onDismiss: () -> Unit) {
     var creating by remember { mutableStateOf(library.playlists.isEmpty() && services.isEmpty()) }
     var target by remember { mutableStateOf(Source.LOCAL) }
     var name by remember { mutableStateOf("") }
+    var dupes by remember { mutableStateOf<app.nocturne.data.LocalPlaylist?>(null) }
+    dupes?.let { p ->
+        val n = tracks.count { tr -> p.tracks.any { it.key == tr.key } }
+        AlertDialog(
+            onDismissRequest = { dupes = null },
+            title = { Text(t("Already in %s", p.name)) },
+            text = { Text(if (tracks.size == 1) t("This song is already in the playlist. Add it again?") else t("%s of these songs are already in the playlist. Add them again?", n)) },
+            confirmButton = { TextButton(onClick = { graph.library.addToPlaylist(p.id, tracks, again = true); graph.toast(t("Added to %s", p.name)); onDismiss() }) { Text(t("Yes")) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    if (n < tracks.size) { graph.library.addToPlaylist(p.id, tracks); graph.toast(t("Added to %s", p.name)) }
+                    onDismiss()
+                }) { Text(t("No")) }
+            },
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         // the cap has to come first: after fillMaxWidth the width is already fixed
@@ -277,7 +294,10 @@ fun AddToPlaylistDialog(tracks: List<Track>, onDismiss: () -> Unit) {
                             headlineContent = { Text(p.name) },
                             supportingContent = { Text(t("%s songs", p.tracks.size)) },
                             leadingContent = { Artwork(p.ref.artworkUrl, Modifier.size(44.dp)) },
-                            modifier = Modifier.clickable { graph.library.addToPlaylist(p.id, tracks); graph.toast(t("Added to %s", p.name)); onDismiss() },
+                            modifier = Modifier.clickable {
+                                if (tracks.any { tr -> p.tracks.any { it.key == tr.key } }) dupes = p
+                                else { graph.library.addToPlaylist(p.id, tracks); graph.toast(t("Added to %s", p.name)); onDismiss() }
+                            },
                         )
                     }
                     services.forEach { s ->
