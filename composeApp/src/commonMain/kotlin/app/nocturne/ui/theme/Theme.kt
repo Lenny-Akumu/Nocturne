@@ -381,6 +381,14 @@ fun NocturneTheme(
             else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
         }
     }
+    if (backdrop) {
+        // over a wallpaper or a see-through window: secondary text, icons and outlines need more punch
+        scheme = scheme.copy(
+            onSurfaceVariant = androidx.compose.ui.graphics.lerp(scheme.onSurfaceVariant, scheme.onSurface, 0.45f),
+            outline = androidx.compose.ui.graphics.lerp(scheme.outline, scheme.onSurface, 0.3f),
+            outlineVariant = androidx.compose.ui.graphics.lerp(scheme.outlineVariant, scheme.onSurface, 0.25f),
+        )
+    }
     if (settings.customColors.isNotEmpty() && !christianOn) scheme = ColorRole.paint(scheme, settings.customColors)
     androidx.compose.runtime.SideEffect { StyledColors.set(settings.customColors.takeUnless { christianOn }) }
     val christian = christianOn

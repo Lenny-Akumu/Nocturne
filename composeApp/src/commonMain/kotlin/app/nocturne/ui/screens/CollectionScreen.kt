@@ -261,7 +261,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     // over a busy wallpaper, a calm layer so titles, rows and buttons don't melt into it
     if (app.nocturne.ui.theme.LocalBackdrop.current) {
         val bg = MaterialTheme.colorScheme.background
-        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0.7f), bg.copy(alpha = 0.78f)))))
+        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0.3f), bg.copy(alpha = 0.42f), bg.copy(alpha = 0.5f)))))
     }
     if (splitStyle && maxWidth >= 900.dp) SplitCollection(p, header, error, local, editable, ref, contentPadding, topBar, headerInfo) { attempt++ }
     else {

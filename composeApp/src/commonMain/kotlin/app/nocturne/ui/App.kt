@@ -165,7 +165,9 @@ fun App(backdrop: Boolean = false) {
                         bytes, Modifier.fillMaxSize().then(if (settings.backgroundBlur > 0.5f && !settings.lite) Modifier.blur(settings.backgroundBlur.dp) else Modifier),
                         zoom = crop.zoom, focusX = crop.x, focusY = crop.y,
                     )
-                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.45f)))
+                    // dim enough for text and buttons on top to stay readable, a bit more toward the bottom
+                    val bg = MaterialTheme.colorScheme.background
+                    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0.5f), bg.copy(alpha = 0.62f), bg.copy(alpha = 0.68f)))))
                 }
             }
             val base = androidx.compose.ui.platform.LocalDensity.current

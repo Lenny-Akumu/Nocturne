@@ -55,41 +55,46 @@ private fun duotone(dark: Color, light: Color): ColorFilter {
 }
 
 val PixelVariants = listOf(
+    // Sweetie 16: night navy, soft yellow and coral
     PixelVariant(
-        "Arcade", dark = true,
-        bg = Color(0xFF14101F), card = Color(0xFF221B33), raised = Color(0xFF2E2545), highest = Color(0xFF3B3058),
-        text = Color(0xFFF4EEFF), muted = Color(0xFFA89BC7), accent = Color(0xFFB07CFF), onAccent = Color(0xFF14101F),
-        second = Color(0xFFFF6FB5), third = Color(0xFF5CE1E6), line = Color(0xFF4B3F70),
+        "Sweetie", dark = true,
+        bg = Color(0xFF1A1C2C), card = Color(0xFF242842), raised = Color(0xFF333C57), highest = Color(0xFF41506B),
+        text = Color(0xFFF4F4F4), muted = Color(0xFF94B0C2), accent = Color(0xFFFFCD75), onAccent = Color(0xFF1A1C2C),
+        second = Color(0xFFEF7D57), third = Color(0xFF73B7C9), line = Color(0xFF566C86),
         coverPx = 32, step = 2.dp, steps = 2,
     ),
+    // handheld: olive greys instead of the raw lime screen
     PixelVariant(
-        "Game Boy", dark = true,
-        bg = Color(0xFF0F380F), card = Color(0xFF1E4A1E), raised = Color(0xFF306230), highest = Color(0xFF3E7A3E),
-        text = Color(0xFF9BBC0F), muted = Color(0xFF8BAC0F), accent = Color(0xFF9BBC0F), onAccent = Color(0xFF0F380F),
-        second = Color(0xFF8BAC0F), third = Color(0xFF9BBC0F), line = Color(0xFF306230),
+        "Pocket", dark = true,
+        bg = Color(0xFF1D2117), card = Color(0xFF262B1F), raised = Color(0xFF343C2A), highest = Color(0xFF465136),
+        text = Color(0xFFD6E2B8), muted = Color(0xFF93A37A), accent = Color(0xFFB5C98A), onAccent = Color(0xFF1D2117),
+        second = Color(0xFFC9B77E), third = Color(0xFF8FB3A0), line = Color(0xFF4A5639),
         coverPx = 24, step = 3.dp, steps = 1,
         tint = ::duotone,
     ),
+    // slate and muted gold, quiet like an old console menu
     PixelVariant(
-        "NES", dark = true,
-        bg = Color(0xFF000000), card = Color(0xFF0D1A40), raised = Color(0xFF1A2B6B), highest = Color(0xFF2840A0),
-        text = Color(0xFFFCFCFC), muted = Color(0xFFBCBCBC), accent = Color(0xFFE40058), onAccent = Color(0xFFFCFCFC),
-        second = Color(0xFFF8B800), third = Color(0xFF3CBCFC), line = Color(0xFFFCFCFC),
+        "Slate", dark = true,
+        bg = Color(0xFF1E2124), card = Color(0xFF282C30), raised = Color(0xFF33383E), highest = Color(0xFF41474E),
+        text = Color(0xFFE6E1D6), muted = Color(0xFF9A968C), accent = Color(0xFFD8B56A), onAccent = Color(0xFF1E2124),
+        second = Color(0xFFC47A5A), third = Color(0xFF7AA5A0), line = Color(0xFF4A5057),
         coverPx = 40, step = 4.dp, steps = 1,
     ),
+    // amber monitor, dimmed down
     PixelVariant(
-        "Amber CRT", dark = true,
-        bg = Color(0xFF0A0600), card = Color(0xFF1A1000), raised = Color(0xFF2A1A00), highest = Color(0xFF3A2400),
-        text = Color(0xFFFFB000), muted = Color(0xFFB37A00), accent = Color(0xFFFFB000), onAccent = Color(0xFF0A0600),
-        second = Color(0xFFFFCC4D), third = Color(0xFFFF8C00), line = Color(0xFF5C3B00),
+        "Amber", dark = true,
+        bg = Color(0xFF120D07), card = Color(0xFF1B140B), raised = Color(0xFF281E10), highest = Color(0xFF362916),
+        text = Color(0xFFE8B65A), muted = Color(0xFF9E7C42), accent = Color(0xFFF0C060), onAccent = Color(0xFF120D07),
+        second = Color(0xFFD9944A), third = Color(0xFFC9A66B), line = Color(0xFF4A3518),
         coverPx = 48, step = 0.dp, steps = 0,
         tint = ::duotone,
     ),
+    // paper and sage, a farming-game menu
     PixelVariant(
         "Cozy", dark = false,
-        bg = Color(0xFFF6EED9), card = Color(0xFFFFF8E7), raised = Color(0xFFEADBB8), highest = Color(0xFFDDC99C),
-        text = Color(0xFF3B2A1A), muted = Color(0xFF7A6247), accent = Color(0xFF5B8C3A), onAccent = Color(0xFFFFF8E7),
-        second = Color(0xFFD9774B), third = Color(0xFF4A7FB5), line = Color(0xFF3B2A1A),
+        bg = Color(0xFFEFE6D2), card = Color(0xFFF7F0E1), raised = Color(0xFFE2D5BA), highest = Color(0xFFD4C4A3),
+        text = Color(0xFF3D3328), muted = Color(0xFF7D6E5C), accent = Color(0xFF6F8F4E), onAccent = Color(0xFFF7F0E1),
+        second = Color(0xFFC0714F), third = Color(0xFF5C7F99), line = Color(0xFFB9A888),
         coverPx = 32, step = 2.dp, steps = 2,
     ),
 )
@@ -136,6 +141,11 @@ class PixelCornerShape(step: Dp, private val steps: Int) : CornerBasedShape(
 /** A circle drawn on a coarse grid (artists' avatars). */
 object PixelCircleShape : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        // wide things (fields, pills) get stepped ends instead of a stretched grid circle
+        if (size.width > size.height * 1.15f || size.height > size.width * 1.15f) {
+            val s = with(density) { 2.dp.toPx() }
+            return PixelCornerShape(2.dp, 3).createOutline(size, 3 * s, 3 * s, 3 * s, 3 * s, layoutDirection)
+        }
         val n = 14
         val cw = size.width / n; val ch = size.height / n
         val p = Path()
