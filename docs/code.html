@@ -27,20 +27,20 @@
 <main>
   <img src="icon.png" alt="">
   <h1>Nocturne</h1>
-  <p id="sub">Your sign-in code · Твій код для входу</p>
+  <p id="sub">Your sign-in code</p>
   <div class="code" id="code">——————</div>
-  <button id="copy">Copy code · Скопіювати код</button>
-  <small>Paste it in the app. Встав його в додатку.</small>
+  <button id="copy">Copy code</button>
+  <small>Paste it in the app.</small>
 </main>
 <script>
   const raw = (location.hash.slice(1) || new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 10);
   history.replaceState(null, '', location.pathname);
   const box = document.getElementById('code'), btn = document.getElementById('copy');
-  if (raw) box.textContent = raw; else { btn.disabled = true; document.getElementById('sub').textContent = 'No code in the link · У посиланні немає коду'; }
+  if (raw) box.textContent = raw; else { btn.disabled = true; document.getElementById('sub').textContent = 'No code in the link'; }
   async function copy() {
     try { await navigator.clipboard.writeText(raw); }
     catch (e) { const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
-    btn.textContent = 'Copied ✓ · Скопійовано ✓';
+    btn.textContent = 'Copied ✓';
   }
   btn.onclick = copy; box.onclick = copy;
 </script>
