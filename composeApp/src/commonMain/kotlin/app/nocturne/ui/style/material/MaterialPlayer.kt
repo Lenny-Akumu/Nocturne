@@ -104,7 +104,8 @@ fun WavySeekBar(
     val dotR by animateDpAsState(if (dragging) 10.dp else 8.dp, spring(dampingRatio = 0.5f, stiffness = 600f), label = "dot")
     var phase by remember { mutableFloatStateOf(0f) }
     var drift by remember { mutableFloatStateOf(0f) }
-    val bands = remember { FloatArray(5) }
+    val bands = remember { FloatArray(SPECTRUM_BANDS) }
+    val peak = remember { floatArrayOf(0.3f) }
     var frame by remember { mutableIntStateOf(0) }
     val waving by rememberUpdatedState(moving)
     // lite: the wave holds still instead of redrawing every frame while playing
@@ -124,10 +125,22 @@ fun WavySeekBar(
                 phase = (phase + dt * 0.5f) % 1f
                 drift = (drift + dt * 0.08f) % 1f
                 if (style == SeekBarStyle.SPECTRUM) {
-                    val src = if (waving) player.levels() ?: synth.next(dt) else null
+                    // cava-like: the real spectrum when the engine sees the audio, else a believable stand-in
+                    val src = if (!waving) null else player.spectrum(SPECTRUM_BANDS) ?: synth.next(dt).let { five ->
+                        FloatArray(SPECTRUM_BANDS) { i ->
+                            val f = i * (five.size - 1f) / (SPECTRUM_BANDS - 1)
+                            val k = f - f.toInt()
+                            val a = five[f.toInt()]; val b = five[minOf(f.toInt() + 1, five.lastIndex)]
+                            (a + (b - a) * k) * (0.7f + 0.3f * kotlin.math.sin(i * 2.3f))
+                        }
+                    }
+                    // auto gain: the loudest band lately reaches near the top, quiet songs move too
+                    val top = src?.maxOrNull() ?: 0f
+                    peak[0] = maxOf(top, peak[0] * (1f - dt * 0.35f), 0.08f)
                     for (i in bands.indices) {
-                        val want = src?.getOrNull(i) ?: 0f
-                        bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 18f else 5f))
+                        val want = ((src?.getOrNull(i) ?: 0f) / peak[0]).coerceIn(0f, 1f)
+                        // fast rise, gravity-like fall
+                        bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 30f else 7f))
                     }
                     frame++
                 }
@@ -163,13 +176,15 @@ fun WavySeekBar(
                 val restStart = if (style == SeekBarStyle.SPECTRUM) x else x + half + gap
 
                 if (style == SeekBarStyle.SPECTRUM && x > left) {
-                    val maxH = cy - 4.dp.toPx()
+                    val maxH = cy - 2.dp.toPx()
                     val dx = 2.dp.toPx()
+                    val n = bands.size
+                    // smooth (cosine) curve through the bands, low notes on the left like cava
                     fun level(u: Float): Float {
-                        val f = ((u % 1f) + 1f) % 1f * bands.size
-                        val i = f.toInt() % bands.size
-                        val k = f - f.toInt()
-                        return bands[i] + (bands[(i + 1) % bands.size] - bands[i]) * k
+                        val f = u.coerceIn(0f, 1f) * (n - 1)
+                        val i = f.toInt().coerceAtMost(n - 2)
+                        val k = (1f - cos(PI.toFloat() * (f - i))) / 2f
+                        return bands[i] + (bands[i + 1] - bands[i]) * k
                     }
                     for (layer in 0..1) {
                         path.reset()
@@ -177,15 +192,15 @@ fun WavySeekBar(
                         var px = left
                         while (px < x) {
                             px = minOf(px + dx, x)
-                            val u = px / size.width
-                            val hill = 0.5f - 0.5f * cos(2 * PI * (u * 5f + (if (layer == 0) drift else -drift * 1.4f) + layer * 0.37f)).toFloat()
-                            val edge = (minOf(px - left, x - px) / (24.dp.toPx())).coerceIn(0f, 1f)
-                            val h = maxH * level(u * 1.6f + layer * 0.45f) * hill * hill * edge
-                            path.lineTo(px, cy - h)
+                            val u = (px - left) / (right - left)
+                            val edge = (minOf(px - left, x - px) / (10.dp.toPx())).coerceIn(0f, 1f)
+                            // back layer: a softer, shifted echo of the front one
+                            val v = if (layer == 0) level(u + 0.03f) * 0.75f + 0.08f * amp else level(u)
+                            path.lineTo(px, cy - maxH * v * edge)
                         }
                         path.lineTo(x, cy)
                         path.close()
-                        drawPath(path, if (layer == 0) active.copy(alpha = 0.35f) else active.copy(alpha = 0.6f))
+                        drawPath(path, if (layer == 0) active.copy(alpha = 0.3f) else active.copy(alpha = 0.65f))
                     }
                 }
 
@@ -339,3 +354,5 @@ fun ActionsLayout(modifier: Modifier, content: @Composable () -> Unit) {
         }
     }
 }
+
+private const val SPECTRUM_BANDS = 24
