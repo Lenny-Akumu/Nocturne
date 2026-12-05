@@ -158,7 +158,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             val castDevice by graph.cast.device.collectAsState()
             GlassSurface(Modifier.glassAppear(40).height(44.dp), RoundedCornerShape(50), tint) {
                 Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlassInnerButton({ overlays.connect = true }, Modifier.size(40.dp), contentDescription = t("Devices")) {
+                    GlassInnerButton({ overlays.connect = true }, Modifier.size(40.dp), contentDescription = t("Connect")) {
                         Icon(if (castDevice != null) Icons.Rounded.CastConnected else Icons.Rounded.Airplay, null, Modifier.size(20.dp), tint = if (castDevice != null) cs.primary else cs.onSurface)
                     }
                     GlassInnerButton({

@@ -391,7 +391,7 @@ private fun LinuxTop(track: Track, onCollapse: () -> Unit) {
             val on = graph.settings.state.collectAsState().value.showVideo
             Icon(if (on) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, t(if (on) "Show artwork" else "Show video"), Modifier.clip(CircleShape).clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(8.dp).size(22.dp), tint = if (on) LPink else Color.White.copy(alpha = 0.85f))
         }
-        Icon(if (cast != null) Icons.Rounded.CastConnected else Icons.Rounded.Devices, t("Devices"), Modifier.clip(CircleShape).clickable { overlays.connect = true }.padding(8.dp).size(22.dp), tint = if (cast != null) LPink else Color.White.copy(alpha = 0.85f))
+        Icon(if (cast != null) Icons.Rounded.CastConnected else Icons.Rounded.Devices, t("Connect"), Modifier.clip(CircleShape).clickable { overlays.connect = true }.padding(8.dp).size(22.dp), tint = if (cast != null) LPink else Color.White.copy(alpha = 0.85f))
         Icon(Icons.Rounded.MoreVert, t("More"), Modifier.clip(CircleShape).clickable(onClick = more).padding(8.dp).size(22.dp), tint = Color.White.copy(alpha = 0.85f))
     }
 }
@@ -510,7 +510,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                 else Spacer(Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
                 if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
-                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
+                Text("[" + (if (cast != null) "● " else "") + t("connect") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
                 Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             Spacer(Modifier.height(8.dp))
@@ -652,7 +652,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                 else Spacer(Modifier.weight(0.01f))
                 val cast by graph.cast.device.collectAsState()
                 if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
-                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
+                Text("[" + (if (cast != null) "● " else "") + t("connect") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
                 Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             if (!wide) TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {

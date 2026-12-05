@@ -1105,6 +1105,8 @@ internal object Uk {
         "Radio for you" to "Радіо для тебе",
         "Podcasts for you" to "Подкасти для тебе",
         "To the top" to "На початок",
+    "connect" to "підключення",
+    "Connect" to "Підключення",
     "Animated background" to "Анімований фон",
     "Artwork" to "Обкладинка",
     "Auto-download" to "Автозавантаження",
