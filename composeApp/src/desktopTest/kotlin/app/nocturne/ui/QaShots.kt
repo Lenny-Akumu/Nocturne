@@ -80,11 +80,12 @@ class QaShots {
         val styles = env("QA_STYLES")?.map { DesignStyle.valueOf(it) } ?: DesignStyle.entries
         val themes = env("QA_THEMES") ?: listOf("dark", "light")
         val wanted = env("QA_SCREENS")
-        val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800)).filterKeys { env("QA_SIZES")?.contains(it) ?: true }
+        val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800), "tall" to (1280 to 1500)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it != "tall") }
         for ((sizeName, wh) in sizes) {
             val scene = ImageComposeScene(wh.first, wh.second, Density(1f)) { App() }
             try {
                 for (style in styles) for (theme in themes) {
+                    System.getenv("QA_MOOD")?.toIntOrNull()?.let { app.nocturne.ui.components.moodLook = it }
                     g.settings.update { it.copy(designStyle = style, themeMode = if (theme == "dark") ThemeMode.DARK else ThemeMode.LIGHT, uiLanguage = System.getenv("QA_LANG") ?: it.uiLanguage, seekBarStyle = System.getenv("QA_SEEK")?.let { s -> app.nocturne.data.SeekBarStyle.valueOf(s) } ?: it.seekBarStyle, accentColor = System.getenv("QA_ACCENT")?.toLong(16) ?: it.accentColor) }
                     for (shot in shots) {
                         if (wanted != null && wanted.none { shot.name == it || shot.name.startsWith("$it") }) continue
