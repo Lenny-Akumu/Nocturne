@@ -283,7 +283,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             }) { v -> set { it.copy(lyricsWidgetCorner = v) } }
                             Toggle("Keep widget on top", null, Icons.Rounded.PictureInPicture, s.lyricsWidgetOnTop) { v -> set { it.copy(lyricsWidgetOnTop = v) } }
                         }
-                        SliderPref("Size", "${(s.floatingScale * 100).roundToInt()}%", s.floatingScale, 0.7f..1.6f, 8) { v -> set { it.copy(floatingScale = (v * 10).roundToInt() / 10f) } }
+                        SliderPref("Size", { "${((it * 10).roundToInt() * 10)}%" }, s.floatingScale, 0.7f..1.6f, 8) { v -> set { it.copy(floatingScale = (v * 10).roundToInt() / 10f) } }
                         Choice("Style", Icons.Rounded.Palette, s.floatingStyle, listOf(0, 1), { if (it == 0) "Artwork colors" else "Subtle glass" }) { v -> set { it.copy(floatingStyle = v) } }
                         Choice("Orientation", Icons.Rounded.UnfoldMore, s.floatingVertical, listOf(false, true), { if (it) "Vertical" else "Horizontal" }) { v -> set { it.copy(floatingVertical = v) } }
                         if (!s.floatingVertical) Choice("Expands to", Icons.Rounded.UnfoldMore, s.floatingAnchor, listOf(0, 1, 2), { when (it) { 0 -> "Right"; 2 -> "Left"; else -> "Both sides" } }) { v -> set { it.copy(floatingAnchor = v) } }
@@ -408,7 +408,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             Header("Window")
                             Toggle("Frameless window", "Window buttons in a frosted capsule (Windows) · restart to apply", Icons.Rounded.Web, s.customTitleBar) { v -> set { it.copy(customTitleBar = v) } }
                             Toggle("Close to tray", "Closing the window keeps Nocturne playing in the tray", Icons.Rounded.Minimize, s.closeToTray) { v -> set { it.copy(closeToTray = v) } }
-                            SliderPref("Interface scale", "${(s.uiScale * 100).roundToInt()}%  ·  Ctrl + / Ctrl −", s.uiScale, 0.6f..1.8f, 11) { v -> set { it.copy(uiScale = (v * 10).roundToInt() / 10f) } }
+                            SliderPref("Interface scale", { "${((it * 10).roundToInt() * 10)}%  ·  Ctrl + / Ctrl −" }, s.uiScale, 0.6f..1.8f, 11) { v -> set { it.copy(uiScale = (v * 10).roundToInt() / 10f) } }
                             Choice("Window effect", Icons.Rounded.Window, s.windowBackdrop, WindowBackdrop.entries, { it.label }) { v -> set { it.copy(windowBackdrop = v) }; graph.toast(t("Restart Nocturne to apply the window effect")) }
                             app.nocturne.ui.WindowChrome.effectStatus?.let { st ->
                                 Text(st, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -425,11 +425,11 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             Choice("Seek bar", Icons.Rounded.Tune, s.seekBarStyle, app.nocturne.data.SeekBarStyle.entries, { it.label }) { v -> set { it.copy(seekBarStyle = v) } }
                         }
                         Toggle("Artwork-tinted player", "Theme the player with album colors", Icons.Rounded.Palette, s.playerArtworkTint) { v -> set { it.copy(playerArtworkTint = v) } }
-                        SliderPref("Player button size", "${(s.playerButtonScale * 100).roundToInt()}%", s.playerButtonScale, 0.6f..1.6f, 9) { v -> set { it.copy(playerButtonScale = (v * 10).roundToInt() / 10f) } }
+                        SliderPref("Player button size", { "${((it * 10).roundToInt() * 10)}%" }, s.playerButtonScale, 0.6f..1.6f, 9) { v -> set { it.copy(playerButtonScale = (v * 10).roundToInt() / 10f) } }
                         Toggle("Panel under the buttons", "The card behind the player controls", Icons.Rounded.Tune, s.playerPanel) { v -> set { it.copy(playerPanel = v) } }
                         if (s.playerPanel) {
-                            SliderPref("Panel opacity", if (s.playerPanelOpacity < 0.01f) t("Off") else "${(s.playerPanelOpacity * 100).roundToInt()}%", s.playerPanelOpacity, 0f..2f, 19) { v -> set { it.copy(playerPanelOpacity = (v * 10).roundToInt() / 10f) } }
-                            SliderPref("Panel size", "${(s.playerPanelSize * 100).roundToInt()}%", s.playerPanelSize, 0.5f..1.5f, 9) { v -> set { it.copy(playerPanelSize = (v * 10).roundToInt() / 10f) } }
+                            SliderPref("Panel opacity", { if (it < 0.05f) t("Off") else "${((it * 10).roundToInt() * 10)}%" }, s.playerPanelOpacity, 0f..2f, 19) { v -> set { it.copy(playerPanelOpacity = (v * 10).roundToInt() / 10f) } }
+                            SliderPref("Panel size", { "${((it * 10).roundToInt() * 10)}%" }, s.playerPanelSize, 0.5f..1.5f, 9) { v -> set { it.copy(playerPanelSize = (v * 10).roundToInt() / 10f) } }
                         }
                     }
                     SettingsCategory.LISTS -> {
@@ -490,7 +490,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         if (!desktop) {
                             Toggle("Skip silence", "Trim silent parts of tracks", Icons.Rounded.FastForward, s.skipSilence) { v -> set { it.copy(skipSilence = v) }; graph.player.applyAudioSettings() }
                         }
-                        SliderPref("Seek step", "${s.seekStepSeconds}s", s.seekStepSeconds.toFloat(), 5f..30f, 4) { v -> set { it.copy(seekStepSeconds = v.toInt()) } }
+                        SliderPref("Seek step", { "${it.toInt()}s" }, s.seekStepSeconds.toFloat(), 5f..30f, 4) { v -> set { it.copy(seekStepSeconds = v.toInt()) } }
                         Toggle("Spotify songs in the Spotify app", "The original Spotify audio, with Premium", Icons.Rounded.PlayCircle, s.spotifyConnect) { v -> set { it.copy(spotifyConnect = v) } }
                         Note(t(if (s.spotifyConnect) "Nocturne steers the Spotify app open on this device: the real Spotify recording plays there. Equalizer and effects don't apply to it. Without Premium or the app, the same recording plays from YouTube Music." else "Spotify songs play as the same recording from YouTube Music."))
                         Header("Queue")
@@ -503,11 +503,11 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                     }
                     SettingsCategory.LYRICS -> {
                         Toggle("Show lyrics button", "Synced lyrics from LRCLIB", Icons.Rounded.Lyrics, s.showLyrics) { v -> set { it.copy(showLyrics = v) } }
-                        SliderPref("Text size", "${s.lyricsTextSize}sp", s.lyricsTextSize.toFloat(), 16f..40f, 11) { v -> set { it.copy(lyricsTextSize = v.toInt()) } }
+                        SliderPref("Text size", { "${it.toInt()}sp" }, s.lyricsTextSize.toFloat(), 16f..40f, 11) { v -> set { it.copy(lyricsTextSize = v.toInt()) } }
                         Choice("Alignment", Icons.Rounded.FormatSize, s.lyricsAlign, LyricsAlign.entries, { it.label }) { v -> set { it.copy(lyricsAlign = v) } }
                         Header("Timing")
-                        SliderPref("Lyrics offset", offsetLabel(s.lyricsOffsetMs), s.lyricsOffsetMs.toFloat(), -1000f..1000f, 39) { v -> set { it.copy(lyricsOffsetMs = (v / 50).roundToInt() * 50) } }
-                        SliderPref("Bluetooth headphones delay", "${s.bluetoothDelayMs} ms", s.bluetoothDelayMs.toFloat(), 0f..500f, 19) { v -> set { it.copy(bluetoothDelayMs = (v / 25).roundToInt() * 25) } }
+                        SliderPref("Lyrics offset", { offsetLabel((it / 50).roundToInt() * 50) }, s.lyricsOffsetMs.toFloat(), -1000f..1000f, 39) { v -> set { it.copy(lyricsOffsetMs = (v / 50).roundToInt() * 50) } }
+                        SliderPref("Bluetooth headphones delay", { "${(it / 25).roundToInt() * 25} ms" }, s.bluetoothDelayMs.toFloat(), 0f..500f, 19) { v -> set { it.copy(bluetoothDelayMs = (v / 25).roundToInt() * 25) } }
                         Note(t("Lyrics run early or late? Move the offset. The Bluetooth delay is added only while headphones or a speaker are connected over Bluetooth."))
                     }
                     SettingsCategory.FEATURES -> {
@@ -532,7 +532,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                     }
                     SettingsCategory.STORAGE -> {
                         if (!desktop) {
-                            SliderPref("Audio cache", t("%s MB (applies after restart)", s.cacheSizeMb), s.cacheSizeMb.toFloat(), 128f..4096f, 30) { v -> set { it.copy(cacheSizeMb = (v / 128).toInt() * 128) } }
+                            SliderPref("Audio cache", { t("%s MB (applies after restart)", (it / 128).toInt() * 128) }, s.cacheSizeMb.toFloat(), 128f..4096f, 30) { v -> set { it.copy(cacheSizeMb = (v / 128).toInt() * 128) } }
                         }
                         val ctx = coil3.compose.LocalPlatformContext.current
                         val cacheScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -689,7 +689,7 @@ private fun AppBackgroundRow(s: Settings, set: ((Settings) -> Settings) -> Unit)
         var editing by remember { mutableStateOf(false) }
         Action("Position and size", "Choose which part of the image shows", Icons.Rounded.Crop) { editing = true }
         if (editing) bg?.let { app.nocturne.ui.BackgroundCropDialog(it) { editing = false } }
-        SliderPref("Background blur", "${s.backgroundBlur.roundToInt()} dp", s.backgroundBlur, 0f..40f, 39) { v -> set { it.copy(backgroundBlur = v) } }
+        SliderPref("Background blur", { "${it.roundToInt()} dp" }, s.backgroundBlur, 0f..40f, 39) { v -> set { it.copy(backgroundBlur = v) } }
         Action("Remove background", null, Icons.Rounded.DeleteOutline) { app.nocturne.data.AppBackground.clear() }
     }
 }
@@ -885,12 +885,12 @@ private fun TextPref(title: String, hint: String?, icon: ImageVector, value: Str
 }
 
 @Composable
-private fun SliderPref(title: String, valueLabel: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit) {
+private fun SliderPref(title: String, valueLabel: @Composable (Float) -> String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, onChange: (Float) -> Unit) {
     var local by remember(value) { mutableFloatStateOf(value) }
     Column(rowModifier(false).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row {
             Text(t(title), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(valueLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valueLabel(local), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(value = local, onValueChange = { local = it }, onValueChangeFinished = { onChange(local) }, valueRange = range, steps = steps)
     }
