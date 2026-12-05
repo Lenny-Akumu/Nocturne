@@ -102,7 +102,9 @@ private class AuthAnchor : NSObject(), ASWebAuthenticationPresentationContextPro
 private var authSession: ASWebAuthenticationSession? = null
 private val anchor = AuthAnchor()
 
-actual suspend fun authorizeInBrowser(url: String): String = withContext(Dispatchers.Main) {
+actual val cloudRedirectUri: String = "nocturne://auth-callback"
+
+actual suspend fun authorizeInBrowser(url: String, port: Int, path: String): String = withContext(Dispatchers.Main) {
     val result = CompletableDeferred<String>()
     val session = ASWebAuthenticationSession(NSURL.URLWithString(url)!!, "nocturne") { callback, error ->
         val u = callback?.absoluteString

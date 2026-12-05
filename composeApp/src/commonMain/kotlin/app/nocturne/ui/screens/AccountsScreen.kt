@@ -112,6 +112,7 @@ fun AccountsSettings() {
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 8.dp)) }
+        CloudAccountCard()
         ProfilePhotoCard()
         app.nocturne.ui.PairingCard()
 
@@ -267,7 +268,7 @@ private fun Step(n: Int, text: String) {
 }
 
 @Composable
-private fun ProviderButton(label: String, container: Color, content: Color, mark: String? = null, onClick: () -> Unit) {
+internal fun ProviderButton(label: String, container: Color, content: Color, mark: String? = null, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(52.dp),

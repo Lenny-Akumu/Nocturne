@@ -22,23 +22,25 @@ private const val DONE_PAGE = "<!doctype html><html><head><meta charset=\"utf-8\
     "<h2>Nocturne</h2><p>You're signed in. You can close this tab and return to the app.</p></body></html>"
 
 // Loopback redirect: a tiny local HTTP server catches /callback, then stops.
-actual suspend fun authorizeInBrowser(url: String): String {
+actual val cloudRedirectUri: String = "http://127.0.0.1:43822/auth"
+
+actual suspend fun authorizeInBrowser(url: String, port: Int, path: String): String {
     authServer?.stop(0) // an abandoned attempt may still hold the port
     authServer = null
     val result = CompletableDeferred<String>()
     val server = withContext(Dispatchers.IO) {
         try {
-            HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), SPOTIFY_LOOPBACK_PORT), 0)
+            HttpServer.create(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 0)
         } catch (e: java.io.IOException) {
-            throw IllegalStateException("Port $SPOTIFY_LOOPBACK_PORT is busy. Close other Nocturne windows and try again.")
+            throw IllegalStateException("Port $port is busy. Close other Nocturne windows and try again.")
         }
     }
-    server.createContext("/callback") { ex ->
+    server.createContext(path) { ex ->
         val bytes = DONE_PAGE.toByteArray()
         ex.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
         ex.sendResponseHeaders(200, bytes.size.toLong())
         ex.responseBody.use { it.write(bytes) }
-        result.complete("http://127.0.0.1:$SPOTIFY_LOOPBACK_PORT${ex.requestURI}")
+        result.complete("http://127.0.0.1:$port${ex.requestURI}")
     }
     server.start()
     authServer = server

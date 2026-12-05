@@ -27,7 +27,10 @@ expect fun secureRandomBytes(size: Int): ByteArray
 
 expect val spotifyRedirectUri: String
 
-expect suspend fun authorizeInBrowser(url: String): String
+expect suspend fun authorizeInBrowser(url: String, port: Int = 43821, path: String = "/callback"): String
+
+/** Where Supabase sends the browser back after Google sign-in. */
+expect val cloudRedirectUri: String
 
 expect fun systemLocale(): Pair<String, String>
 

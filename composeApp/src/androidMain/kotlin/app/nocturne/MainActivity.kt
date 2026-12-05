@@ -75,6 +75,9 @@ class MainActivity : ComponentActivity() {
                 if (AuthRedirect.pending?.complete(url) != true && intent.data?.host == "spotify-callback") {
                     val graph = AppGraph.instance
                     graph.scope.launch { runCatching { graph.spotify.completeSignIn(url) }.onFailure { e -> e.message?.let(graph::toast) } }
+                } else if (intent.data?.host == "auth-callback" && AuthRedirect.pending == null) {
+                    val graph = AppGraph.instance
+                    graph.scope.launch { runCatching { graph.cloud.completeGoogle(url) }.onFailure { e -> e.message?.let(graph::toast) } }
                 }
             }
             return

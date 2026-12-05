@@ -20,7 +20,9 @@ object AuthRedirect {
 
 actual val spotifyRedirectUri: String = "nocturne://spotify-callback"
 
-actual suspend fun authorizeInBrowser(url: String): String {
+actual val cloudRedirectUri: String = "nocturne://auth-callback"
+
+actual suspend fun authorizeInBrowser(url: String, port: Int, path: String): String {
     val deferred = CompletableDeferred<String>()
     AuthRedirect.pending = deferred
     val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
