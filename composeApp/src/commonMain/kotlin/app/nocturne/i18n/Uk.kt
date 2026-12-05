@@ -1105,6 +1105,7 @@ internal object Uk {
         "Radio for you" to "Радіо для тебе",
         "Podcasts for you" to "Подкасти для тебе",
         "To the top" to "На початок",
+        "video" to "відео",
         "Lighter effects" to "Легші ефекти",
         "Auto (on for this device)" to "Авто (увімкнено для цього пристрою)",
         "Auto (off for this device)" to "Авто (вимкнено для цього пристрою)",

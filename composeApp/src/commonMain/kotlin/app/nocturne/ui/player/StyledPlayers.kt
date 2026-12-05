@@ -43,6 +43,8 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -383,6 +385,10 @@ private fun LinuxTop(track: Track, onCollapse: () -> Unit) {
             modifier = Modifier.weight(1f).padding(start = 6.dp),
         )
         val cast by graph.cast.device.collectAsState()
+        if (videoAllowed(track)) {
+            val on = graph.settings.state.collectAsState().value.showVideo
+            Icon(if (on) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, t(if (on) "Show artwork" else "Show video"), Modifier.clip(CircleShape).clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(8.dp).size(22.dp), tint = if (on) LPink else Color.White.copy(alpha = 0.85f))
+        }
         Icon(if (cast != null) Icons.Rounded.CastConnected else Icons.Rounded.Devices, t("Devices"), Modifier.clip(CircleShape).clickable { overlays.connect = true }.padding(8.dp).size(22.dp), tint = if (cast != null) LPink else Color.White.copy(alpha = 0.85f))
         Icon(Icons.Rounded.MoreVert, t("More"), Modifier.clip(CircleShape).clickable(onClick = more).padding(8.dp).size(22.dp), tint = Color.White.copy(alpha = 0.85f))
     }
@@ -406,7 +412,7 @@ private fun LinuxArt(track: Track, onTap: () -> Unit = {}) {
             val side = minOf(maxWidth, maxHeight - 90.dp).coerceAtLeast(120.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(side).clip(RoundedCornerShape(22.dp)).swipeTracks().clickable(onClick = onTap)) {
-                    Artwork(track.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
+                    ArtOrVideo(track, Modifier.fillMaxSize(), RoundedCornerShape(22.dp))
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(track.title, color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -500,13 +506,14 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                 Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Text((state.queueTitle ?: track.album ?: "—") + (statusNote(state)?.let { "  · $it" } ?: ""), color = cs.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
+                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
                 Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
                 Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (wide) Column(Modifier.weight(0.42f).fillMaxHeight()) {
-                    TuiBox("[1] ${t("cover")}") { Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f).swipeTracks(), RectangleShape) }
+                    TuiBox("[1] ${t("cover")}") { ArtOrVideo(track, Modifier.fillMaxWidth().aspectRatio(1f).swipeTracks(), RectangleShape) }
                     if (settings.showLyrics) TuiBox("[4] ${t("lyrics")}", Modifier.weight(1f).fillMaxWidth()) {
                         LyricList(track, state.positionMs, GYellow, cs.onSurface.copy(alpha = 0.6f), cs.onSurfaceVariant, "» ", Modifier.fillMaxSize())
                     }
@@ -629,12 +636,13 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                 Text(" ~ ❯ play ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 Text((state.queueTitle ?: track.album ?: "") + (statusNote(state)?.let { "  · $it" } ?: ""), color = TMauve, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
+                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
                 Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
                 Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
                 Row {
-                    Artwork(track.artworkUrl, Modifier.size(art).swipeTracks(), RoundedCornerShape(6.dp))
+                    ArtOrVideo(track, Modifier.size(art).swipeTracks(), RoundedCornerShape(6.dp))
                     Spacer(Modifier.width(20.dp))
                     Column(Modifier.weight(1f).height(art)) {
                         Text(track.title, color = TPink, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = if (wide) 30.sp else 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -804,5 +812,28 @@ internal fun QueueFooter(accent: Color) {
 private fun EqButton(playing: Boolean, tint: Color, onClick: () -> Unit) {
     Box(Modifier.clip(CircleShape).clickable(onClick = onClick).padding(8.dp), contentAlignment = Alignment.Center) {
         EqBars(playing, Modifier.size(22.dp), tint)
+    }
+}
+
+@Composable
+private fun videoAllowed(track: Track) = app.nocturne.data.Feature.VIDEO.on() && track.source != app.nocturne.model.Source.SOUNDCLOUD && track.source != app.nocturne.model.Source.LOCAL
+
+/** Cover art, or the music video over it while the player is open with nothing on top. */
+@Composable
+private fun ArtOrVideo(track: Track, modifier: Modifier, shape: androidx.compose.ui.graphics.Shape) {
+    val graph = AppGraph.instance
+    val settings by graph.settings.state.collectAsState()
+    val state by graph.player.state.collectAsState()
+    val overlays = LocalOverlays.current
+    val want = settings.showVideo && videoAllowed(track)
+    val video by androidx.compose.runtime.produceState<String?>(null, track.key, want) {
+        value = null
+        value = if (want) runCatching { graph.provider(track.source).videoStream(track) }.getOrNull() else null
+    }
+    Box(modifier.clip(shape)) {
+        Artwork(track.artworkUrl, Modifier.fillMaxSize(), shape)
+        video?.takeIf { graph.navigator.playerExpanded && !overlays.any }?.let { url ->
+            VideoSurface(url, state.positionMs, state.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
+        }
     }
 }
