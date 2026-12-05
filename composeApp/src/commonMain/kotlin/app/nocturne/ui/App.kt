@@ -1,5 +1,10 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
@@ -284,7 +289,7 @@ private fun AppScaffold() {
             } else Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 RemoteStrip()
                 MiniPlayer(onExpand = { nav.playerExpanded = true }, wide = false, modifier = Modifier.demo("mini") { nav.playerExpanded = true })
-                if (LocalDesignStyle.current == app.nocturne.data.DesignStyle.MATERIAL) app.nocturne.ui.style.material.MaterialNavBar(nav)
+                if (LocalDesignStyle.current.materialLike) app.nocturne.ui.style.material.MaterialNavBar(nav)
                 else NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (backdrop) 0.7f else 0.97f)) {
                     tabs.forEach { tab ->
                         val selected = nav.currentTab == tab.screen
@@ -337,7 +342,7 @@ private fun RailItem(tab: Tab, nav: Navigator) {
         val pill by androidx.compose.animation.core.animateDpAsState(if (selected) 16.dp else 0.dp, label = "pill")
         val accent = cs.primary
         Box(
-            Modifier.padding(vertical = 4.dp).size(56.dp, 40.dp).clip(RoundedCornerShape(4.dp)).background(fill)
+            Modifier.padding(vertical = 4.dp).size(56.dp, 40.dp).clip(pxRound(4.dp)).background(fill)
                 .drawBehind {
                     if (pill > 0.dp) {
                         val w = 3.dp.toPx()
@@ -374,7 +379,7 @@ internal fun ScreenHost(padding: PaddingValues) {
         Column(Modifier.fillMaxSize()) {
             val isTab = screen == Screen.Home || screen == Screen.Search || screen == Screen.Library || screen == Screen.Podcasts || screen == Screen.Radio
             // Material home has its own search bar on top.
-            val ownTop = screen == Screen.Home && LocalDesignStyle.current == app.nocturne.data.DesignStyle.MATERIAL
+            val ownTop = screen == Screen.Home && LocalDesignStyle.current.materialLike
             // Glass: home brings its own scrolling large title; other tabs get a large title header.
             val glassStyle = LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS
             val inner = if (isTab && glassStyle) {
@@ -422,7 +427,7 @@ private fun TopBar(padding: PaddingValues) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).clickable { LogoTaps.tap() }.padding(end = 6.dp),
+                Modifier.clip(pxRound(10.dp)).clickable { LogoTaps.tap() }.padding(end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (showLogo) {

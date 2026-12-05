@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.encodePng
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -126,7 +129,7 @@ private fun PeriodCard(p: RecapPeriod) {
     val graph = AppGraph.instance
     val library by graph.library.state.collectAsState()
     val r = remember(p, library.plays.size) { Recaps.compute(p, graph.library) }
-    val shape = RoundedCornerShape(22.dp)
+    val shape = pxRound(22.dp)
     Column(
         Modifier.width(if (p.kind == RecapKind.YEAR) 220.dp else 176.dp).clip(shape)
             .background(Brush.linearGradient(grad(p)))
@@ -142,7 +145,7 @@ private fun PeriodCard(p: RecapPeriod) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
             r.tracks.take(4).forEach { (tr, _) ->
-                Artwork(tr.artworkUrl, Modifier.size(44.dp).border(2.dp, Color.Black.copy(alpha = 0.3f), RoundedCornerShape(11.dp)), RoundedCornerShape(11.dp))
+                Artwork(tr.artworkUrl, Modifier.size(44.dp).border(2.dp, Color.Black.copy(alpha = 0.3f), pxRound(11.dp)), pxRound(11.dp))
             }
         }
     }
@@ -161,7 +164,7 @@ fun RecapScreen(id: String, padding: PaddingValues) {
     BarLazyColumn(contentPadding = padding) {
         item { Header(name) }
         item {
-            val shape = RoundedCornerShape(28.dp)
+            val shape = pxRound(28.dp)
             Column(
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(shape)
                     .background(Brush.linearGradient(grad(p))).border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(22.dp),
@@ -184,11 +187,11 @@ fun RecapScreen(id: String, padding: PaddingValues) {
                 r.tracks.firstOrNull()?.let { (top, n) ->
                     Spacer(Modifier.height(18.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.Black.copy(alpha = 0.22f))
+                        Modifier.fillMaxWidth().clip(pxRound(18.dp)).background(Color.Black.copy(alpha = 0.22f))
                             .clickable { graph.player.play(tracks, 0, name) }.padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Artwork(top.artworkUrl, Modifier.size(64.dp), RoundedCornerShape(12.dp))
+                        Artwork(top.artworkUrl, Modifier.size(64.dp), pxRound(12.dp))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(t("Your top song"), color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
                             Text(top.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -226,7 +229,7 @@ fun RecapScreen(id: String, padding: PaddingValues) {
                     items(r.artists.take(10)) { (artist, n) ->
                         val art = r.tracks.firstOrNull { (tr, _) -> tr.artists.any { it.name == artist } }?.first?.artworkUrl
                         Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Artwork(art, Modifier.size(88.dp), CircleShape)
+                            Artwork(art, Modifier.size(88.dp), pxCircle)
                             Spacer(Modifier.height(6.dp))
                             Text(artist, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(t("%s plays", n), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,11 +292,11 @@ fun TracksScreen(s: Screen.Tracks, padding: PaddingValues) {
         item { Header(s.title) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(112.dp).clip(RoundedCornerShape(18.dp))) {
+                Box(Modifier.size(112.dp).clip(pxRound(18.dp))) {
                     val arts = s.tracks.mapNotNull { it.artworkUrl }.distinct().take(4)
-                    if (arts.size < 4) Artwork(arts.firstOrNull(), Modifier.size(112.dp), RoundedCornerShape(18.dp))
+                    if (arts.size < 4) Artwork(arts.firstOrNull(), Modifier.size(112.dp), pxRound(18.dp))
                     else Column {
-                        arts.chunked(2).forEach { row -> Row { row.forEach { Artwork(it, Modifier.size(56.dp), RoundedCornerShape(0.dp)) } } }
+                        arts.chunked(2).forEach { row -> Row { row.forEach { Artwork(it, Modifier.size(56.dp), pxRound(0.dp)) } } }
                     }
                 }
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
@@ -328,7 +331,7 @@ fun RecapReadyCard(modifier: Modifier = Modifier) {
     if (settings.recapDismissed == p.id) return
     val r = remember(p, library.plays.size) { Recaps.compute(p, graph.library) }
     if (r.plays < 10) return
-    val shape = RoundedCornerShape(22.dp)
+    val shape = pxRound(22.dp)
     Box(
         modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(grad(p))).border(1.dp, Color.White.copy(alpha = 0.14f), shape)
@@ -349,12 +352,12 @@ fun RecapReadyCard(modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.size(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-                    r.tracks.take(5).forEach { (tr, _) -> Artwork(tr.artworkUrl, Modifier.size(40.dp).border(2.dp, Color.Black.copy(alpha = 0.3f), RoundedCornerShape(10.dp)), RoundedCornerShape(10.dp)) }
+                    r.tracks.take(5).forEach { (tr, _) -> Artwork(tr.artworkUrl, Modifier.size(40.dp).border(2.dp, Color.Black.copy(alpha = 0.3f), pxRound(10.dp)), pxRound(10.dp)) }
                 }
             }
         }
         Box(
-            Modifier.align(Alignment.TopEnd).size(28.dp).clip(CircleShape)
+            Modifier.align(Alignment.TopEnd).size(28.dp).clip(pxCircle)
                 .clickable { graph.settings.update { it.copy(recapDismissed = p.id) } },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Close, t("Hide"), Modifier.size(16.dp), tint = Color.White.copy(alpha = 0.7f)) }
@@ -365,7 +368,7 @@ fun RecapReadyCard(modifier: Modifier = Modifier) {
 @Composable
 fun RecapEntry() {
     val graph = AppGraph.instance
-    val shape = RoundedCornerShape(20.dp)
+    val shape = pxRound(20.dp)
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(YEAR_GRAD)).clickable { graph.navigator.push(Screen.Recaps) }.padding(16.dp),
@@ -391,7 +394,7 @@ private fun hourName(h: Int) = when (h) {
 @Composable
 private fun Fact(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, value: String) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp),
+        Modifier.fillMaxWidth().clip(pxRound(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -415,7 +418,7 @@ private fun RecapStoryDialog(r: app.nocturne.data.RecapResult, title: String, p:
             Box(
                 Modifier.width(300.dp).aspectRatio(9f / 16f)
                     .drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
-                    .clip(RoundedCornerShape(24.dp)).background(Brush.linearGradient(grad(p))).padding(22.dp),
+                    .clip(pxRound(24.dp)).background(Brush.linearGradient(grad(p))).padding(22.dp),
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -425,7 +428,7 @@ private fun RecapStoryDialog(r: app.nocturne.data.RecapResult, title: String, p:
                     }
                     Spacer(Modifier.height(18.dp))
                     r.tracks.firstOrNull()?.let { (top, _) ->
-                        Artwork(top.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp))
+                        Artwork(top.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), pxRound(18.dp))
                         Spacer(Modifier.height(10.dp))
                         Text(t("Your top song"), color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
                         Text(top.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

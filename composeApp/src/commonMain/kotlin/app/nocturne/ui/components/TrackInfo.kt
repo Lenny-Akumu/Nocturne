@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +72,7 @@ fun TrackInfoDialog(track: Track, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(track.artworkUrl, Modifier.size(52.dp), RoundedCornerShape(10.dp))
+                Artwork(track.artworkUrl, Modifier.size(52.dp), pxRound(10.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)

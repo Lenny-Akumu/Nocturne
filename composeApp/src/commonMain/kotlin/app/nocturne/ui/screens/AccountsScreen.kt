@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.i18n.t
 import androidx.compose.foundation.clickable
@@ -272,7 +275,7 @@ internal fun ProviderButton(label: String, container: Color, content: Color, mar
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = CircleShape,
+        shape = pxCircle,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         // a white button vanishes on a light card without an outline
         border = if (!app.nocturne.ui.theme.LocalDarkTheme.current && container == Color.White) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF747775)) else null,
@@ -300,11 +303,11 @@ private fun AccountCard(
     onCancel: (() -> Unit)? = null,
     signIn: @Composable () -> Unit,
 ) {
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(shape = pxRound(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(18.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (avatar != null && signedInAs != null) Box(Modifier.size(40.dp)) {
-                    Artwork(avatar, Modifier.size(40.dp), CircleShape)
+                    Artwork(avatar, Modifier.size(40.dp), pxCircle)
                     SourceBadge(source, size = 16.dp, modifier = Modifier.align(Alignment.BottomEnd))
                 } else SourceBadge(source, size = 36.dp)
                 Spacer(Modifier.width(14.dp))
@@ -350,7 +353,7 @@ private fun AccountCard(
 private fun ProfilePhotoCard() {
     val own by app.nocturne.data.ProfilePhoto.state.collectAsState()
     val pick = app.nocturne.ui.rememberImagePicker { app.nocturne.data.ProfilePhoto.set(it) }
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(shape = pxRound(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Row(Modifier.padding(18.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             app.nocturne.ui.components.ProfileAvatar(52.dp, Modifier.clickable { pick() })
             Spacer(Modifier.width(14.dp))

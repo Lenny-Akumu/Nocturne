@@ -1,5 +1,8 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -272,7 +275,7 @@ private fun linkedText(text: String, seek: (Long) -> Unit): androidx.compose.ui.
 private fun CommentRow(c: YtComment, seek: (Long) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-        AsyncImage(c.avatar, null, Modifier.size(36.dp).clip(CircleShape).background(cs.surfaceVariant), contentScale = ContentScale.Crop)
+        AsyncImage(c.avatar, null, Modifier.size(36.dp).clip(pxCircle).background(cs.surfaceVariant), contentScale = ContentScale.Crop)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -282,7 +285,7 @@ private fun CommentRow(c: YtComment, seek: (Long) -> Unit) {
             c.atMs?.let { ms ->
                 Text(
                     t("at %s", formatAt(ms)), style = MaterialTheme.typography.labelMedium, color = cs.primary, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 2.dp).clip(CircleShape).clickable { seek(ms) }.background(cs.primary.copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(top = 2.dp).clip(pxCircle).clickable { seek(ms) }.background(cs.primary.copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
             Spacer(Modifier.height(2.dp))

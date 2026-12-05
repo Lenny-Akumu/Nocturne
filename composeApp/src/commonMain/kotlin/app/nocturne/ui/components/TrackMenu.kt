@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.SaveAlt
@@ -134,7 +137,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
             Column(if (glass || own) Modifier else Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
                 if (own) app.nocturne.ui.player.StyledMenuHeader(menuStyle, track)
                 else Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(track.artworkUrl, Modifier.size(56.dp), RoundedCornerShape(10.dp))
+                    Artwork(track.artworkUrl, Modifier.size(56.dp), pxRound(10.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

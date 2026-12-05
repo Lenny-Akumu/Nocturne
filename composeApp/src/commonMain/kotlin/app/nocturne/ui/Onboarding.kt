@@ -1,5 +1,9 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import androidx.compose.material.icons.rounded.Gamepad
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.animation.AnimatedContent
@@ -114,6 +118,7 @@ private fun DesignStyle.icon(): ImageVector = when (this) {
     DesignStyle.GLASS -> Icons.Rounded.PhoneIphone
     DesignStyle.WINDOWS -> Icons.Rounded.Window
     DesignStyle.LINUX -> Icons.Rounded.AutoAwesome
+    DesignStyle.PIXEL -> Icons.Rounded.Gamepad
     DesignStyle.ARCH -> Icons.Rounded.Terminal
     DesignStyle.TERMINAL -> Icons.Rounded.ChangeHistory
 }
@@ -129,6 +134,7 @@ private fun DesignStyle.hint(): String = when (this) {
     DesignStyle.GLASS -> "Liquid Glass"
     DesignStyle.WINDOWS -> "Fluent · Aurora"
     DesignStyle.LINUX -> "Hyprland glass"
+    DesignStyle.PIXEL -> "8-bit"
     DesignStyle.ARCH -> "Gruvbox TUI"
     DesignStyle.TERMINAL -> "Ghostty · cava"
 }
@@ -223,7 +229,7 @@ private fun LanguageCard(onDone: (String) -> Unit, onSkip: () -> Unit) {
     var sent by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
     Column(
-        Modifier.padding(20.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer).padding(24.dp),
+        Modifier.padding(20.dp).widthIn(max = 460.dp).clip(pxRound(26.dp)).background(cs.surfaceContainer).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         NocturneLogo(Modifier.size(64.dp))
@@ -235,7 +241,7 @@ private fun LanguageCard(onDone: (String) -> Unit, onSkip: () -> Unit) {
             items(I18n.languages) { (code, name) ->
                 val on = picked == code
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) cs.primary.copy(alpha = 0.16f) else Color.Transparent)
+                    Modifier.fillMaxWidth().clip(pxRound(12.dp)).background(if (on) cs.primary.copy(alpha = 0.16f) else Color.Transparent)
                         .clickable { picked = code }.padding(horizontal = 14.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -270,7 +276,7 @@ private fun StyleStep(phone: Boolean, onDone: () -> Unit, onSkip: () -> Unit) {
                 (slideInVertically { it / 2 } + fadeIn(tween(220))) togetherWith (slideOutVertically { -it / 2 } + fadeOut(tween(180)))
             }, label = "flip") { st ->
                 Row(
-                    Modifier.clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)).padding(horizontal = 26.dp, vertical = 16.dp),
+                    Modifier.clip(pxRound(22.dp)).background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f)).padding(horizontal = 26.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(st.icon(), null, Modifier.size(34.dp), tint = MaterialTheme.colorScheme.primary)
@@ -349,8 +355,8 @@ private fun SidePanel(
         ) {
             Column(Modifier.then(if (phone) Modifier.fillMaxWidth() else Modifier.width(310.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainer.copy(alpha = 0.96f))
-                        .border(1.dp, cs.outlineVariant, RoundedCornerShape(24.dp)).padding(16.dp),
+                    Modifier.fillMaxWidth().clip(pxRound(24.dp)).background(cs.surfaceContainer.copy(alpha = 0.96f))
+                        .border(1.dp, cs.outlineVariant, pxRound(24.dp)).padding(16.dp),
                 ) {
                     Text(t(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(t(subtitle), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -361,7 +367,7 @@ private fun SidePanel(
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                ConfirmBar(onDone, onSkip, Modifier.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainer.copy(alpha = 0.96f)).border(1.dp, cs.outlineVariant, RoundedCornerShape(20.dp)).padding(8.dp))
+                ConfirmBar(onDone, onSkip, Modifier.clip(pxRound(20.dp)).background(cs.surfaceContainer.copy(alpha = 0.96f)).border(1.dp, cs.outlineVariant, pxRound(20.dp)).padding(8.dp))
             }
         }
     }
@@ -371,13 +377,13 @@ private fun SidePanel(
 private fun OptionRow(o: Option) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(pxRound(14.dp))
             .background(if (o.selected) cs.primary.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(onClick = o.onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(if (o.selected) cs.primary else cs.surfaceContainerHighest),
+            Modifier.size(38.dp).clip(pxRound(11.dp)).background(if (o.selected) cs.primary else cs.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) { Icon(o.icon, null, Modifier.size(22.dp), tint = if (o.selected) cs.onPrimary else cs.onSurfaceVariant) }
         Spacer(Modifier.width(12.dp))
@@ -394,7 +400,7 @@ private fun ConfirmBar(onDone: () -> Unit, onSkip: () -> Unit, modifier: Modifie
     val cs = MaterialTheme.colorScheme
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
-            Modifier.clip(CircleShape).clickable(onClick = onSkip).padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.clip(pxCircle).clickable(onClick = onSkip).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(t("Skip"), color = cs.onSurfaceVariant)
@@ -402,7 +408,7 @@ private fun ConfirmBar(onDone: () -> Unit, onSkip: () -> Unit, modifier: Modifie
             Icon(Icons.Rounded.FastForward, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
         }
         Box(
-            Modifier.size(52.dp).clip(CircleShape).background(cs.primary).clickable(onClick = onDone),
+            Modifier.size(52.dp).clip(pxCircle).background(cs.primary).clickable(onClick = onDone),
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Check, t("Save"), Modifier.size(28.dp), tint = cs.onPrimary) }
     }
@@ -412,7 +418,7 @@ private fun ConfirmBar(onDone: () -> Unit, onSkip: () -> Unit, modifier: Modifie
 private fun AccountsCard(onSignIn: () -> Unit, onSkip: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(
-        Modifier.padding(20.dp).widthIn(max = 440.dp).clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainer).padding(26.dp),
+        Modifier.padding(20.dp).widthIn(max = 440.dp).clip(pxRound(26.dp)).background(cs.surfaceContainer).padding(26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -426,7 +432,7 @@ private fun AccountsCard(onSignIn: () -> Unit, onSkip: () -> Unit) {
         Text(t("Bring your likes, playlists and recommendations from YouTube Music, Spotify and SoundCloud."), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         Box(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.primary).clickable(onClick = onSignIn).padding(vertical = 14.dp),
+            Modifier.fillMaxWidth().clip(pxRound(16.dp)).background(cs.primary).clickable(onClick = onSignIn).padding(vertical = 14.dp),
             contentAlignment = Alignment.Center,
         ) { Text(t("Sign in"), color = cs.onPrimary, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(6.dp))

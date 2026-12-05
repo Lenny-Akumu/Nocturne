@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +76,7 @@ fun TimeCapsuleCard(modifier: Modifier = Modifier) {
     val stamp = "${nowMillis() / (365 * DAY)}-$month"
     if (day > 7 || settings.capsuleDismissed == stamp) return
     val capsule = remember(library.plays.size) { buildCapsule(library, nowMillis(), graph.library::trackFor) } ?: return
-    val shape = RoundedCornerShape(22.dp)
+    val shape = pxRound(22.dp)
     Box(
         modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF3B1E54), Color(0xFF9B3D6B), Color(0xFFE0915A))))
@@ -97,16 +100,16 @@ fun TimeCapsuleCard(modifier: Modifier = Modifier) {
                 Spacer(Modifier.size(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
                     capsule.tracks.take(5).forEachIndexed { i, tr ->
-                        Artwork(tr.artworkUrl, Modifier.size(40.dp).border(2.dp, Color(0xFF3B1E54), RoundedCornerShape(10.dp)), RoundedCornerShape(10.dp))
+                        Artwork(tr.artworkUrl, Modifier.size(40.dp).border(2.dp, Color(0xFF3B1E54), pxRound(10.dp)), pxRound(10.dp))
                     }
                 }
             }
-            Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(pxCircle).background(Color.White), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.PlayArrow, t("Play"), Modifier.size(28.dp), tint = Color(0xFF3B1E54))
             }
         }
         Box(
-            Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(28.dp).clip(CircleShape)
+            Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(28.dp).clip(pxCircle)
                 .clickable { graph.settings.update { it.copy(capsuleDismissed = stamp) } },
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.Close, t("Hide"), Modifier.size(16.dp), tint = Color.White.copy(alpha = 0.7f)) }

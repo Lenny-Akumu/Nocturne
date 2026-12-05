@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -66,7 +69,7 @@ fun ScrollJump(state: LazyListState, active: Int?, modifier: Modifier = Modifier
     val cs = MaterialTheme.colorScheme
     AnimatedVisibility(awake && (toActive || far), modifier, enter = fadeIn() + scaleIn(initialScale = 0.7f), exit = fadeOut() + scaleOut(targetScale = 0.7f)) {
         Row(
-            Modifier.shadow(8.dp, CircleShape).background(cs.primaryContainer, CircleShape)
+            Modifier.shadow(8.dp, pxCircle).background(cs.primaryContainer, pxCircle)
                 .clickable { scope.launch { if (kotlin.math.abs(state.firstVisibleItemIndex - target) > 40) state.scrollToItem(target) else state.animateScrollToItem(target) } }
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

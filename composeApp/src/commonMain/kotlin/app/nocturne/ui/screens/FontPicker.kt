@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,9 +55,9 @@ fun FontPickerDialog(current: String, onDismiss: () -> Unit, onPick: (String) ->
                     }
                     val on = f.key == current
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        Modifier.fillMaxWidth().clip(pxRound(14.dp))
                             .background(if (on) cs.secondaryContainer else cs.surfaceContainerHigh)
-                            .border(1.dp, if (on) cs.primary else cs.outlineVariant, RoundedCornerShape(14.dp))
+                            .border(1.dp, if (on) cs.primary else cs.outlineVariant, pxRound(14.dp))
                             .clickable { onPick(f.key) }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -1,5 +1,10 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import app.nocturne.ui.demo
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -142,7 +147,7 @@ private fun Modifier.glassHighlight(shape: Shape, dark: Boolean, amount: () -> F
 
 // Liquid Glass button: no chrome at rest, springs to 0.9 with a glass shape fading in on press.
 @Composable
-private fun GlassButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier, shape: Shape = CircleShape, active: Float = 0f, content: @Composable BoxScope.() -> Unit) {
+private fun GlassButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier, shape: Shape = pxCircle, active: Float = 0f, content: @Composable BoxScope.() -> Unit) {
     val dark = LocalDarkTheme.current
     val src = remember { MutableInteractionSource() }
     val press = pressAmount(src)
@@ -171,7 +176,7 @@ private fun FluentGhost(onClick: () -> Unit, tooltip: String?, modifier: Modifie
         Box(
             Modifier.size(box)
                 .alpha(if (enabled) 1f else 0.4f)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(pxRound(4.dp))
                 .background(bg)
                 .hoverable(src, enabled)
                 .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
@@ -191,7 +196,7 @@ private fun FluentTooltip(text: String?, hovered: Boolean) {
     if (!show) return
     val cs = MaterialTheme.colorScheme
     val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
-    val shape = RoundedCornerShape(4.dp)
+    val shape = pxRound(4.dp)
     Popup(popupPositionProvider = remember(gap) { AbovePosition(gap) }) {
         Text(
             app.nocturne.i18n.t(text),
@@ -243,7 +248,7 @@ fun TransportButton(
     val s = size.takeOrElse { 48.dp }
     val modifier = modifier.demo(contentDescription.orEmpty(), onClick)
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> app.nocturne.ui.style.material.ExpressiveIconButton(onClick, modifier, enabled, s) {
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> app.nocturne.ui.style.material.ExpressiveIconButton(onClick, modifier, enabled, s) {
             Icon(icon, contentDescription, Modifier.size(iconSize), tint = tint)
         }
         DesignStyle.GLASS -> GlassButton(onClick, enabled, modifier.size(s).padding(if (circle) 4.dp else 0.dp), active = if (circle) 1f else 0f) {
@@ -258,7 +263,7 @@ fun TransportButton(
 // Secondary toggle (shuffle/repeat/lyrics/queue...). Glass: glass capsule when on. Windows: accent glyph + indicator.
 @Composable
 fun ToggleGlyph(checked: Boolean, onClick: () -> Unit, icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, enabled: Boolean = true, label: String? = null) {
-    val material = LocalDesignStyle.current == DesignStyle.MATERIAL
+    val material = LocalDesignStyle.current.materialLike
     ToggleGlyph(checked, onClick, contentDescription, modifier, enabled, label) { tint, size ->
         if (material) Icon(icon, contentDescription, Modifier.size(size), tint = tint) else Glyph(icon, contentDescription, size, tint)
     }
@@ -270,11 +275,11 @@ fun ToggleGlyph(checked: Boolean, onClick: () -> Unit, contentDescription: Strin
     val cs = MaterialTheme.colorScheme
     val modifier = modifier.demo(contentDescription.orEmpty(), onClick)
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> app.nocturne.ui.style.material.MaterialToggle(checked, onClick, label ?: contentDescription, modifier, enabled, glyph)
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> app.nocturne.ui.style.material.MaterialToggle(checked, onClick, label ?: contentDescription, modifier, enabled, glyph)
         DesignStyle.GLASS -> {
             val on by animateFloatAsState(if (checked) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 500f), label = "on")
             Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                GlassButton(onClick, enabled, Modifier.size(44.dp, 34.dp), RoundedCornerShape(50), on) {
+                GlassButton(onClick, enabled, Modifier.size(44.dp, 34.dp), pxRound(50), on) {
                     glyph(lerp(cs.onSurfaceVariant, cs.onSurface, on), 22.dp)
                 }
             }
@@ -283,7 +288,7 @@ fun ToggleGlyph(checked: Boolean, onClick: () -> Unit, contentDescription: Strin
             val bar by animateDpAsState(if (checked) 14.dp else 0.dp, spring(dampingRatio = 0.6f, stiffness = 500f), label = "bar")
             FluentGhost(onClick, contentDescription, modifier.size(48.dp), 40.dp, enabled) {
                 glyph(if (checked) cs.primary else cs.onSurfaceVariant, 20.dp)
-                if (bar > 0.dp) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(bar, 3.dp).background(cs.primary, CircleShape))
+                if (bar > 0.dp) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp).size(bar, 3.dp).background(cs.primary, pxCircle))
             }
         }
     }
@@ -308,7 +313,7 @@ fun PlayPauseButton(
     val label = if (playing) "Pause" else "Play"
     val heroMod = if (compact) Modifier.size(width = 68.dp, height = 52.dp) else Modifier.size(width = 88.dp, height = 72.dp)
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> if (hero) {
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> if (hero) {
             app.nocturne.ui.style.material.MorphPlayButton(playing, buffering, onClick, modifier, compact, enabled)
         } else {
             Box(modifier.size(size), contentAlignment = Alignment.Center) {
@@ -337,8 +342,8 @@ fun PlayPauseButton(
                 Box(
                     Modifier.size(d)
                         .alpha(if (enabled) 1f else 0.4f)
-                        .shadow(if (hovered) 4.dp else 2.dp, CircleShape)
-                        .clip(CircleShape)
+                        .shadow(if (hovered) 4.dp else 2.dp, pxCircle)
+                        .clip(pxCircle)
                         .background(bg)
                         .hoverable(src, enabled)
                         .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
@@ -416,7 +421,7 @@ fun PlayerSeekBar(positionMs: Long, durationMs: Long, progress: Float, onSeek: (
                 Text(remaining(shownPos, durationMs), style = ts, color = cs.onSurface.copy(alpha = bright))
             }
         } else {
-            if (style == DesignStyle.MATERIAL || app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.MaterialSeekBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 0.dp else 8.dp))
+            if (style.materialLike || app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.MaterialSeekBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 0.dp else 8.dp))
             else Slider(
                 value = seeking ?: progress,
                 onValueChange = { seeking = it },
@@ -448,7 +453,7 @@ fun PlayerCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
     val dark = LocalDarkTheme.current
     val f = playerPanelOpacity()
     val style = LocalDesignStyle.current
-    val shape = RoundedCornerShape(if (style == DesignStyle.GLASS || style == DesignStyle.MATERIAL) 28.dp else 8.dp)
+    val shape = if (style == DesignStyle.PIXEL) MaterialTheme.shapes.large else pxRound(if (style == DesignStyle.GLASS || style.materialLike) 28.dp else 8.dp)
     Box(modifier, contentAlignment = Alignment.Center) {
         if (f > 0.01f) Box(
             Modifier.matchParentSize().playerPanelSize().then(
@@ -458,7 +463,7 @@ fun PlayerCard(modifier: Modifier = Modifier, content: @Composable BoxScope.() -
                     DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> Modifier.clip(shape)
                         .background(if (dark) Color.White.copy(alpha = if (f <= 1f) 0.05f * f else 0.05f + 0.2f * (f - 1f)) else Color.White.copy(alpha = (0.7f * f).coerceAtMost(1f)))
                         .border(1.dp, cs.onSurface.copy(alpha = (if (dark) 0.08f else 0.06f) * f.coerceAtMost(1f)), shape)
-                    DesignStyle.MATERIAL -> Modifier.clip(shape).background(cs.surfaceContainerHighest.copy(alpha = if (f <= 1f) 0.55f * f else 0.55f + 0.45f * (f - 1f)))
+                    DesignStyle.MATERIAL, DesignStyle.PIXEL -> Modifier.clip(shape).background(cs.surfaceContainerHighest.copy(alpha = if (f <= 1f) 0.55f * f else 0.55f + 0.45f * (f - 1f)))
                 },
             ),
         )

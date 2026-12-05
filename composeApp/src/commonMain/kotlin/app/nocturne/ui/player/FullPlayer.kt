@@ -1,5 +1,10 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import app.nocturne.data.enabled
 import app.nocturne.data.on
 import app.nocturne.ui.components.likePop
@@ -323,7 +328,7 @@ internal fun ArtworkView(track: app.nocturne.model.Track, playing: Boolean, side
     val full = video != null && settings.videoFullWidth
     val ratio by animateFloatAsState(if (full) 16f / 9f else 1f, label = "ratio")
     fun setFull(v: Boolean) { if (v != settings.videoFullWidth) graph.settings.update { it.copy(videoFullWidth = v) } }
-    val artShape = RoundedCornerShape(if (LocalDesignStyle.current == DesignStyle.MATERIAL) 30.dp else 24.dp)
+    val artShape = if (LocalDesignStyle.current == DesignStyle.PIXEL) MaterialTheme.shapes.extraLarge else pxRound(if (LocalDesignStyle.current.materialLike) 30.dp else 24.dp)
     Box(
         Modifier
             .widthIn(max = (if (full) 760.dp else 520.dp).let { cap -> if (side.isSpecified) minOf(cap, side * ratio) else cap })
@@ -462,7 +467,7 @@ private fun BottomActions(pane: Pane, onPane: (Pane) -> Unit, hideArtworkToggle:
     }
     // Material: segmented button group without the card.
     PlayerControlsScale(natural = 330.dp) {
-        if (card && LocalDesignStyle.current == DesignStyle.MATERIAL) Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() }
+        if (card && LocalDesignStyle.current.materialLike) Box(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() }
         else if (card) PlayerCard(Modifier.fillMaxWidth().padding(top = 12.dp)) { body() } else body()
     }
 }

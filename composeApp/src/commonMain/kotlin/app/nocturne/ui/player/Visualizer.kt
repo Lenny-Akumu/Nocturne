@@ -1,5 +1,8 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -119,8 +122,8 @@ fun VisualizerScreen(onClose: () -> Unit) {
             track.artworkUrl,
             Modifier.align(Alignment.Center).size(220.dp)
                 .graphicsLayer { rotationZ = if (state.isPlaying) spin else 0f; scaleX = 1f + 0.05f * bass[0]; scaleY = scaleX }
-                .clip(CircleShape),
-            CircleShape,
+                .clip(pxCircle),
+            pxCircle,
         )
         Column(Modifier.align(Alignment.BottomCenter).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(track.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)

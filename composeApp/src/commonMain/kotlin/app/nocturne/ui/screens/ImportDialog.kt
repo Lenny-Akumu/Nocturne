@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -185,7 +188,7 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
                                             Modifier.fillMaxWidth().clickable { importPlaylist(ref) }.padding(vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            app.nocturne.ui.components.CollectionArtwork(ref, Modifier.size(40.dp), RoundedCornerShape(6.dp))
+                                            app.nocturne.ui.components.CollectionArtwork(ref, Modifier.size(40.dp), pxRound(6.dp))
                                             Spacer(Modifier.width(12.dp))
                                             Column(Modifier.weight(1f)) {
                                                 Text(ref.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1)

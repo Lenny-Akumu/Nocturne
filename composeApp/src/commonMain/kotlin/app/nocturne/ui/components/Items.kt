@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material.icons.rounded.DownloadDone
@@ -132,10 +135,10 @@ fun TrackRow(
             Spacer(Modifier.width(8.dp))
         }
         Box(Modifier.size(if (dense) 42.dp else 52.dp)) {
-            Artwork(track.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(10.dp))
+            Artwork(track.artworkUrl, Modifier.fillMaxSize(), pxRound(10.dp))
             if (isCurrent) {
                 Box(
-                    Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.45f)),
+                    Modifier.fillMaxSize().clip(pxRound(10.dp)).background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) { EqBars(player.isPlaying, Modifier.size(22.dp), Color.White) }
             }

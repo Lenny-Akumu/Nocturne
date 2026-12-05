@@ -24,7 +24,7 @@ enum class PlayerBackground(val label: String) { GRADIENT("Gradient"), BLUR("Blu
 enum class WindowBackdrop(val label: String) { MICA("Mica"), MICA_ALT("Mica Alt"), ACRYLIC("Acrylic"), NONE("None") }
 
 @Serializable
-enum class DesignStyle(val label: String) { MATERIAL("Material You 3"), GLASS("Liquid Glass"), WINDOWS("Windows"), LINUX("Linux"), TERMINAL("Arch"), ARCH("Terminal") }
+enum class DesignStyle(val label: String) { MATERIAL("Material You 3"), GLASS("Liquid Glass"), WINDOWS("Windows"), LINUX("Linux"), PIXEL("Pixel"), TERMINAL("Arch"), ARCH("Terminal") }
 
 fun defaultDesignStyle(): DesignStyle = when (app.nocturne.platformKind) {
     app.nocturne.PlatformKind.IOS -> DesignStyle.GLASS
@@ -59,6 +59,7 @@ data class Settings(
     val accentColor: Long = 0xFF7C5CFF,
     val pureBlack: Boolean = false,
     val playerBackground: PlayerBackground = PlayerBackground.GRADIENT,
+    val pixelVariant: Int = 0,
     val seekBarStyle: SeekBarStyle = SeekBarStyle.NATIVE,
     val animatedBackground: Boolean = true,
     val playerArtworkTint: Boolean = true,

@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +132,7 @@ fun PodcastsView(padding: PaddingValues) {
 @Composable
 private fun ShowRow(p: PodcastSub, subscribed: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(p.artworkUrl, Modifier.size(56.dp), RoundedCornerShape(12.dp))
+        Artwork(p.artworkUrl, Modifier.size(56.dp), pxRound(12.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(p.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -158,7 +161,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
                 IconButton(onClick = { scope.launch { episodes = null; episodes = Podcasts.episodes(sub, refresh = true) } }) { Icon(Icons.Rounded.Refresh, t("Refresh")) }
             }
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(sub.artworkUrl, Modifier.size(104.dp), RoundedCornerShape(18.dp))
+                Artwork(sub.artworkUrl, Modifier.size(104.dp), pxRound(18.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(sub.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -187,7 +190,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
                         if (e.durationMs > 0) Text(e.durationMs.formatDuration(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (done > 0f) {
                             Spacer(Modifier.width(10.dp))
-                            LinearProgressIndicator(progress = { done }, modifier = Modifier.width(80.dp).height(3.dp).clip(RoundedCornerShape(2.dp)))
+                            LinearProgressIndicator(progress = { done }, modifier = Modifier.width(80.dp).height(3.dp).clip(pxRound(2.dp)))
                         }
                     }
                 }

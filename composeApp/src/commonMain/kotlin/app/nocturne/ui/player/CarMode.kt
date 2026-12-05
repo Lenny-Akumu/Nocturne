@@ -1,5 +1,8 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -58,7 +61,7 @@ fun CarModeDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Color(0xFF050507)).padding(24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(track?.artworkUrl, Modifier.size(96.dp), RoundedCornerShape(20.dp))
+                Artwork(track?.artworkUrl, Modifier.size(96.dp), pxRound(20.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 18.dp)) {
                     Text(track?.title ?: "Nocturne", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(track?.artistNames.orEmpty(), color = Color.White.copy(alpha = 0.7f), fontSize = 22.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -86,7 +89,7 @@ fun CarModeDialog(onDismiss: () -> Unit) {
 @Composable
 private fun BigButton(icon: ImageVector, bg: Color, modifier: Modifier, tint: Color = Color.White, onClick: () -> Unit) {
     val style = LocalDesignStyle.current
-    val shape = RoundedCornerShape(if (style == DesignStyle.WINDOWS) 8.dp else 28.dp)
+    val shape = pxRound(if (style == DesignStyle.WINDOWS) 8.dp else 28.dp)
     val src = remember { MutableInteractionSource() }
     val press = pressAmount(src)
     Box(

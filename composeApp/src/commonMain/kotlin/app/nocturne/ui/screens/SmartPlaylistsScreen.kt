@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.background
@@ -126,12 +129,12 @@ fun SmartPlaylistsView(padding: PaddingValues) {
         items(list, key = { it.id }) { p ->
             val count = remember(p, library.plays.size, library.liked.size) { SmartPlaylists.evaluate(p, library, nowMillis()).size }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(pxRound(16.dp))
                     .clickable { open = p }.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
-                    Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+                    Modifier.size(52.dp).clip(pxRound(14.dp))
                         .background(Brush.linearGradient(listOf(Color(0xFF6A3DE8), Color(0xFFE84D8A)))),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(26.dp), tint = Color.White) }
@@ -207,7 +210,7 @@ private fun RuleRow(rule: Rule, onChange: (Rule) -> Unit, onRemove: () -> Unit) 
     var opMenu by remember { mutableStateOf(false) }
     var srcMenu by remember { mutableStateOf(false) }
     val needsValue = rule.field !in setOf(RuleField.LIKED, RuleField.NIGHT)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(pxRound(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
                 TextButton(onClick = { fieldMenu = true }) { Text(t(rule.field.label), maxLines = 1) }

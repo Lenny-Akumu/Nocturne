@@ -1,5 +1,8 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -74,7 +77,7 @@ fun BackgroundCropDialog(bytes: ByteArray, onDismiss: () -> Unit) {
                     val ratio = iw / ih
                     val w = min(maxWidth.value, 300f * ratio)
                     Box(
-                        Modifier.size(w.dp, (w / ratio).dp).clip(RoundedCornerShape(10.dp))
+                        Modifier.size(w.dp, (w / ratio).dp).clip(pxRound(10.dp))
                             .pointerInput(aspect, iw, ih) {
                                 detectTransformGestures { _, pan, zoomChange, _ ->
                                     val c = AppBackground.crop.value

@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -161,7 +164,7 @@ private fun RadioHeader(text: String, raw: Boolean = false) {
 private fun StationRow(st: RadioStation, playing: Boolean, favorite: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(st.favicon, Modifier.size(52.dp), RoundedCornerShape(12.dp), fallback = Icons.Rounded.Radio)
+        Artwork(st.favicon, Modifier.size(52.dp), pxRound(12.dp), fallback = Icons.Rounded.Radio)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(

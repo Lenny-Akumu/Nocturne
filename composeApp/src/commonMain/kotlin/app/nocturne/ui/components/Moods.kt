@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +117,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
             LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(if (app.nocturne.ui.christian.Christian.active) listOf(Repentance) + Moods else Moods, key = { it.title }) { m ->
                     Box(
-                        Modifier.size(132.dp, 84.dp).clip(RoundedCornerShape(18.dp))
+                        Modifier.size(132.dp, 84.dp).clip(pxRound(18.dp))
                             .background(Brush.linearGradient(listOf(Color(m.a), Color(m.b))))
                             .clickable(enabled = busy == null) {
                                 busy = m.title
@@ -126,7 +129,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
                             }
                             .padding(12.dp),
                     ) {
-                        Box(Modifier.align(Alignment.TopEnd).size(30.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.align(Alignment.TopEnd).size(30.dp).clip(pxCircle).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
                             Icon(m.icon, null, Modifier.size(18.dp), tint = Color.White)
                         }
                         Text(t(m.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.align(Alignment.BottomStart))

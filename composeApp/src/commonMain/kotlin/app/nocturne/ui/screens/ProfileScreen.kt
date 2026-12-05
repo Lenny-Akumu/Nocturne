@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +71,7 @@ fun ProfileScreen(padding: PaddingValues) {
             val cs = MaterialTheme.colorScheme
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(116.dp).clip(CircleShape)
+                    Modifier.size(116.dp).clip(pxCircle)
                         .background(Brush.sweepGradient(listOf(cs.primary, cs.tertiary, cs.secondary, cs.primary)))
                         .padding(4.dp),
                     contentAlignment = Alignment.Center,
@@ -119,7 +122,7 @@ fun ProfileScreen(padding: PaddingValues) {
 @Composable
 private fun Badge(a: Achievement, on: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(18.dp)
+    val shape = pxRound(18.dp)
     Column(
         modifier.height(138.dp).clip(shape)
             .background(if (on) Brush.linearGradient(listOf(cs.primaryContainer, cs.tertiaryContainer)) else Brush.linearGradient(listOf(cs.surfaceContainerHigh, cs.surfaceContainerHigh)))

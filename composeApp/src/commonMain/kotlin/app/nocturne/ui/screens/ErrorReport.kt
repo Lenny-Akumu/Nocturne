@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +80,7 @@ fun ReportDialog(report: ErrorReport?, onDismiss: () -> Unit) {
                 if (!manual) {
                     Text(t("Send a report so it gets fixed? The technical details and the recent app log are attached. No personal data, passwords or logins."), style = MaterialTheme.typography.bodyMedium)
                     Text(report!!.title, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp))
+                        color = MaterialTheme.colorScheme.error, modifier = Modifier.fillMaxWidth().clip(pxRound(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp))
                 } else {
                     Text(t("What happened, and what did you expect? Steps to repeat it help a lot."), style = MaterialTheme.typography.bodyMedium)
                 }
@@ -90,7 +93,7 @@ fun ReportDialog(report: ErrorReport?, onDismiss: () -> Unit) {
                 if (showLog) Text(
                     Errors.info() + "\n\n" + (report?.details?.take(1500)?.plus("\n\n") ?: "") + log,
                     style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp))
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(pxRound(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest).verticalScroll(rememberScrollState()).padding(8.dp),
                 )
                 if (!manual && !report!!.crash) Row(Modifier.clickable { dontAsk = !dontAsk }, verticalAlignment = Alignment.CenterVertically) {

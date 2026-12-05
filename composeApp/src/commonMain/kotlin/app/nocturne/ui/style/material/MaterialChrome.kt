@@ -1,5 +1,8 @@
 package app.nocturne.ui.style.material
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.demo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -132,7 +135,7 @@ fun MaterialSearchBar(modifier: Modifier = Modifier) {
     val nav = graph.navigator
     val cs = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(cs.surfaceContainerHigh)
+        modifier.fillMaxWidth().height(56.dp).clip(pxCircle).background(cs.surfaceContainerHigh)
             .clickable { nav.selectTab(Screen.Search) }.padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -160,7 +163,7 @@ fun MaterialMiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
     val dx = remember { Animatable(0f) }
     val dy = remember { Animatable(0f) }
     val swipe = with(LocalDensity.current) { 90.dp.toPx() }
-    val shape = RoundedCornerShape(32.dp)
+    val shape = pxRound(32.dp)
 
     // Tint with the artwork only when there is a seed; otherwise keep the app scheme (already artwork-based with dynamic color).
     val backdrop = LocalBackdrop.current
@@ -209,7 +212,7 @@ fun MaterialMiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                 .height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(track.artworkUrl, Modifier.size(46.dp), CircleShape)
+            Artwork(track.artworkUrl, Modifier.size(46.dp), pxCircle)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(track.title, style = MaterialTheme.typography.titleSmall, color = cs.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)

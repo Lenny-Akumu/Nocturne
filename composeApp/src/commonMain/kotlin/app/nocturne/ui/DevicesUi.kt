@@ -1,5 +1,8 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,7 +83,7 @@ expect fun rememberQrScanner(): (suspend () -> String?)?
 @Composable
 fun QrCode(text: String, modifier: Modifier = Modifier) {
     val m = remember(text) { runCatching { QrEncoder.encode(text) }.getOrNull() }
-    Box(modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).padding(12.dp)) {
+    Box(modifier.clip(pxRound(16.dp)).background(Color.White).padding(12.dp)) {
         if (m != null) Canvas(Modifier.fillMaxSize()) {
             val cell = size.minDimension / m.size
             for (y in m.indices) for (x in m.indices) {
@@ -128,7 +131,7 @@ private fun status(p: Peer, now: Long): String {
 
 @Composable
 private fun OnlineDot(online: Boolean) {
-    Box(Modifier.size(9.dp).clip(CircleShape).background(if (online) Color(0xFF34C759) else MaterialTheme.colorScheme.outline))
+    Box(Modifier.size(9.dp).clip(pxCircle).background(if (online) Color(0xFF34C759) else MaterialTheme.colorScheme.outline))
 }
 
 @Composable
@@ -173,7 +176,7 @@ fun DevicesSettings() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
-        Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Card(shape = pxRound(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
             Row(Modifier.padding(18.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Devices, null, Modifier.size(32.dp))
                 Spacer(Modifier.width(14.dp))
@@ -382,7 +385,7 @@ fun RemoteStrip(modifier: Modifier = Modifier) {
     val p = peers.firstOrNull { pr -> pr.online(now) && pr.state?.let { it.playing && it.track != null } == true } ?: return
     val s = p.state ?: return
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp))
+        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(pxRound(14.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .clickable(enabled = s.rc) { sync.playHere(p.info.id) }
             .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),

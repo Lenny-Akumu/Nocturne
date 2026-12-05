@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.rounded.Diversity3
 import app.nocturne.data.with
@@ -352,7 +355,7 @@ fun HistoryScreen(contentPadding: PaddingValues) {
 private fun FoldersHint() {
     val graph = AppGraph.instance
     Row(
-        Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth().clip(pxRound(20.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -453,7 +456,7 @@ private fun FolderCard(name: String, refs: List<CollectionRef>, onClick: () -> U
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
             val arts = refs.mapNotNull { it.artworkUrl }.take(4)
             if (arts.size >= 4) Column(Modifier.fillMaxSize()) {
-                arts.chunked(2).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Artwork(it, Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(0.dp)) } } }
+                arts.chunked(2).forEach { row -> Row(Modifier.weight(1f)) { row.forEach { Artwork(it, Modifier.weight(1f).fillMaxHeight(), pxRound(0.dp)) } } }
             } else Icon(Icons.Rounded.Folder, null, Modifier.size(56.dp), tint = cs.primary)
         }
         Spacer(Modifier.height(8.dp))

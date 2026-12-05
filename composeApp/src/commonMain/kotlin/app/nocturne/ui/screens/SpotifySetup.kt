@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -150,7 +153,7 @@ private fun Dots(step: Int, count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 2.dp)) {
         repeat(count) { i ->
             val cs = MaterialTheme.colorScheme
-            Box(Modifier.height(4.dp).width(if (i == step) 22.dp else 10.dp).clip(CircleShape).background(if (i <= step) cs.primary else cs.outlineVariant))
+            Box(Modifier.height(4.dp).width(if (i == step) 22.dp else 10.dp).clip(pxCircle).background(if (i <= step) cs.primary else cs.outlineVariant))
         }
     }
 }
@@ -158,7 +161,7 @@ private fun Dots(step: Int, count: Int) {
 @Composable
 private fun Title(n: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(24.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
             Text("$n", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
         }
         Box(Modifier.width(10.dp))
@@ -179,7 +182,7 @@ private fun Field(label: String?, value: String, copy: (String) -> Unit, copied:
     Column {
         label?.let { Text(t(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(start = 12.dp),
+            Modifier.fillMaxWidth().clip(pxRound(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(start = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(value, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))

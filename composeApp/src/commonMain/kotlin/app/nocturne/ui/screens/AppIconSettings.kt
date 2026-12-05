@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +79,7 @@ private fun IconRow(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun IconTile(label: String, selected: Boolean, onClick: () -> Unit, icon: @Composable (Modifier) -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = pxRound(14.dp)
     Column(
         Modifier.width(76.dp).clip(shape)
             .border(2.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)

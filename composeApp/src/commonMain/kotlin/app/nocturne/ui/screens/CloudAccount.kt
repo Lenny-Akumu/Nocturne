@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +84,7 @@ fun CloudAccountCard() {
         }
     }
 
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+    Card(shape = pxRound(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(18.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val s = st.session
             if (s == null) {
@@ -107,8 +110,8 @@ fun CloudAccountCard() {
                 val p = st.profile
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val avatar = p?.avatar ?: s.avatar
-                    if (avatar != null) Artwork(avatar, Modifier.size(52.dp).clip(CircleShape))
-                    else Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    if (avatar != null) Artwork(avatar, Modifier.size(52.dp).clip(pxCircle))
+                    else Box(Modifier.size(52.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
                         Text((p?.displayName ?: s.name ?: s.email ?: "?").take(1).uppercase(), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge)
                     }
                     Spacer(Modifier.width(14.dp))
@@ -121,7 +124,7 @@ fun CloudAccountCard() {
                 }
                 SyncLine(st.syncing, st.lastSync, st.error) { graph.cloud.syncNowAsync() }
                 Text(t("Library, playlists, settings and listening history sync automatically."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(pxRound(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (st.vaultOn) Icons.Rounded.Lock else Icons.Rounded.Key, null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {

@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -109,15 +112,15 @@ private fun RowHeader(title: String, onAll: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(t("See all"), color = cs.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAll).padding(8.dp))
+        Text(t("See all"), color = cs.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clip(pxRound(8.dp)).clickable(onClick = onAll).padding(8.dp))
     }
 }
 
 @Composable
 private fun Tile(art: String?, title: String, sub: String, radio: Boolean, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Column(Modifier.width(140.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
-        Artwork(art, Modifier.size(132.dp), RoundedCornerShape(if (radio) 66.dp else 14.dp), fallback = if (radio) Icons.Rounded.Radio else Icons.Rounded.Podcasts)
+    Column(Modifier.width(140.dp).clip(pxRound(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
+        Artwork(art, Modifier.size(132.dp), pxRound(if (radio) 66.dp else 14.dp), fallback = if (radio) Icons.Rounded.Radio else Icons.Rounded.Podcasts)
         Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         Text(sub, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

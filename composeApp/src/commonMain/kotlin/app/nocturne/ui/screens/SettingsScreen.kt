@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.BugReport
@@ -200,9 +203,9 @@ fun SettingsScreen(contentPadding: PaddingValues) {
         ).filter { it.isNotEmpty() }
         items(groups) { group ->
             Column(
-                Modifier.padding(horizontal = if (ios) 16.dp else 14.dp, vertical = 6.dp).clip(RoundedCornerShape(if (ios) 22.dp else if (fluent) 8.dp else 26.dp))
+                Modifier.padding(horizontal = if (ios) 16.dp else 14.dp, vertical = 6.dp).clip(pxRound(if (ios) 22.dp else if (fluent) 8.dp else 26.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .then(if (fluent) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)) else Modifier),
+                    .then(if (fluent) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, pxRound(8.dp)) else Modifier),
             ) {
                 group.forEachIndexed { i, c ->
                     ListItem(
@@ -210,7 +213,7 @@ fun SettingsScreen(contentPadding: PaddingValues) {
                         supportingContent = { Text(t(c.summary), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = {
                             if (ios) IosBadge(c.icon, categoryColor(c))
-                            else Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                            else Box(Modifier.size(42.dp).clip(pxRound(14.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                                 Icon(c.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
                             }
                         },
@@ -357,6 +360,9 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
                             if (s.christian) Choice("Startup sound", Icons.Rounded.MusicNote, s.christianChoir, listOf(false, true), { if (it) "Angel choir" else "“Glory to Jesus Christ”" }) { v -> set { it.copy(christianChoir = v) } }
                         } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
+                        if (s.designStyle == DesignStyle.PIXEL && !s.christian) {
+                            Choice("Pixel palette", Icons.Rounded.Palette, s.pixelVariant, app.nocturne.ui.style.pixel.PixelVariants.indices.toList(), { app.nocturne.ui.style.pixel.PixelVariants[it].name }) { v -> set { it.copy(pixelVariant = v) } }
+                        }
                         Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         Choice("Theme", Icons.Rounded.DarkMode, s.themeMode, ThemeMode.entries, { it.label }) { v -> set { it.copy(themeMode = v) } }
                         Header("Colors")
@@ -706,7 +712,7 @@ private fun Credits() {
     val cs = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerHigh).padding(16.dp),
+            .clip(pxRound(20.dp)).background(cs.surfaceContainerHigh).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         credits.forEach { (role, people) ->
@@ -715,7 +721,7 @@ private fun Credits() {
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     people.forEach { (nick, id) ->
                         Row(
-                            Modifier.clip(CircleShape).background(Color(0x295865F2)).clickable { uri.openUri("https://discord.com/users/$id") }
+                            Modifier.clip(pxCircle).background(Color(0x295865F2)).clickable { uri.openUri("https://discord.com/users/$id") }
                                 .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -799,7 +805,7 @@ private fun Chevron() {
 // iOS Settings-style rounded icon tile.
 @Composable
 private fun IosBadge(icon: ImageVector, color: Color) {
-    Box(Modifier.size(29.dp).clip(RoundedCornerShape(7.dp)).background(color), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(29.dp).clip(pxRound(7.dp)).background(color), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = Color.White, modifier = Modifier.size(19.dp))
     }
 }
@@ -903,8 +909,8 @@ private fun AccentPicker(selected: Long, onSelect: (Long) -> Unit) {
     FlowRow(rowModifier(false).padding(horizontal = 16.dp, vertical = if (ios) 14.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AccentPresets.forEach { c ->
             Box(
-                Modifier.size(44.dp).clip(CircleShape).background(Color(c))
-                    .border(if (c == selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                Modifier.size(44.dp).clip(pxCircle).background(Color(c))
+                    .border(if (c == selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, pxCircle)
                     .clickable { onSelect(c) },
                 contentAlignment = Alignment.Center,
             ) { if (c == selected) Icon(Icons.Rounded.Check, null, tint = Color.White) }

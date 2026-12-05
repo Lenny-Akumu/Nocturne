@@ -1,5 +1,8 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.scrollWithBar
 import androidx.compose.foundation.layout.Spacer
@@ -82,19 +85,19 @@ fun BoxScope.PartyReactions() {
     }
     flying.forEach { m -> key(m.id) { FlyingEmoji(m) { flying.remove(m) } } }
     Column(
-        Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).clip(RoundedCornerShape(24.dp))
+        Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).clip(pxRound(24.dp))
             .background(Color.Black.copy(alpha = 0.25f)).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Emojis.take(5).forEach { e ->
-            Text(e, fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable { party.say(e, reaction = true) }.padding(7.dp))
+            Text(e, fontSize = 22.sp, modifier = Modifier.clip(pxCircle).clickable { party.say(e, reaction = true) }.padding(7.dp))
         }
         val members by party.members.collectAsState()
         if (members.size > 1) Text("👥 ${members.size}", style = MaterialTheme.typography.labelSmall, color = Color.White, modifier = Modifier.padding(top = 2.dp, bottom = 2.dp))
         val unread = chat.count { !it.reaction }
-        Box(Modifier.clip(CircleShape).clickable { chatOpen = true }.padding(8.dp)) {
+        Box(Modifier.clip(pxCircle).clickable { chatOpen = true }.padding(8.dp)) {
             Icon(Icons.Rounded.ChatBubbleOutline, t("Chat"), Modifier.size(22.dp), tint = Color.White)
-            if (unread > 0) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            if (unread > 0) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary))
         }
     }
     if (chatOpen) PartyChatSheet { chatOpen = false }
@@ -112,7 +115,7 @@ fun PartyInviteLink(modifier: Modifier = Modifier) {
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(1800); copied = false } }
     Row(
-        modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        modifier.clip(pxRound(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(link)); copied = true }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -133,11 +136,11 @@ fun PartyMembers(modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         members.forEach { m ->
             Row(
-                Modifier.clip(CircleShape).background(if (m.me) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
+                Modifier.clip(pxCircle).background(if (m.me) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(20.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
                     Text(m.name.take(1).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimary)
                 }
                 Text(
@@ -190,14 +193,14 @@ fun PartyChatSheet(onDismiss: () -> Unit) {
             Suggestions()
             BarLazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(chat, key = { it.id }) { m ->
-                    Column(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Column(Modifier.clip(pxRound(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(m.from, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(m.text, style = if (m.reaction) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Emojis.forEach { e -> Text(e, fontSize = 22.sp, modifier = Modifier.clip(CircleShape).clickable { party.say(e, reaction = true) }.padding(6.dp)) }
+                Emojis.forEach { e -> Text(e, fontSize = 22.sp, modifier = Modifier.clip(pxCircle).clickable { party.say(e, reaction = true) }.padding(6.dp)) }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(text, { text = it }, placeholder = { Text(t("Message")) }, singleLine = true, modifier = Modifier.weight(1f))
@@ -221,7 +224,7 @@ private fun Suggestions() {
         open.forEach { s ->
             val mine = party.myVoteName in s.voters
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                app.nocturne.ui.components.Artwork(s.track.artworkUrl, Modifier.size(40.dp), RoundedCornerShape(8.dp))
+                app.nocturne.ui.components.Artwork(s.track.artworkUrl, Modifier.size(40.dp), pxRound(8.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(s.track.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -230,7 +233,7 @@ private fun Suggestions() {
                 Text(
                     "👍 ${s.voters.size}", style = MaterialTheme.typography.labelLarge,
                     color = if (mine) cs.onPrimary else cs.onSurface,
-                    modifier = Modifier.clip(CircleShape).background(if (mine) cs.primary else cs.surfaceContainerHigh).clickable { party.vote(s.id, !mine) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.clip(pxCircle).background(if (mine) cs.primary else cs.surfaceContainerHigh).clickable { party.vote(s.id, !mine) }.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
                 if (hosting.isNotEmpty()) {
                     Spacer(Modifier.width(6.dp))

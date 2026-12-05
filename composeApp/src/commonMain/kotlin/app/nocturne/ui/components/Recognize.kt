@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -87,7 +90,7 @@ private fun RecognizeDialog(onDismiss: () -> Unit) {
                     }
                     is Recognizer.Outcome.Found -> {
                         val song = o.song
-                        Artwork(song.match?.artworkUrl, Modifier.size(140.dp), RoundedCornerShape(18.dp))
+                        Artwork(song.match?.artworkUrl, Modifier.size(140.dp), pxRound(18.dp))
                         Text(song.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Text(listOfNotNull(song.artist, song.album).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                         song.match?.let { m ->

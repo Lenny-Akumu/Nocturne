@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.blur
@@ -103,9 +106,9 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
                         val big = i == 0
                         Column(Modifier.width(if (big) 116.dp else 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box {
-                                Artwork(art, Modifier.size(if (big) 108.dp else 84.dp), CircleShape)
+                                Artwork(art, Modifier.size(if (big) 108.dp else 84.dp), pxCircle)
                                 Box(
-                                    Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape)
+                                    Modifier.align(Alignment.BottomEnd).size(26.dp).clip(pxCircle)
                                         .background(if (big) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
                                     contentAlignment = Alignment.Center,
                                 ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (big) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) }
@@ -127,8 +130,8 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
                             TrackRow(track, onClick = { graph.player.play(topTracks.map { it.first }, i, t("Top tracks")) }, modifier = Modifier.weight(1f), index = i + 1)
                             Text("×$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
                         }
-                        Box(Modifier.padding(start = 12.dp, end = 4.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
-                            Box(Modifier.fillMaxWidth(n / top).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+                        Box(Modifier.padding(start = 12.dp, end = 4.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(pxCircle).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
+                            Box(Modifier.fillMaxWidth(n / top).height(3.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
                         }
                     }
                 }
@@ -143,7 +146,7 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
 private fun StatsCard(title: String, subtitle: String?, content: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(pxRound(22.dp))
             .background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(16.dp),
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -157,14 +160,14 @@ private fun StatsCard(title: String, subtitle: String?, content: @Composable () 
 private fun PeriodTabs(selected: Int, onSelect: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(CircleShape).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(pxCircle).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(4.dp),
     ) {
         periods.forEachIndexed { i, (label, _) ->
             val on = i == selected
             Text(
                 t(label), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else null, maxLines = 1,
                 color = if (on) cs.onPrimary else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = Modifier.weight(1f).clip(CircleShape).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onSelect(i) }.padding(vertical = 9.dp),
+                modifier = Modifier.weight(1f).clip(pxCircle).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onSelect(i) }.padding(vertical = 9.dp),
             )
         }
     }
@@ -176,14 +179,14 @@ private fun SourcesCard(sources: List<Map.Entry<String, Int>>) {
     fun color(k: String) = runCatching { app.nocturne.model.Source.valueOf(k).brandColor }.getOrNull() ?: androidx.compose.ui.graphics.Color.Gray
     fun label(k: String) = runCatching { app.nocturne.model.Source.valueOf(k).label }.getOrNull() ?: k.lowercase()
     StatsCard(t("Where you listen"), null) {
-        Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
+        Row(Modifier.fillMaxWidth().height(14.dp).clip(pxCircle)) {
             sources.forEach { (k, n) -> Box(Modifier.weight(n / total).fillMaxHeight().background(color(k))) }
         }
         Spacer(Modifier.height(10.dp))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             sources.forEach { (k, n) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(color(k)))
+                    Box(Modifier.size(10.dp).clip(pxCircle).background(color(k)))
                     Text(" " + label(k) + " · ${(n * 100 / total).toInt()}%", style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -225,7 +228,7 @@ private fun HeroCard(period: String, minutes: Long, plays: Int, top: Pair<app.no
     val white = androidx.compose.ui.graphics.Color.White
     val shown by androidx.compose.animation.core.animateIntAsState(minutes.toInt(), androidx.compose.animation.core.tween(900), label = "min")
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(210.dp).clip(RoundedCornerShape(28.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(210.dp).clip(pxRound(28.dp))
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primary, cs.tertiary))),
     ) {
         top?.first?.artworkUrl?.let { art -> Artwork(art, Modifier.matchParentSize().blur(36.dp).alpha(0.55f)) }
@@ -244,7 +247,7 @@ private fun HeroCard(period: String, minutes: Long, plays: Int, top: Pair<app.no
         }
         top?.let { (track, n) ->
             Column(Modifier.align(Alignment.TopEnd).padding(16.dp).width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Artwork(track.artworkUrl, Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)))
+                Artwork(track.artworkUrl, Modifier.size(84.dp).clip(pxRound(18.dp)))
                 Text("#1 · ×$n", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = white, modifier = Modifier.padding(top = 4.dp))
                 Text(track.title, style = MaterialTheme.typography.labelSmall, color = white.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -260,7 +263,7 @@ private fun Bars(values: List<Float>, labels: List<String>, highlight: Int, modi
         Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             values.forEachIndexed { i, v ->
                 val h by androidx.compose.animation.core.animateFloatAsState((v / max).coerceIn(0.02f, 1f), androidx.compose.animation.core.tween(600, delayMillis = i * 12), label = "bar")
-                Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                Box(Modifier.weight(1f).fillMaxHeight(h).clip(pxRound(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
                     .background(
                         if (i == highlight) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cs.tertiary, cs.primary))
                         else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cs.primary.copy(alpha = 0.55f), cs.primary.copy(alpha = 0.2f))),
@@ -319,8 +322,8 @@ private fun ListeningClock(plays: List<app.nocturne.data.PlayEvent>) {
                     val share = n * 100 / hours.sum().coerceAtLeast(1)
                     Column {
                         Text(t(name) + " · $share%", style = MaterialTheme.typography.labelMedium)
-                        Box(Modifier.width(110.dp).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
-                            Box(Modifier.fillMaxWidth(share / 100f).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                        Box(Modifier.width(110.dp).height(5.dp).clip(pxCircle).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
+                            Box(Modifier.fillMaxWidth(share / 100f).height(5.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary))
                         }
                     }
                 }
@@ -333,10 +336,10 @@ private fun ListeningClock(plays: List<app.nocturne.data.PlayEvent>) {
 private fun StatCard(emoji: String, label: String, value: String, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     Row(
-        modifier.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(14.dp),
+        modifier.clip(pxRound(20.dp)).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 18.sp) }
+        Box(Modifier.size(38.dp).clip(pxCircle).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 18.sp) }
         Spacer(Modifier.width(10.dp))
         Column {
             Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = cs.primary, maxLines = 1)
@@ -381,8 +384,8 @@ fun SmartMixes(onPlay: (List<app.nocturne.model.Track>, String) -> Unit) {
         Text(t("Your mixes"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(mixes) { (title, tracks) ->
-                Column(Modifier.width(150.dp).clip(RoundedCornerShape(18.dp)).clickable { onPlay(tracks, t(title)) }.padding(4.dp)) {
-                    Box(Modifier.size(142.dp).clip(RoundedCornerShape(16.dp))) {
+                Column(Modifier.width(150.dp).clip(pxRound(18.dp)).clickable { onPlay(tracks, t(title)) }.padding(4.dp)) {
+                    Box(Modifier.size(142.dp).clip(pxRound(16.dp))) {
                         val arts = tracks.mapNotNull { it.artworkUrl }.distinct().take(4)
                         if (arts.size >= 4) Column {
                             Row { Artwork(arts[0], Modifier.size(71.dp)); Artwork(arts[1], Modifier.size(71.dp)) }
@@ -438,7 +441,7 @@ internal fun AchievementsRow() {
         items(list, key = { it.id }) { a ->
             val on = a.id in got
             Column(
-                Modifier.width(132.dp).height(150.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                Modifier.width(132.dp).height(150.dp).clip(pxRound(18.dp))
                     .background(if (on) cs.primaryContainer else cs.surfaceContainerHigh.copy(alpha = 0.6f))
                     .padding(12.dp),
             ) {

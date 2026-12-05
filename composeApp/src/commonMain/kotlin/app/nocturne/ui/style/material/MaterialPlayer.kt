@@ -1,5 +1,7 @@
 package app.nocturne.ui.style.material
 
+import app.nocturne.ui.kit.materialLike
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -355,7 +357,7 @@ fun MaterialToggle(checked: Boolean, onClick: () -> Unit, label: String?, modifi
 // Player action row: Material lays children out as an equal-width segmented button group.
 @Composable
 fun ActionsLayout(modifier: Modifier, content: @Composable () -> Unit) {
-    if (LocalDesignStyle.current != DesignStyle.MATERIAL) {
+    if (!LocalDesignStyle.current.materialLike) {
         Row(modifier, horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { content() }
         return
     }

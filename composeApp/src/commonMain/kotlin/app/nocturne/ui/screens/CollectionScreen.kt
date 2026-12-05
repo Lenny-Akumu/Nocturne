@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.foundation.horizontalScroll
@@ -606,8 +609,8 @@ private fun SelectionBar(
     val cs = MaterialTheme.colorScheme
     val none = picked.isEmpty()
     Row(
-        modifier.padding(horizontal = 12.dp).fillMaxWidth().shadow(10.dp, RoundedCornerShape(28.dp))
-            .background(cs.secondaryContainer, RoundedCornerShape(28.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
+        modifier.padding(horizontal = 12.dp).fillMaxWidth().shadow(10.dp, pxRound(28.dp))
+            .background(cs.secondaryContainer, pxRound(28.dp)).padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, t("Cancel")) }
@@ -702,7 +705,7 @@ private fun LinkedBar(id: String) {
     var busy by remember { mutableStateOf(false) }
     val src = app.nocturne.data.LinkedPlaylists.sourceOf(origin)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(pxRound(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

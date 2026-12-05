@@ -1,5 +1,10 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.style.pixel.coverFilter
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,10 +51,19 @@ private fun PlainArtwork(url: String?, modifier: Modifier, shape: Shape, fallbac
         else if (url != null) {
             val candidates = remember(url) { listOf(upscaleArtwork(url)) + artworkFallbacks(url) }
             var attempt by remember(url) { mutableIntStateOf(0) }
+            val pixel = app.nocturne.ui.style.pixel.LocalPixelArt.current
+            val ctx = coil3.compose.LocalPlatformContext.current
+            val src = candidates[attempt.coerceAtMost(candidates.lastIndex)]
             SubcomposeAsyncImage(
-                model = candidates[attempt.coerceAtMost(candidates.lastIndex)],
+                model = if (pixel == null) src else remember(src, pixel.coverPx) {
+                    // decoded tiny, then blown up without smoothing: real pixels
+                    coil3.request.ImageRequest.Builder(ctx).data(src).size(pixel.coverPx, pixel.coverPx)
+                        .precision(coil3.size.Precision.EXACT).memoryCacheKey("px${pixel.coverPx}:$src").build()
+                },
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = if (pixel == null) androidx.compose.ui.graphics.FilterQuality.Low else androidx.compose.ui.graphics.FilterQuality.None,
+                colorFilter = pixel?.coverFilter(),
                 modifier = Modifier.fillMaxSize(),
                 onError = { if (attempt < candidates.lastIndex) attempt++ },
                 error = { Placeholder(fallback) },
@@ -73,4 +87,6 @@ fun CollectionType.fallbackIcon(): ImageVector = when (this) {
 }
 
 @Composable
-fun CollectionType.shape(): Shape = if (this == CollectionType.ARTIST) CircleShape else MaterialTheme.shapes.medium
+fun CollectionType.shape(): Shape = if (this == CollectionType.ARTIST) {
+    if (app.nocturne.ui.style.pixel.LocalPixelArt.current != null) app.nocturne.ui.style.pixel.PixelCircleShape else pxCircle
+} else MaterialTheme.shapes.medium

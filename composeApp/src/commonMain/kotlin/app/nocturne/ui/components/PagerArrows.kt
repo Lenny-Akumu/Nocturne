@@ -1,5 +1,8 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +36,7 @@ fun PagerArrows(state: LazyListState, modifier: Modifier = Modifier) {
         listOf(false, true).forEach { fwd ->
             val enabled = if (fwd) state.canScrollForward else state.canScrollBackward
             Box(
-                Modifier.size(34.dp).clip(CircleShape).background(cs.surfaceContainerHigh).alpha(if (enabled) 1f else 0.4f)
+                Modifier.size(34.dp).clip(pxCircle).background(cs.surfaceContainerHigh).alpha(if (enabled) 1f else 0.4f)
                     .clickable(enabled = enabled) {
                         scope.launch {
                             val target = state.firstVisibleItemIndex + if (fwd) step() else -step()
@@ -59,7 +62,7 @@ fun androidx.compose.foundation.layout.BoxScope.EdgeArrows(state: LazyListState)
         val enabled = if (fwd) state.canScrollForward else state.canScrollBackward
         if (enabled) Box(
             Modifier.align(if (fwd) Alignment.CenterEnd else Alignment.CenterStart)
-                .padding(horizontal = 6.dp).size(40.dp).clip(CircleShape)
+                .padding(horizontal = 6.dp).size(40.dp).clip(pxCircle)
                 .background(cs.surfaceContainerHighest.copy(alpha = 0.92f))
                 .clickable {
                     scope.launch {

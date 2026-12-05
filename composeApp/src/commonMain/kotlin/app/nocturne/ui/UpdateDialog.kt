@@ -1,5 +1,8 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.i18n.t
 import androidx.compose.animation.AnimatedVisibility
@@ -82,7 +85,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(42.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     Spacer(Modifier.width(14.dp))

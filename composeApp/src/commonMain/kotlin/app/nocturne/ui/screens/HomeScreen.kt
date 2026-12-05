@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.kit.materialLike
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.layout.Box
 import app.nocturne.ui.seasonalStop
@@ -161,7 +163,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         ArchHome(contentPadding, listState, picks, shown) { list, i, title -> playTrack(list, i, title) }
         return
     }
-    if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.MATERIAL) {
+    if (app.nocturne.ui.kit.LocalDesignStyle.current.materialLike) {
         app.nocturne.ui.style.material.MaterialHome(
             contentPadding, listState, refreshing, { reload++ }, greeting(), picks, shown, errors,
             onPlay = { list, i, title -> playTrack(list, i, title) },
@@ -169,7 +171,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         return
     }
     // Aurora (Windows) shares the glass home layout: mix heroes, moods, grouped picks
-    if (app.nocturne.ui.kit.LocalDesignStyle.current != app.nocturne.data.DesignStyle.MATERIAL) {
+    if (!app.nocturne.ui.kit.LocalDesignStyle.current.materialLike) {
         app.nocturne.ui.style.glass.GlassHome(
             contentPadding, listState, shown, picks, errors, refreshing, { reload++ },
             play = { list, i, title -> playTrack(list, i, title) },

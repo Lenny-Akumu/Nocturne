@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,7 +71,7 @@ fun CustomColorsDialog(onDismiss: () -> Unit) {
                 ColorRole.entries.forEach { r ->
                     val custom = s.customColors[r.key]
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { editing = r }.padding(horizontal = 8.dp, vertical = 10.dp),
+                        Modifier.fillMaxWidth().clip(pxRound(12.dp)).clickable { editing = r }.padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         MiniWindow(r, Modifier.size(78.dp, 54.dp))
@@ -115,10 +118,10 @@ fun ColorPickerDialog(title: String, initial: Color, onDismiss: () -> Unit, onPi
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(14.dp)).background(color).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)))
+                Box(Modifier.fillMaxWidth().height(56.dp).clip(pxRound(14.dp)).background(color).border(1.dp, MaterialTheme.colorScheme.outline, pxRound(14.dp)))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Swatches.forEach { c ->
-                        Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).clickable { set(Color(c)) })
+                        Box(Modifier.size(28.dp).clip(pxCircle).background(Color(c)).border(1.dp, MaterialTheme.colorScheme.outline, pxCircle).clickable { set(Color(c)) })
                     }
                 }
                 Track(Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f % 360f, 1f, 1f) }))
@@ -139,7 +142,7 @@ fun ColorPickerDialog(title: String, initial: Color, onDismiss: () -> Unit, onPi
 }
 
 @Composable
-private fun Track(brush: Brush) = Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(brush))
+private fun Track(brush: Brush) = Box(Modifier.fillMaxWidth().height(8.dp).clip(pxRound(4.dp)).background(brush))
 
 private fun hex(c: Color) = "#" + (c.toArgb() and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
 
@@ -166,7 +169,7 @@ private fun hsv(c: Color): FloatArray {
 private fun MiniWindow(focus: ColorRole?, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val big = focus == null
-    val r = RoundedCornerShape(if (big) 12.dp else 8.dp)
+    val r = pxRound(if (big) 12.dp else 8.dp)
     fun c(role: ColorRole, normal: Color): Color = when {
         big -> normal
         focus == role -> Hi
@@ -182,37 +185,37 @@ private fun MiniWindow(focus: ColorRole?, modifier: Modifier) {
     Box(modifier.clip(r).background(bg).border(edgeW, edge, r).padding(pad)) {
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(if (big) 70.dp else 22.dp).height(line + 2.dp).clip(RoundedCornerShape(3.dp)).background(c(ColorRole.TEXT, cs.onSurface)))
-                Box(Modifier.width(if (big) 34.dp else 12.dp).height(line + 2.dp).clip(CircleShape).background(c(ColorRole.SELECTED, cs.secondaryContainer)))
+                Box(Modifier.width(if (big) 70.dp else 22.dp).height(line + 2.dp).clip(pxRound(3.dp)).background(c(ColorRole.TEXT, cs.onSurface)))
+                Box(Modifier.width(if (big) 34.dp else 12.dp).height(line + 2.dp).clip(pxCircle).background(c(ColorRole.SELECTED, cs.secondaryContainer)))
                 Spacer(Modifier.weight(1f))
-                Box(Modifier.width(if (big) 30.dp else 10.dp).height(line).clip(RoundedCornerShape(3.dp)).background(c(ColorRole.ERROR, cs.error)))
+                Box(Modifier.width(if (big) 30.dp else 10.dp).height(line).clip(pxRound(3.dp)).background(c(ColorRole.ERROR, cs.error)))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Column(
-                    Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(c(ColorRole.CARD, cs.surfaceContainer))
-                        .border(if (focus == ColorRole.BORDER) 2.dp else 1.dp, edge, RoundedCornerShape(6.dp)).padding(gap),
+                    Modifier.weight(1f).clip(pxRound(6.dp)).background(c(ColorRole.CARD, cs.surfaceContainer))
+                        .border(if (focus == ColorRole.BORDER) 2.dp else 1.dp, edge, pxRound(6.dp)).padding(gap),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     repeat(if (big) 3 else 2) { i ->
                         Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(if (big) 16.dp else 6.dp).clip(RoundedCornerShape(3.dp)).background(accent.copy(alpha = 0.35f + i * 0.2f)))
+                            Box(Modifier.size(if (big) 16.dp else 6.dp).clip(pxRound(3.dp)).background(accent.copy(alpha = 0.35f + i * 0.2f)))
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Box(Modifier.width(if (big) 60.dp else 18.dp).height(line).clip(RoundedCornerShape(2.dp)).background(c(ColorRole.TEXT, cs.onSurface)))
-                                Box(Modifier.width(if (big) 40.dp else 12.dp).height(line - 1.dp).clip(RoundedCornerShape(2.dp)).background(c(ColorRole.MUTED, cs.onSurfaceVariant)))
+                                Box(Modifier.width(if (big) 60.dp else 18.dp).height(line).clip(pxRound(2.dp)).background(c(ColorRole.TEXT, cs.onSurface)))
+                                Box(Modifier.width(if (big) 40.dp else 12.dp).height(line - 1.dp).clip(pxRound(2.dp)).background(c(ColorRole.MUTED, cs.onSurfaceVariant)))
                             }
                         }
                     }
                 }
                 Column(
-                    Modifier.width(if (big) 84.dp else 26.dp).clip(RoundedCornerShape(6.dp)).background(c(ColorRole.RAISED, cs.surfaceContainerHigh)).padding(gap),
+                    Modifier.width(if (big) 84.dp else 26.dp).clip(pxRound(6.dp)).background(c(ColorRole.RAISED, cs.surfaceContainerHigh)).padding(gap),
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    repeat(2) { Box(Modifier.fillMaxWidth().height(line).clip(RoundedCornerShape(2.dp)).background(c(ColorRole.TEXT, cs.onSurface.copy(alpha = 0.7f)))) }
-                    Box(Modifier.fillMaxWidth().height(if (big) 18.dp else 7.dp).clip(CircleShape).background(accent))
+                    repeat(2) { Box(Modifier.fillMaxWidth().height(line).clip(pxRound(2.dp)).background(c(ColorRole.TEXT, cs.onSurface.copy(alpha = 0.7f)))) }
+                    Box(Modifier.fillMaxWidth().height(if (big) 18.dp else 7.dp).clip(pxCircle).background(accent))
                 }
             }
-            if (big) Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(cs.surfaceContainerHigh)) {
-                Box(Modifier.fillMaxWidth(0.45f).height(4.dp).clip(CircleShape).background(cs.primary))
+            if (big) Box(Modifier.fillMaxWidth().height(4.dp).clip(pxCircle).background(cs.surfaceContainerHigh)) {
+                Box(Modifier.fillMaxWidth(0.45f).height(4.dp).clip(pxCircle).background(cs.primary))
             }
         }
     }

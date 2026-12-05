@@ -1,5 +1,10 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import app.nocturne.ui.components.likePop
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.Animatable
@@ -64,7 +69,7 @@ import app.nocturne.ui.theme.LocalBackdrop
 
 @Composable
 fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifier) {
-    if (!wide && app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.MATERIAL) {
+    if (!wide && app.nocturne.ui.kit.LocalDesignStyle.current.materialLike) {
         app.nocturne.ui.style.material.MaterialMiniPlayer(onExpand, modifier)
         return
     }
@@ -77,7 +82,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
     val seed = if (settings.playerArtworkTint) rememberArtworkSeed(track.artworkUrl) else null
     val dark = settings.playerBackground != PlayerBackground.SOLID || isDark(settings)
     val glass = app.nocturne.ui.LocalGlass.current != null
-    val shape = RoundedCornerShape(if (glass) 26.dp else if (wide) 18.dp else 16.dp)
+    val shape = pxRound(if (glass) 26.dp else if (wide) 18.dp else 16.dp)
     val menu = app.nocturne.ui.components.LocalTrackMenu.current
     val scope = rememberCoroutineScope()
     val dx = remember { Animatable(0f) }
@@ -144,7 +149,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
         }
         Column {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(track.artworkUrl, Modifier.size(if (wide) 52.dp else 46.dp), RoundedCornerShape(10.dp))
+            Artwork(track.artworkUrl, Modifier.size(if (wide) 52.dp else 46.dp), pxRound(10.dp))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

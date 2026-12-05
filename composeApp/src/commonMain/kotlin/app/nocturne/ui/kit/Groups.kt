@@ -1,5 +1,10 @@
 package app.nocturne.ui.kit
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,16 +56,17 @@ fun GroupedColumn(modifier: Modifier = Modifier, side: Dp = 16.dp, segmented: Bo
     val split = segmented && style != DesignStyle.GLASS && !tui
     val bg = when (style) {
         DesignStyle.GLASS -> cs.surfaceContainerLow
-        DesignStyle.MATERIAL -> cs.surfaceContainerHigh
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> cs.surfaceContainerHigh
         // WinUI CardBackgroundFillColorDefault: works on the page and on sheets.
         DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.7f)
     }
     val stroke = when (style) { DesignStyle.WINDOWS -> cs.outlineVariant; DesignStyle.TERMINAL, DesignStyle.ARCH -> cs.outline; else -> null }
     val sep = if (tui) cs.outlineVariant.copy(alpha = 0.4f) else cs.outlineVariant
     val hair = if (style == DesignStyle.GLASS) 0.5.dp else 1.dp
-    val outer = when (style) { DesignStyle.GLASS -> 22.dp; DesignStyle.MATERIAL -> 20.dp; DesignStyle.TERMINAL, DesignStyle.ARCH -> 0.dp; DesignStyle.WINDOWS, DesignStyle.LINUX -> 8.dp }
+    val outer = when (style) { DesignStyle.GLASS -> 22.dp; DesignStyle.MATERIAL, DesignStyle.PIXEL -> 20.dp; DesignStyle.TERMINAL, DesignStyle.ARCH -> 0.dp; DesignStyle.WINDOWS, DesignStyle.LINUX -> 8.dp }
     val inner = if (!split) 0.dp else if (style == DesignStyle.WINDOWS) 8.dp else 4.dp
     val gap = if (!split) 0.dp else if (style == DesignStyle.WINDOWS) 4.dp else 2.dp
+    val pixelTile: Shape? = if (app.nocturne.ui.style.pixel.LocalPixelArt.current != null) pxRound(0.dp) else null
     SubcomposeLayout(modifier) { constraints ->
         val w = constraints.maxWidth
         val sidePx = side.roundToPx()
@@ -85,7 +91,7 @@ fun GroupedColumn(modifier: Modifier = Modifier, side: Dp = 16.dp, segmented: Bo
                 if (k > 0) follows[i] = true
                 val top = if (k == 0) outer else inner
                 val bottom = if (k == run.lastIndex) outer else inner
-                shapes[i] = RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+                shapes[i] = pixelTile ?: androidx.compose.foundation.shape.RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
             }
         }
         val gapPx = gap.roundToPx()
@@ -96,7 +102,7 @@ fun GroupedColumn(modifier: Modifier = Modifier, side: Dp = 16.dp, segmented: Bo
             val top = ys[run.first()]
             val h = ys[run.last()] + placeables[run.last()].height - top
             val tiles = if (split) run.map { Triple(ys[it] - top, placeables[it].height, shapes[it]!!) }
-            else listOf(Triple(0, h, RoundedCornerShape(outer)))
+            else listOf(Triple(0, h, pixelTile ?: androidx.compose.foundation.shape.RoundedCornerShape(outer)))
             val seps = if (split) emptyList() else run.zipWithNext { a, b -> (ys[b] - top).toFloat() to rows[a]!!.inset.toPx() }
             subcompose("bg$ri") {
                 Box(
@@ -135,7 +141,7 @@ fun OptionHeader(title: String, modifier: Modifier = Modifier, icon: ImageVector
     val cs = MaterialTheme.colorScheme
     val pad = when (style) {
         DesignStyle.GLASS -> PaddingValues(start = side + 16.dp, end = side + 16.dp, top = 24.dp, bottom = 7.dp)
-        DesignStyle.MATERIAL -> PaddingValues(start = side + 16.dp, end = side + 16.dp, top = 20.dp, bottom = 8.dp)
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> PaddingValues(start = side + 16.dp, end = side + 16.dp, top = 20.dp, bottom = 8.dp)
         DesignStyle.TERMINAL, DesignStyle.ARCH -> PaddingValues(start = side, end = side, top = 22.dp, bottom = 6.dp)
         DesignStyle.WINDOWS, DesignStyle.LINUX -> PaddingValues(start = side + 4.dp, end = side + 4.dp, top = 20.dp, bottom = 8.dp)
     }
@@ -146,7 +152,7 @@ fun OptionHeader(title: String, modifier: Modifier = Modifier, icon: ImageVector
         }
         when (style) {
             DesignStyle.GLASS -> Text(title.uppercase(), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            DesignStyle.MATERIAL -> Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary)
+            DesignStyle.MATERIAL, DesignStyle.PIXEL -> Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary)
             DesignStyle.TERMINAL, DesignStyle.ARCH -> {
                 Text("[ ${title.lowercase()} ]", style = MaterialTheme.typography.titleSmall, color = cs.primary, maxLines = 1)
                 Box(Modifier.weight(1f).padding(start = 8.dp).height(1.dp).background(cs.outline))

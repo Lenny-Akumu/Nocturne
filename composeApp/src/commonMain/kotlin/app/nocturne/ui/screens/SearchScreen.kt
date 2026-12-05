@@ -1,5 +1,10 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
+import app.nocturne.ui.kit.materialLike
+
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.BarLazyVerticalGrid
 import app.nocturne.ui.textInput
@@ -228,7 +233,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
             value = s.query,
             onValueChange = { s.query = it },
             modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).textInput().padding(horizontal = 16.dp, vertical = 8.dp)
-                .then(if (design == DesignStyle.GLASS) Modifier.liquidGlass(CircleShape, 6.dp) else Modifier),
+                .then(if (design == DesignStyle.GLASS) Modifier.liquidGlass(pxCircle, 6.dp) else Modifier),
             placeholder = { Text(t("Search songs, artists"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
@@ -236,7 +241,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 else IconButton(onClick = { app.nocturne.ui.components.Recognize.open = true }) { Icon(Icons.Rounded.GraphicEq, t("What's playing?")) }
             },
             singleLine = true,
-            shape = if (design == DesignStyle.WINDOWS) RoundedCornerShape(4.dp) else CircleShape,
+            shape = if (design == DesignStyle.WINDOWS) pxRound(4.dp) else pxCircle,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             colors = when (design) {
@@ -258,7 +263,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     unfocusedIndicatorColor = cs.onSurfaceVariant.copy(alpha = 0.6f),
                     disabledIndicatorColor = Color.Transparent,
                 )
-                DesignStyle.MATERIAL -> TextFieldDefaults.colors(
+                DesignStyle.MATERIAL, DesignStyle.PIXEL -> TextFieldDefaults.colors(
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
@@ -344,7 +349,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                                     )
                                 }
                             },
-                            leadingContent = { app.nocturne.ui.components.Artwork(h.artworkUrl, Modifier.size(52.dp), RoundedCornerShape(8.dp)) },
+                            leadingContent = { app.nocturne.ui.components.Artwork(h.artworkUrl, Modifier.size(52.dp), pxRound(8.dp)) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clickable { playHit(h) },
                         )

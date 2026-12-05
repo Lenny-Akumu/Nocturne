@@ -1,5 +1,8 @@
 package app.nocturne.ui.style.material
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.seasonalStop
 import app.nocturne.ui.demo
@@ -176,7 +179,7 @@ private fun ShelfHeader(title: String, source: Source? = null, action: String? =
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (action != null && onAction != null) {
             Box(
-                Modifier.height(40.dp).clip(CircleShape).combinedClickable(onClick = onAction).padding(horizontal = 12.dp),
+                Modifier.height(40.dp).clip(pxCircle).combinedClickable(onClick = onAction).padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(action, style = MaterialTheme.typography.labelLarge, color = cs.primary) }
         }
@@ -219,15 +222,15 @@ private fun CompactRow(track: Track, modifier: Modifier, onClick: () -> Unit) {
     val player by graph.player.state.collectAsState()
     val current = player.current?.key == track.key
     Row(
-        modifier.height(64.dp).clip(RoundedCornerShape(16.dp)).background(if (current) cs.secondaryContainer else cs.surfaceContainer)
+        modifier.height(64.dp).clip(pxRound(16.dp)).background(if (current) cs.secondaryContainer else cs.surfaceContainer)
             .onRightClick { menu(track, TrackMenuContext()) }
             .combinedClickable(onClick = onClick, onLongClick = { menu(track, TrackMenuContext()) })
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp)) {
-            Artwork(track.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(12.dp))
-            if (current) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+            Artwork(track.artworkUrl, Modifier.fillMaxSize(), pxRound(12.dp))
+            if (current) Box(Modifier.fillMaxSize().clip(pxRound(12.dp)).background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
                 EqBars(player.isPlaying, Modifier.size(20.dp), Color.White)
             }
         }
@@ -322,7 +325,7 @@ private fun KeylineHero(tracks: List<Track>, onPlay: (Int) -> Unit) {
 @Composable
 private fun HeroItem(track: Track, large: Float, onClick: () -> Unit, onMenu: () -> Unit) {
     val settings by AppGraph.instance.settings.state.collectAsState()
-    val shape = RoundedCornerShape(28.dp)
+    val shape = pxRound(28.dp)
     Box(Modifier.fillMaxSize().clip(shape).onRightClick(onMenu).combinedClickable(onClick = onClick, onLongClick = onMenu)) {
         Artwork(track.artworkUrl, Modifier.fillMaxSize(), shape)
         // Caption fades in as the item reaches the large keyline.
@@ -353,15 +356,15 @@ private fun MixesRow(onPlay: (List<Track>, String) -> Unit) {
         LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items(mixes) { (title, tracks) ->
                 Column(
-                    Modifier.width(100.dp).clip(RoundedCornerShape(20.dp)).combinedClickable(onClick = { onPlay(tracks, t(title)) }).padding(6.dp),
+                    Modifier.width(100.dp).clip(pxRound(20.dp)).combinedClickable(onClick = { onPlay(tracks, t(title)) }).padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val arts = tracks.mapNotNull { it.artworkUrl }.distinct().take(4)
-                    Box(Modifier.size(84.dp).clip(CircleShape).background(cs.surfaceContainerHighest)) {
+                    Box(Modifier.size(84.dp).clip(pxCircle).background(cs.surfaceContainerHighest)) {
                         if (arts.size >= 4) Column {
-                            Row { Artwork(arts[0], Modifier.size(42.dp), RoundedCornerShape(0.dp)); Artwork(arts[1], Modifier.size(42.dp), RoundedCornerShape(0.dp)) }
-                            Row { Artwork(arts[2], Modifier.size(42.dp), RoundedCornerShape(0.dp)); Artwork(arts[3], Modifier.size(42.dp), RoundedCornerShape(0.dp)) }
-                        } else Artwork(arts.firstOrNull(), Modifier.fillMaxSize(), CircleShape)
+                            Row { Artwork(arts[0], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[1], Modifier.size(42.dp), pxRound(0.dp)) }
+                            Row { Artwork(arts[2], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[3], Modifier.size(42.dp), pxRound(0.dp)) }
+                        } else Artwork(arts.firstOrNull(), Modifier.fillMaxSize(), pxCircle)
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(t(title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -397,11 +400,11 @@ private fun SongTile(track: Track, onClick: () -> Unit) {
     val menu = LocalTrackMenu.current
     val cs = MaterialTheme.colorScheme
     Column(
-        Modifier.width(144.dp).clip(RoundedCornerShape(20.dp))
+        Modifier.width(144.dp).clip(pxRound(20.dp))
             .onRightClick { menu(track, TrackMenuContext()) }
             .combinedClickable(onClick = onClick, onLongClick = { menu(track, TrackMenuContext()) }),
     ) {
-        Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(24.dp))
+        Artwork(track.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), pxRound(24.dp))
         Spacer(Modifier.height(8.dp))
         Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
         Text(track.artistNames, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp))
@@ -413,10 +416,10 @@ private fun CollectionTile(ref: CollectionRef, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val artist = ref.type == CollectionType.ARTIST
     Column(
-        Modifier.width(144.dp).clip(RoundedCornerShape(20.dp)).combinedClickable(onClick = onClick),
+        Modifier.width(144.dp).clip(pxRound(20.dp)).combinedClickable(onClick = onClick),
         horizontalAlignment = if (artist) Alignment.CenterHorizontally else Alignment.Start,
     ) {
-        CollectionArtwork(ref, Modifier.fillMaxWidth().aspectRatio(1f), if (artist) CircleShape else RoundedCornerShape(24.dp))
+        CollectionArtwork(ref, Modifier.fillMaxWidth().aspectRatio(1f), if (artist) pxCircle else pxRound(24.dp))
         Spacer(Modifier.height(8.dp))
         Text(ref.displayTitle(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp))
         ref.subtitle?.let {

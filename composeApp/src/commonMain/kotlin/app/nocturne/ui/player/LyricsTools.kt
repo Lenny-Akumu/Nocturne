@@ -1,5 +1,8 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -233,7 +236,7 @@ fun LyricCardDialog(track: Track, lines: List<String>, initial: Int, onDismiss: 
                     val ink = if (look == CardLook.ACCENT) cs.onPrimary else Color.White
                     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.15f))) {
+                            Box(Modifier.size(44.dp).clip(pxRound(8.dp)).background(Color.White.copy(alpha = 0.15f))) {
                                 if (cover != null) AsyncImage(cover, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                             }
                             Column(Modifier.padding(start = 10.dp)) {

@@ -1,5 +1,8 @@
 package app.nocturne.ui.style.material
 
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -61,7 +64,7 @@ private val morphSpring = spring<Float>(dampingRatio = 0.55f, stiffness = 650f)
 // Pill shapes squish to rounder squares while pressed; any other shape is kept as is.
 @Composable
 fun morphShape(shape: Shape, src: InteractionSource, pressed: Float = 0.22f): Shape {
-    if (shape != CircleShape) return shape
+    if (app.nocturne.ui.style.pixel.LocalPixelArt.current != null || shape != androidx.compose.foundation.shape.CircleShape) return shape
     val down by src.collectIsPressedAsState()
     val f by animateFloatAsState(if (down) pressed else 0.5f, morphSpring, label = "morph")
     return FracShape(f)

@@ -1,4 +1,8 @@
 package app.nocturne.ui.kit
+import app.nocturne.ui.style.pixel.pxOr
+
+import app.nocturne.ui.style.pixel.pxRound
+import app.nocturne.ui.style.pixel.pxCircle
 
 import app.nocturne.ui.textInput
 import androidx.compose.animation.animateColorAsState
@@ -142,6 +146,13 @@ import kotlin.math.sin
 // Which look the kit renders: Material 3, iOS Liquid Glass or Windows Fluent.
 val LocalDesignStyle = staticCompositionLocalOf { DesignStyle.MATERIAL }
 
+/** The hard sprite outline Pixel cards get. */
+@Composable
+fun pixelBorder(): BorderStroke = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
+
+/** Pixel lays everything out like Material and only dresses it differently. */
+val DesignStyle.materialLike: Boolean get() = this == DesignStyle.MATERIAL || this == DesignStyle.PIXEL
+
 // 0 = not in an alert, 1 = alert dismiss cell, 2 = alert confirm cell.
 private val LocalAlertCell = staticCompositionLocalOf { 0 }
 
@@ -188,7 +199,7 @@ fun Switch(
     interactionSource: MutableInteractionSource? = null,
 ) {
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> androidx.compose.material3.Switch(
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> androidx.compose.material3.Switch(
             checked = checked, onCheckedChange = onCheckedChange, modifier = modifier,
             // Expressive switch: check icon in the thumb when on.
             thumbContent = thumbContent ?: if (checked) ({ Icon(Icons.Rounded.Check, null, Modifier.size(SwitchDefaults.IconSize)) }) else null,
@@ -216,7 +227,7 @@ private fun IosSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, m
             )
             .alpha(if (enabled) 1f else 0.45f)
             .size(51.dp, 31.dp)
-            .clip(CircleShape)
+            .clip(pxCircle)
             .background(track)
             .padding(2.dp),
     ) {
@@ -224,8 +235,8 @@ private fun IosSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, m
             Modifier
                 .offset { IntOffset(((47.dp - knobW).toPx() * pos).roundToInt(), 0) }
                 .size(knobW, 27.dp)
-                .shadow(2.dp, CircleShape)
-                .background(Color.White, CircleShape),
+                .shadow(2.dp, pxCircle)
+                .background(Color.White, pxCircle),
         )
     }
 }
@@ -285,7 +296,7 @@ fun Slider(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.Slider(
             value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, valueRange = valueRange,
             steps = steps, onValueChangeFinished = onValueChangeFinished, colors = colors, interactionSource = interactionSource,
@@ -385,14 +396,14 @@ fun FilterChip(
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = FilterChipDefaults.shape,
+    shape: Shape = pxOr(FilterChipDefaults.shape),
     colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
     elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
     border: BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
     interactionSource: MutableInteractionSource? = null,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.FilterChip(
             selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled,
             leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape, colors = colors,
@@ -415,14 +426,14 @@ fun FilterChip(
             hovered -> f.fillHover
             else -> f.fill
         }
-        Modifier.clip(CircleShape).background(bg)
-            .fluentBorder(CircleShape, if (selected) Color.White.copy(alpha = 0.08f) else f.strokeTop, if (selected) Color.Black.copy(alpha = 0.3f) else f.strokeBottom)
+        Modifier.clip(pxCircle).background(bg)
+            .fluentBorder(pxCircle, if (selected) Color.White.copy(alpha = 0.08f) else f.strokeTop, if (selected) Color.Black.copy(alpha = 0.3f) else f.strokeBottom)
             .hoverable(src, enabled)
     } else {
         // Liquid Glass pill: frosted when idle, tinted glass when selected.
         val bg by animateColorAsState(if (selected) cs.primary else glassFill(), label = "chip")
-        Modifier.shadow(if (selected) 4.dp else 3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.16f))
-            .clip(CircleShape).background(bg).glassSheen(CircleShape, dark)
+        Modifier.shadow(if (selected) 4.dp else 3.dp, pxCircle, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.16f))
+            .clip(pxCircle).background(bg).glassSheen(pxCircle, dark)
     }
     Row(
         modifier
@@ -455,7 +466,7 @@ fun RadioButton(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.RadioButton(
             selected = selected, onClick = onClick, modifier = modifier, enabled = enabled,
             colors = colors, interactionSource = interactionSource,
@@ -523,11 +534,11 @@ private fun IosButton(
             .minimumInteractiveComponentSize()
             .graphicsLayer { alpha = a }
             .defaultMinSize(minWidth = 58.dp, minHeight = minHeight)
-            .then(if (glass) Modifier.shadow(4.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.18f)) else Modifier)
-            .clip(CircleShape)
+            .then(if (glass) Modifier.shadow(4.dp, pxCircle, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.18f)) else Modifier)
+            .clip(pxCircle)
             .background(container)
-            .then(if (glass) Modifier.glassSheen(CircleShape, dark) else Modifier)
-            .then(if (border != null) Modifier.border(border, CircleShape) else Modifier)
+            .then(if (glass) Modifier.glassSheen(pxCircle, dark) else Modifier)
+            .then(if (border != null) Modifier.border(border, pxCircle) else Modifier)
             .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(contentPadding),
         horizontalArrangement = Arrangement.Center,
@@ -555,7 +566,7 @@ private fun FluentButton(
     val src = interactionSource ?: remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
     val pressed by src.collectIsPressedAsState()
-    val shape = RoundedCornerShape(4.dp)
+    val shape = pxRound(4.dp)
     val custom = colors?.containerColor?.takeIf { it.alpha > 0f }
     val bg = when {
         accent || custom != null -> (custom ?: cs.primary).let { c -> c.copy(alpha = c.alpha * if (pressed) 0.8f else if (hovered) 0.9f else 1f) }
@@ -594,7 +605,7 @@ fun Button(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = ButtonDefaults.shape,
+    shape: Shape = pxOr(ButtonDefaults.shape),
     colors: ButtonColors? = null,
     elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
     border: BorderStroke? = null,
@@ -604,7 +615,7 @@ fun Button(
 ) {
     val cs = MaterialTheme.colorScheme
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> {
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> {
             val src = interactionSource ?: remember { MutableInteractionSource() }
             androidx.compose.material3.Button(
                 onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(shape, src), colors = colors ?: ButtonDefaults.buttonColors(),
@@ -624,7 +635,7 @@ fun FilledTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = ButtonDefaults.filledTonalShape,
+    shape: Shape = pxOr(ButtonDefaults.filledTonalShape),
     colors: ButtonColors? = null,
     elevation: ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
     border: BorderStroke? = null,
@@ -634,7 +645,7 @@ fun FilledTonalButton(
 ) {
     val cs = MaterialTheme.colorScheme
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> {
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> {
             val src = interactionSource ?: remember { MutableInteractionSource() }
             androidx.compose.material3.FilledTonalButton(
                 onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(shape, src), colors = colors ?: ButtonDefaults.filledTonalButtonColors(),
@@ -657,7 +668,7 @@ fun OutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = ButtonDefaults.outlinedShape,
+    shape: Shape = pxOr(ButtonDefaults.outlinedShape),
     colors: ButtonColors? = null,
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
@@ -667,7 +678,7 @@ fun OutlinedButton(
 ) {
     val cs = MaterialTheme.colorScheme
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> {
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> {
             val src = interactionSource ?: remember { MutableInteractionSource() }
             androidx.compose.material3.OutlinedButton(
                 onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(shape, src), colors = colors ?: ButtonDefaults.outlinedButtonColors(),
@@ -688,7 +699,7 @@ fun TextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = ButtonDefaults.textShape,
+    shape: Shape = pxOr(ButtonDefaults.textShape),
     colors: ButtonColors? = null,
     elevation: ButtonElevation? = null,
     border: BorderStroke? = null,
@@ -697,7 +708,7 @@ fun TextButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         val src = interactionSource ?: remember { MutableInteractionSource() }
         androidx.compose.material3.TextButton(
             onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(shape, src), colors = colors ?: ButtonDefaults.textButtonColors(),
@@ -720,7 +731,7 @@ fun TextButton(
         val src = interactionSource ?: remember { MutableInteractionSource() }
         val hovered by src.collectIsHoveredAsState()
         val pressed by src.collectIsPressedAsState()
-        val shape4 = RoundedCornerShape(4.dp)
+        val shape4 = pxRound(4.dp)
         Row(
             modifier
                 .alpha(if (enabled) 1f else 0.4f)
@@ -762,7 +773,7 @@ fun AlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = onDismissRequest, confirmButton = confirmButton, modifier = modifier, dismissButton = dismissButton,
             icon = icon, title = title, text = text, properties = properties,
@@ -775,7 +786,7 @@ fun AlertDialog(
     }
     val cs = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val shape = RoundedCornerShape(28.dp)
+    val shape = pxRound(28.dp)
     val hair = cs.onSurface.copy(alpha = if (dark) 0.16f else 0.14f)
     val real = LocalGlass.current != null
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
@@ -832,7 +843,7 @@ private fun FluentDialog(
     properties: DialogProperties,
 ) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
+    val shape = pxRound(8.dp)
     val line = cs.outlineVariant
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         Column(
@@ -938,6 +949,10 @@ fun Card(
             modifier = modifier, shape = shape, colors = colors ?: CardDefaults.cardColors(),
             elevation = elevation ?: CardDefaults.cardElevation(), border = border, content = content,
         )
+        DesignStyle.PIXEL -> androidx.compose.material3.Card(
+            modifier = modifier, shape = shape, colors = colors ?: CardDefaults.cardColors(),
+            elevation = CardDefaults.cardElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp, 0.dp), border = border ?: pixelBorder(), content = content,
+        )
         DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> FluentCard(modifier, colors, border, null, true, null, content)
         DesignStyle.GLASS -> IosCard(modifier, colors, elevation != null, border, null, true, content)
     }
@@ -956,9 +971,10 @@ fun Card(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     when (LocalDesignStyle.current) {
-        DesignStyle.MATERIAL -> androidx.compose.material3.Card(
+        DesignStyle.MATERIAL, DesignStyle.PIXEL -> androidx.compose.material3.Card(
             onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors ?: CardDefaults.cardColors(),
-            elevation = elevation ?: CardDefaults.cardElevation(), border = border, interactionSource = interactionSource, content = content,
+            elevation = if (LocalDesignStyle.current == DesignStyle.PIXEL) CardDefaults.cardElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp, 0.dp) else elevation ?: CardDefaults.cardElevation(),
+            border = border ?: if (LocalDesignStyle.current == DesignStyle.PIXEL) pixelBorder() else null, interactionSource = interactionSource, content = content,
         )
         DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> FluentCard(modifier, colors, border, onClick, enabled, interactionSource, content)
         DesignStyle.GLASS -> IosCard(modifier, colors, elevation != null, border, onClick, enabled, content)
@@ -976,7 +992,7 @@ private fun IosCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(22.dp)
+    val shape = pxRound(22.dp)
     val fg = colors?.contentColor ?: cs.onSurface
     Column(
         modifier
@@ -1003,7 +1019,7 @@ private fun FluentCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val f = fluent()
-    val shape = RoundedCornerShape(8.dp)
+    val shape = pxRound(8.dp)
     val src = interactionSource ?: remember { MutableInteractionSource() }
     val hovered by src.collectIsHoveredAsState()
     val pressed by src.collectIsPressedAsState()
@@ -1036,7 +1052,7 @@ fun LinearProgressIndicator(
     drawStopIndicator: (DrawScope.() -> Unit)? = null,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         val c = color.takeOrElse { ProgressIndicatorDefaults.linearColor }
         val stop: DrawScope.() -> Unit = drawStopIndicator ?: {
             ProgressIndicatorDefaults.drawStopIndicator(this, ProgressIndicatorDefaults.LinearTrackStopIndicatorSize, c, strokeCap)
@@ -1086,7 +1102,7 @@ fun CircularProgressIndicator(
     strokeCap: StrokeCap = ProgressIndicatorDefaults.CircularDeterminateStrokeCap,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.CircularProgressIndicator(
             progress = progress,
             modifier = modifier,
@@ -1121,7 +1137,7 @@ fun CircularProgressIndicator(
     strokeCap: StrokeCap = ProgressIndicatorDefaults.CircularIndeterminateStrokeCap,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         // Expressive morphing-shape loading indicator instead of a spinner.
         app.nocturne.ui.style.material.LoadingIndicator(modifier, color.takeOrElse { MaterialTheme.colorScheme.primary })
         return
@@ -1181,11 +1197,11 @@ fun OutlinedTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     interactionSource: MutableInteractionSource? = null,
-    shape: Shape = OutlinedTextFieldDefaults.shape,
+    shape: Shape = pxOr(OutlinedTextFieldDefaults.shape),
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
 ) {
     val design = LocalDesignStyle.current
-    if (design == DesignStyle.MATERIAL) {
+    if (design.materialLike) {
         androidx.compose.material3.OutlinedTextField(
             value = value, onValueChange = onValueChange, modifier = modifier.textInput(), enabled = enabled, readOnly = readOnly,
             textStyle = textStyle, label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
@@ -1203,7 +1219,7 @@ fun OutlinedTextField(
     val src = interactionSource ?: remember { MutableInteractionSource() }
     val focused by src.collectIsFocusedAsState()
     val hovered by src.collectIsHoveredAsState()
-    val box = RoundedCornerShape(if (fluent) 4.dp else 12.dp)
+    val box = pxRound(if (fluent) 4.dp else 12.dp)
     val fill = when {
         !fluent -> cs.onSurface.copy(alpha = if (dark) 0.1f else 0.06f)
         focused -> if (dark) Color(0xFF1F1F1F) else Color.White
@@ -1304,7 +1320,7 @@ fun ListItem(
     androidx.compose.material3.ListItem(
         headlineContent = headlineContent, modifier = mod, overlineContent = overlineContent,
         supportingContent = supportingContent, leadingContent = leadingContent, trailingContent = trailingContent,
-        colors = colors, tonalElevation = if (style != DesignStyle.MATERIAL) 0.dp else tonalElevation, shadowElevation = shadowElevation,
+        colors = colors, tonalElevation = if (!style.materialLike) 0.dp else tonalElevation, shadowElevation = shadowElevation,
     )
 }
 
@@ -1314,7 +1330,7 @@ fun Snackbar(
     action: @Composable (() -> Unit)? = null,
     dismissAction: @Composable (() -> Unit)? = null,
     actionOnNewLine: Boolean = false,
-    shape: Shape = SnackbarDefaults.shape,
+    shape: Shape = pxOr(SnackbarDefaults.shape),
     containerColor: Color = SnackbarDefaults.color,
     contentColor: Color = SnackbarDefaults.contentColor,
     actionContentColor: Color = SnackbarDefaults.actionContentColor,
@@ -1322,7 +1338,7 @@ fun Snackbar(
     content: @Composable () -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.Snackbar(
             modifier = modifier, action = action, dismissAction = dismissAction, actionOnNewLine = actionOnNewLine, shape = shape,
             containerColor = containerColor, contentColor = contentColor, actionContentColor = actionContentColor,
@@ -1334,10 +1350,10 @@ fun Snackbar(
     val fluent = style == DesignStyle.WINDOWS
     val surface = if (fluent) {
         // WinUI InfoBar-like card.
-        val s = RoundedCornerShape(8.dp)
+        val s = pxRound(8.dp)
         Modifier.shadow(8.dp, s, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
             .clip(s).background(cs.surfaceContainerHigh).border(1.dp, cs.outline, s)
-    } else Modifier.liquidGlass(RoundedCornerShape(26.dp))
+    } else Modifier.liquidGlass(pxRound(26.dp))
     Row(
         modifier.widthIn(max = 560.dp).then(surface).heightIn(min = if (fluent) 48.dp else 52.dp).padding(start = if (fluent) 16.dp else 18.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1361,7 +1377,7 @@ fun ModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState, content = content)
         return
     }
@@ -1372,13 +1388,13 @@ fun ModalBottomSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
             sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+            shape = pxRound(topStart = 8.dp, topEnd = 8.dp),
             containerColor = cs.surfaceContainerHigh,
             contentColor = cs.onSurface,
             tonalElevation = 0.dp,
             scrimColor = Color.Black.copy(alpha = 0.3f),
             dragHandle = {
-                Box(Modifier.padding(top = 8.dp, bottom = 12.dp).size(32.dp, 4.dp).clip(CircleShape).background(cs.onSurfaceVariant.copy(alpha = 0.45f)))
+                Box(Modifier.padding(top = 8.dp, bottom = 12.dp).size(32.dp, 4.dp).clip(pxCircle).background(cs.onSurfaceVariant.copy(alpha = 0.45f)))
             },
             content = content,
         )
@@ -1386,7 +1402,7 @@ fun ModalBottomSheet(
     }
     // Liquid Glass sheet. The glass sits on the content column, not on the M3 sheet modifier: that one is
     // laid out before the drag offset, so the blur/shadow ended up detached from (and taller than) the content.
-    val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
+    val shape = pxRound(topStart = 34.dp, topEnd = 34.dp)
     val real = LocalGlass.current != null
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -1411,7 +1427,7 @@ fun ModalBottomSheet(
                 )
                 .windowInsetsPadding(BottomSheetDefaults.windowInsets),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp, bottom = 12.dp).size(36.dp, 5.dp).clip(CircleShape).background(cs.onSurfaceVariant.copy(alpha = 0.5f)))
+            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp, bottom = 12.dp).size(36.dp, 5.dp).clip(pxCircle).background(cs.onSurfaceVariant.copy(alpha = 0.5f)))
             CompositionLocalProvider(LocalInGlassSource provides true, LocalContentColor provides cs.onSurface) { content() }
         }
     }
@@ -1433,9 +1449,9 @@ fun FilledTonalIconButton(
     content: @Composable () -> Unit,
 ) {
     val style = LocalDesignStyle.current
-    if (style == DesignStyle.MATERIAL) {
+    if (style.materialLike) {
         val src = remember { MutableInteractionSource() }
-        androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(CircleShape, src), interactionSource = src, content = content)
+        androidx.compose.material3.FilledTonalIconButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = app.nocturne.ui.style.material.morphShape(pxCircle, src), interactionSource = src, content = content)
         return
     }
     val cs = MaterialTheme.colorScheme
@@ -1450,16 +1466,16 @@ fun FilledTonalIconButton(
                 .minimumInteractiveComponentSize()
                 .size(40.dp)
                 .graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }
-                .clip(CircleShape)
+                .clip(pxCircle)
                 .background(glassFill())
-                .glassSheen(CircleShape, dark)
+                .glassSheen(pxCircle, dark)
                 .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { CompositionLocalProvider(LocalContentColor provides cs.primary, content = content) }
         return
     }
     val f = fluent()
-    val shape = RoundedCornerShape(4.dp)
+    val shape = pxRound(4.dp)
     Box(
         modifier
             .size(36.dp)
