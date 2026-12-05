@@ -389,7 +389,7 @@ private fun LinuxTop(track: Track, onCollapse: () -> Unit) {
         val cast by graph.cast.device.collectAsState()
         if (videoAllowed(track)) {
             val on = graph.settings.state.collectAsState().value.showVideo
-            Icon(if (on) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, t(if (on) "Show artwork" else "Show video"), Modifier.clip(CircleShape).clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(8.dp).size(22.dp), tint = if (on) LPink else Color.White.copy(alpha = 0.85f))
+            Icon(if (on) app.nocturne.ui.icons.YouTubeIcon else app.nocturne.ui.icons.YouTubeOffIcon, t(if (on) "Show artwork" else "Show video"), Modifier.clip(CircleShape).clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(8.dp).size(22.dp), tint = if (on) LPink else Color.White.copy(alpha = 0.85f))
         }
         Icon(if (cast != null) Icons.Rounded.CastConnected else Icons.Rounded.Devices, t("Connect"), Modifier.clip(CircleShape).clickable { overlays.connect = true }.padding(8.dp).size(22.dp), tint = if (cast != null) LPink else Color.White.copy(alpha = 0.85f))
         Icon(Icons.Rounded.MoreVert, t("More"), Modifier.clip(CircleShape).clickable(onClick = more).padding(8.dp).size(22.dp), tint = Color.White.copy(alpha = 0.85f))

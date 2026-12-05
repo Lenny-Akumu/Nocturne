@@ -247,13 +247,13 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
         // Action capsule.
         PlayerControlsScale(natural = 360.dp) {
         Capsule(
-            Modifier.glassAppear(160).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = if (tall) 48.dp else 22.dp).fillMaxWidth().height(74.dp),
+            Modifier.glassAppear(160).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = if (tall) 48.dp else 22.dp).fillMaxWidth().height(74.dp * settings.playerActionsHeight.coerceIn(0.7f, 1.8f)),
             RoundedCornerShape(26.dp), tint,
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                 val c = app.nocturne.data.Feature.VIDEO.on() && track.source != Source.SOUNDCLOUD && track.source != Source.LOCAL
                 if (c) ActionItem(settings.showVideo, if (settings.showVideo) "Show artwork" else "Show video", { graph.settings.update { it.copy(showVideo = !it.showVideo) } }) { col ->
-                    Icon(if (settings.showVideo) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff, null, Modifier.size(25.dp), tint = col)
+                    Icon(if (settings.showVideo) app.nocturne.ui.icons.YouTubeIcon else app.nocturne.ui.icons.YouTubeOffIcon, null, Modifier.size(25.dp), tint = col)
                 }
                 if (app.nocturne.data.Feature.EQUALIZER.on()) ActionItem(settings.eqEnabled || settings.playbackSpeed != 1f, "Equalizer and speed", { overlays.audio = true }) { col ->
                     EqBars(state.isPlaying, Modifier.size(25.dp), col)
@@ -289,7 +289,8 @@ private fun ModeButton(icon: ImageVector, cd: String, on: Boolean, onClick: () -
 @Composable
 private fun ActionItem(selected: Boolean, cd: String, onClick: () -> Unit, glyph: @Composable (Color) -> Unit) {
     val cs = MaterialTheme.colorScheme
-    GlassInnerButton(onClick, Modifier.size(72.dp, 56.dp), selected = selected, shape = RoundedCornerShape(50), contentDescription = t(cd)) {
+    val k = AppGraph.instance.settings.state.collectAsState().value.playerActionsHeight.coerceIn(0.7f, 1.8f)
+    GlassInnerButton(onClick, Modifier.size(72.dp, 56.dp * k), selected = selected, shape = RoundedCornerShape(50), contentDescription = t(cd)) {
         glyph(if (selected) cs.onSurface else cs.onSurface.copy(alpha = 0.82f))
     }
 }

@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.automirrored.rounded.Sort
@@ -174,18 +175,26 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                 app.nocturne.ui.components.CollectionArtwork(header, Modifier.size(220.dp), header.type.shape())
                 Spacer(Modifier.height(18.dp))
                 val country by androidx.compose.runtime.produceState<String?>(null, header.key) {
-                    if (header.type == CollectionType.ARTIST && !local) value = app.nocturne.data.ArtistCountry.of(header.displayTitle())
+                    if (header.type == CollectionType.ARTIST && !local) value = app.nocturne.data.ArtistCountry.of(
+                        header.displayTitle(), header.id.takeIf { header.source == app.nocturne.model.Source.YOUTUBE_MUSIC && it.startsWith("UC") },
+                    )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(header.displayTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    country?.let { Spacer(Modifier.width(10.dp)); app.nocturne.ui.components.Flag(it, width = 26.dp) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     if (!local) { SourceBadge(header.source, size = 16.dp); Spacer(Modifier.width(6.dp)) }
-                    Text(
-                        listOfNotNull(header.subtitle, p?.tracks?.size?.takeIf { it > 0 && !local }?.let { t("%s songs", it) }).joinToString(" • "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val songs = p?.tracks?.size?.takeIf { it > 0 && !local }?.let { t("%s songs", it) }
+                    val sub = MaterialTheme.typography.bodyMedium
+                    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (country != null) {
+                        header.subtitle?.let { Text(it, style = sub, color = subColor, maxLines = 1); Spacer(Modifier.width(6.dp)) }
+                        app.nocturne.ui.components.Flag(country!!, width = 20.dp)
+                        songs?.let { Text(" • $it", style = sub, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    } else Text(
+                        listOfNotNull(header.subtitle, songs).joinToString(" • "),
+                        style = sub,
+                        color = subColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -226,6 +235,12 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                     if (!local) {
                         FilledTonalIconButton(onClick = { addAll = true }, enabled = tracks.isNotEmpty()) {
                             Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist")
+                        }
+                    }
+                    app.nocturne.data.NocturneLinks.of(ref)?.let { link ->
+                        val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+                        FilledTonalIconButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(link)); graph.toast(t("Link copied")) }) {
+                            Icon(androidx.compose.material.icons.Icons.Rounded.Link, t("Copy Nocturne link"))
                         }
                     }
                     if (header.type != CollectionType.ARTIST) FilledTonalIconButton(onClick = { transfer = true }, enabled = tracks.isNotEmpty()) {

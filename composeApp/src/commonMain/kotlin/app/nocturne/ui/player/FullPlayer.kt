@@ -452,7 +452,8 @@ private fun BottomActions(pane: Pane, onPane: (Pane) -> Unit, hideArtworkToggle:
     LaunchedEffect(volumeOpen, touched) {
         if (volumeOpen) { delay(3500); volumeOpen = false }
     }
-    val row = if (card) Modifier.fillMaxWidth().height(68.dp).padding(horizontal = 4.dp) else Modifier.fillMaxWidth().height(48.dp).padding(bottom = 12.dp)
+    val k = AppGraph.instance.settings.state.collectAsState().value.playerActionsHeight.coerceIn(0.7f, 1.8f)
+    val row = if (card) Modifier.fillMaxWidth().height(68.dp * k).padding(horizontal = 4.dp) else Modifier.fillMaxWidth().height(36.dp * k + 12.dp).padding(bottom = 12.dp)
     val body: @Composable () -> Unit = {
         AnimatedContent(volumeOpen && desktop, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "actions") { open ->
             if (open) VolumeRow(row, onTouch = { touched++ }, onClose = { volumeOpen = false })
@@ -520,7 +521,7 @@ private fun ActionsRow(modifier: Modifier, pane: Pane, onPane: (Pane) -> Unit, h
         if (app.nocturne.data.Feature.VIDEO.on() && current != null && current.source != app.nocturne.model.Source.SOUNDCLOUD && current.source != app.nocturne.model.Source.LOCAL) {
             ToggleGlyph(
                 settings.showVideo, { graph.settings.update { it.copy(showVideo = !it.showVideo) } },
-                if (settings.showVideo) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
+                if (settings.showVideo) app.nocturne.ui.icons.YouTubeIcon else app.nocturne.ui.icons.YouTubeOffIcon,
                 if (settings.showVideo) "Show artwork" else "Show video",
                 label = "Video",
             )

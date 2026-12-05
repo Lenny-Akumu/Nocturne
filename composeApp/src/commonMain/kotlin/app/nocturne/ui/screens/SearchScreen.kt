@@ -137,7 +137,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
         val q = s.query.trim()
         val pasted = s.query.length - lastQuery.length >= 10
         lastQuery = s.query
-        if (pasted && q != s.submitted && Regex("^https?://\\S+$").matches(q)) submit(q)
+        if (pasted && q != s.submitted && Regex("^(https?|nocturne)://\\S+$").matches(q)) submit(q)
     }
 
     LaunchedEffect(s.query, settings.searchSuggestions) {
@@ -176,7 +176,10 @@ fun SearchScreen(contentPadding: PaddingValues) {
             if (entry != null) {
                 when (entry) {
                     is MediaEntry.Collection -> { graph.navigator.push(Screen.Collection(entry.ref)); s.results = emptyList() }
-                    else -> s.results = listOf(entry)
+                    is MediaEntry.Song -> {
+                        s.results = listOf(entry)
+                        if (app.nocturne.data.NocturneLinks.isOurs(link)) graph.player.playTrack(entry.track)
+                    }
                 }
             } else if (query == null) {
                 s.error = t("This link isn't supported")
@@ -408,11 +411,11 @@ private fun SuggestionRow(icon: androidx.compose.ui.graphics.vector.ImageVector,
     )
 }
 
-private val linkRegex = Regex("""(https?://\S+|spotify:[a-z]+:[A-Za-z0-9]+|(?:open\.spotify\.com|music\.youtube\.com|youtu\.be|soundcloud\.com|music\.apple\.com|deezer\.com)/\S+)""")
+private val linkRegex = Regex("""(https?://\S+|nocturne://open/\S+|spotify:[a-z]+:[A-Za-z0-9]+|(?:open\.spotify\.com|music\.youtube\.com|youtu\.be|soundcloud\.com|music\.apple\.com|deezer\.com)/\S+)""")
 
 // First link in the pasted text (share sheets often add "Listen to … on Spotify:" around it).
 private fun linkIn(text: String): String? = linkRegex.find(text.trim())?.value?.trimEnd('.', ',', ')', '"')?.let {
-    if (it.startsWith("http") || it.startsWith("spotify:")) it else "https://$it"
+    if (it.startsWith("http") || it.startsWith("spotify:") || it.startsWith("nocturne:")) it else "https://$it"
 }
 
 // runCatching that lets cancellation through, so a stale search never overwrites a newer one

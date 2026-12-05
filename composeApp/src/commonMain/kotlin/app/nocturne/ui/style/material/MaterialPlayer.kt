@@ -352,7 +352,7 @@ fun ActionsLayout(modifier: Modifier, content: @Composable () -> Unit) {
             val n = measurables.size.coerceAtLeast(1)
             val gap = 4.dp.roundToPx()
             val w = if (constraints.hasBoundedWidth) constraints.maxWidth else 360.dp.roundToPx()
-            val h = minOf(if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE, 68.dp.roundToPx())
+            val h = minOf(if (constraints.hasBoundedHeight) constraints.maxHeight else Int.MAX_VALUE, 122.dp.roundToPx())
             val cw = ((w - gap * (n - 1)) / n).coerceAtLeast(0)
             val placeables = measurables.map { it.measure(Constraints.fixed(cw, h)) }
             val height = maxOf(h, constraints.minHeight)

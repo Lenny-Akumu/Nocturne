@@ -64,6 +64,7 @@ data class Settings(
     val playerArtworkTint: Boolean = true,
     // full player: control size and the panel behind them (0 = none, 1 = the design's own, 2 = twice as solid)
     val playerButtonScale: Float = 1f,
+    val playerActionsHeight: Float = 1f,
     // Settings → Features: name → on; missing = the feature's default
     val features: Map<String, Boolean> = emptyMap(),
     val playerPanelOpacity: Float = 1f,

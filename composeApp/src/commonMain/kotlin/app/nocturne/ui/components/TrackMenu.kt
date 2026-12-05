@@ -1,5 +1,6 @@
 package app.nocturne.ui.components
 
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.SaveAlt
 import app.nocturne.data.isPodcast
@@ -188,6 +189,9 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     MenuItem(Icons.Rounded.SaveAlt, app.nocturne.data.exportLabel) { close(); graph.downloads.export(track) { msg -> graph.toast(msg) } }
                 }
                 MenuItem(Icons.Rounded.Info, "Song info") { info = track; close() }
+                app.nocturne.data.NocturneLinks.of(track)?.let { link ->
+                    MenuItem(Icons.Rounded.Link, "Copy Nocturne link") { clipboard.setText(AnnotatedString(link)); close(); graph.toast(t("Link copied")) }
+                }
                 MenuItem(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
                 if (ctx.playlistId != null || ctx.remotePlaylist != null) {
                     MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) }

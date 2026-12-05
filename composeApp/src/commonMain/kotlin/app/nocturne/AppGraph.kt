@@ -197,9 +197,10 @@ class AppGraph(val engine: AudioEngine) {
                 kotlinx.coroutines.delay(6 * 60 * 60_000L)
             }
         }
+        watchNocturneLinks()
         scope.launch {
             kotlinx.coroutines.flow.combine(player.state, settings.state) { p, s ->
-                if (s.showVideo) listOfNotNull(p.current, p.queue.getOrNull(p.index + 1)) else emptyList()
+                if (s.showVideo || s.playerBackground == app.nocturne.data.PlayerBackground.LIVE) listOfNotNull(p.current, p.queue.getOrNull(p.index + 1)) else emptyList()
             }.distinctUntilChangedBy { list -> list.map { it.key } }.collect { list ->
                 list.forEach { t -> launch { runCatching { provider(t.source).videoStream(t) } } }
             }
@@ -408,8 +409,23 @@ class AppGraph(val engine: AudioEngine) {
         }
     }
 
-    suspend fun openUrl(url: String): MediaEntry? =
-        allProviders.values.firstOrNull { it.canOpen(url) }?.open(url)
+    suspend fun openUrl(url: String): MediaEntry? {
+        val u = app.nocturne.data.NocturneLinks.target(url) ?: url
+        return allProviders.values.firstOrNull { it.canOpen(u) }?.open(u)
+    }
+
+    // a Nocturne link from outside: play the song or open the album / playlist
+    private fun watchNocturneLinks() = scope.launch {
+        app.nocturne.data.NocturneLinks.pending.collect { u ->
+            if (u == null) return@collect
+            app.nocturne.data.NocturneLinks.pending.value = null
+            when (val e = runCatching { openUrl(u) }.getOrNull()) {
+                is MediaEntry.Song -> player.playTrack(e.track)
+                is MediaEntry.Collection -> { navigator.playerExpanded = false; navigator.push(app.nocturne.ui.Screen.Collection(e.ref)) }
+                null -> toast(app.nocturne.i18n.t("This link isn't supported"))
+            }
+        }
+    }
 
     // Any music link (Spotify without sign-in, Apple Music, Deezer, TikTok…): read the page's title tags into a search query.
     suspend fun linkQuery(url: String): String? = runCatching {

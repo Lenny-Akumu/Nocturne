@@ -1105,6 +1105,8 @@ internal object Uk {
         "Radio for you" to "Радіо для тебе",
         "Podcasts for you" to "Подкасти для тебе",
         "To the top" to "На початок",
+    "Bottom buttons height" to "Висота нижніх кнопок",
+    "Copy Nocturne link" to "Копіювати посилання Nocturne",
     "No Russian content" to "Без російського контенту",
     "Hides Russian songs and artists in search, recommendations and radio" to "Ховає російські пісні та виконавців у пошуку, рекомендаціях і радіо",
     "connect" to "підключення",

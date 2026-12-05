@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open in Nocturne</title>
+<meta name="description" content="A song, album or playlist shared from Nocturne">
+<meta property="og:title" content="Listen on Nocturne">
+<meta property="og:description" content="Tap to open it in the app.">
+<meta property="og:image" content="https://lenny-akumu.github.io/Nocturne/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #0e0b16; --card: #1a1526; --fg: #f1ecff; --muted: #a59cbd; --accent: #a78bfa; --line: #2c2440; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f6f3fc; --card: #fff; --fg: #1b1530; --muted: #6b6385; --accent: #6d28d9; --line: #e4ddf3; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+  main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px 24px; text-align: center; }
+  img { width: 72px; height: 72px; border-radius: 18px; }
+  h1 { font-size: 1.4rem; margin: 16px 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  .code { font: 800 2rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .08em; color: var(--accent);
+          margin: 8px 0 20px; cursor: pointer; user-select: all; }
+  .btn { display: block; padding: 12px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; margin: 8px 0; }
+  .primary { background: var(--accent); color: #fff; }
+  .ghost { border: 1px solid var(--line); color: var(--fg); }
+  #dl { display: none; margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px; }
+  small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1 id="title">Open in Nocturne</h1>
+  <p id="what">Someone shared music with you.</p>
+  <a class="btn primary" id="open" href="#">Open in Nocturne</a>
+  <a class="btn ghost" id="orig" href="#" style="display:none"></a>
+  <small id="hint">Opening Nocturne…</small>
+  <section id="dl">
+    <p>Don't have Nocturne yet? Install it, then open this link again.</p>
+    <div id="assets"></div>
+    <a class="btn ghost" href="https://github.com/Lenny-Akumu/Nocturne/releases/latest">All downloads</a>
+  </section>
+</main>
+<script>
+  var rest = location.hash.replace(/^#/, "");
+  var parts = rest.split("/");
+  var kind = parts[0], src = parts[1], id = "";
+  try { id = decodeURIComponent(parts.slice(2).join("/")); } catch (e) {}
+  var kinds = { t: "a song", a: "an album", p: "a playlist" };
+  var hint = document.getElementById("hint");
+  var dl = document.getElementById("dl");
+  var orig = null, name = { y: "YouTube Music", s: "Spotify", c: "SoundCloud" }[src];
+  if (src === "y") orig = kind === "t" ? "https://music.youtube.com/watch?v=" + encodeURIComponent(id)
+    : /^MPREb/.test(id) ? "https://music.youtube.com/browse/" + encodeURIComponent(id)
+    : "https://music.youtube.com/playlist?list=" + encodeURIComponent(id.replace(/^VL/, ""));
+  if (src === "s") orig = "https://open.spotify.com/" + ({ t: "track", a: "album", p: "playlist" }[kind] || "track") + "/" + encodeURIComponent(id);
+  if (src === "c" && /^https:\/\/(on\.)?soundcloud\.com\//.test(id)) orig = id;
+  if (kinds[kind] && orig) {
+    document.getElementById("what").textContent = "Someone shared " + kinds[kind] + " with you.";
+    var link = "nocturne://open/" + rest;
+    document.getElementById("open").href = link;
+    var o = document.getElementById("orig");
+    o.href = orig; o.textContent = "Open on " + name; o.style.display = "block";
+    setTimeout(function () { location.href = link; }, 300);
+  } else {
+    document.getElementById("what").textContent = "This link looks broken.";
+    document.getElementById("open").style.display = "none";
+  }
+  setTimeout(function () { if (!document.hidden) { hint.textContent = ""; dl.style.display = "block"; } }, 2000);
+  var ua = navigator.userAgent;
+  var platform = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Windows/i.test(ua) ? "windows" : "";
+  var want = { android: /\.apk$/i, ios: /\.ipa$/i, windows: /Setup.*\.exe$|\.exe$/i }[platform];
+  var label = { android: "Download for Android", ios: "Download for iPhone", windows: "Download for Windows" }[platform];
+  if (want) {
+    fetch("https://api.github.com/repos/Lenny-Akumu/Nocturne/releases/latest").then(function (r) { return r.json(); }).then(function (rel) {
+      var a = (rel.assets || []).find(function (x) { return want.test(x.name); });
+      if (!a) return;
+      var el = document.createElement("a");
+      el.className = "btn primary";
+      el.href = a.browser_download_url;
+      el.textContent = label + " (" + rel.tag_name + ")";
+      document.getElementById("assets").appendChild(el);
+    }).catch(function () {});
+  }
+</script>
+</body>
+</html>

@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.data?.scheme == "nocturne" && intent.data?.host in setOf("join", "pair")) {
+        if (intent?.data?.scheme == "nocturne" && intent.data?.host in setOf("join", "pair", "open")) {
             intent.dataString?.let { app.nocturne.party.PartyLinks.handle(it) }
             return
         }

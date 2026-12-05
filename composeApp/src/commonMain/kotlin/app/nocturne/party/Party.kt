@@ -125,6 +125,7 @@ object PartyLinks {
 
     fun handle(url: String): Boolean {
         if (app.nocturne.sync.DeviceLinks.handle(url)) return true
+        if (app.nocturne.data.NocturneLinks.handle(url)) return true
         val code = codeOf(url) ?: return false
         pending.value = code
         return true

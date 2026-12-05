@@ -130,8 +130,18 @@ class InnerTube(
         web("search", mapOf("query" to kotlinx.serialization.json.JsonPrimitive(query), "params" to kotlinx.serialization.json.JsonPrimitive("EgIQAQ==")))
             .findAll("videoRenderer").mapNotNull { it.path("videoId").str }.distinct()
 
-    private suspend fun web(endpoint: String, body: Map<String, JsonElement>): JsonElement {
-        val (hl, gl) = locale()
+    /** Country from a channel's About panel, in English ("Ukraine"), if the owner set one. */
+    suspend fun channelCountry(channelId: String): String? {
+        val en = "en" to "US"
+        val page = web("browse", mapOf("browseId" to primitive(channelId)), en)
+        val token = page.findAll("showEngagementPanelEndpoint").firstNotNullOfOrNull { e ->
+            e.findAll("continuationCommand").firstNotNullOfOrNull { it.path("token").str }
+        } ?: return null
+        return web("browse", mapOf("continuation" to primitive(token)), en).findAll("country").firstNotNullOfOrNull { it.str }
+    }
+
+    private suspend fun web(endpoint: String, body: Map<String, JsonElement>, lang: Pair<String, String>? = null): JsonElement {
+        val (hl, gl) = lang ?: locale()
         val ctx = buildJsonObject {
             putJsonObject("context") {
                 putJsonObject("client") {

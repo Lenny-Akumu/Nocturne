@@ -139,6 +139,7 @@ fun fluentFor(v: androidx.compose.ui.graphics.vector.ImageVector): androidx.comp
     val n = v.name.removePrefix("AutoMirrored.")
     val style = n.substringBefore('.')
     val simple = n.substringAfter('.')
+    fluentYouTube(simple)?.let { return@getOrPut it }
     val (regular, filled) = FluentPaths[simple] ?: return@getOrPut null
     val solid = style != "Outlined" && simple in Solid
     androidx.compose.ui.graphics.vector.ImageVector.Builder("Fluent.$n", 24.dp, 24.dp, 24f, 24f, autoMirror = v.autoMirror)
