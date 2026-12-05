@@ -63,7 +63,7 @@ object Radio {
             val o = e as? JsonObject ?: return@mapNotNull null
             val code = o["iso_3166_1"]?.jsonPrimitive?.contentOrNull?.uppercase()?.takeIf { it.length == 2 } ?: return@mapNotNull null
             val count = o["stationcount"]?.jsonPrimitive?.intOrNull ?: 0
-            if (count == 0) return@mapNotNull null
+            if (count == 0 || code == "RU") return@mapNotNull null
             RadioCountry(code, o["name"]?.jsonPrimitive?.contentOrNull ?: code, count)
         }.groupBy { it.code }.map { (code, l) -> RadioCountry(code, l.maxBy { it.stations }.name, l.sumOf { it.stations }) }
             .sortedBy { it.name.lowercase() }
@@ -73,6 +73,7 @@ object Radio {
 
     /** Most popular working stations in [code] first. */
     suspend fun stations(code: String, refresh: Boolean = false): List<RadioStation> {
+        if (code == "RU") return emptyList()
         if (!refresh) byCountry[code]?.let { return it }
         val list = parse(get("/json/stations/bycountrycodeexact/$code", mapOf("hidebroken" to "true", "order" to "clickcount", "reverse" to "true", "limit" to 300)))
         if (list.isNotEmpty()) byCountry[code] = list

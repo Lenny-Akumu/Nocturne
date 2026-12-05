@@ -128,6 +128,7 @@ class Library(private val settings: SettingsStore) {
 
     fun isBlocked(track: Track): Boolean {
         val d = _state.value
+        if (settings.value.noRussian && RuFilter.russian(track)) return true
         if (d.notInterested.any { it.key == track.key || (it.title.equals(track.title, true) && it.artistNames.equals(track.artistNames, true)) }) return true
         return track.artists.any { (d.dislikedArtists[it.name.lowercase().trim()] ?: 0) >= 2 }
     }

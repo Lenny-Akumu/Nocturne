@@ -104,6 +104,7 @@ data class Settings(
     val contentCountry: String = "US",
     val localeConfigured: Boolean = false,
     val hideExplicit: Boolean = false,
+    val noRussian: Boolean = false,
     val searchSuggestions: Boolean = true,
 
     val audioQuality: AudioQuality = AudioQuality.HIGH,

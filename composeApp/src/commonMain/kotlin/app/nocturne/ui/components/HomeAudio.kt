@@ -54,7 +54,7 @@ private fun words(s: String) = s.lowercase().split(" · ", ",", "/").map { it.tr
 /** Stations that match the tags of what you favourite and listen to, from your country. */
 private suspend fun radioFor(): List<RadioStation> {
     val s = AppGraph.instance.settings.value
-    val country = s.radioCountry.ifBlank { s.contentCountry }.uppercase()
+    val country = s.radioCountry.ifBlank { s.contentCountry }.uppercase().let { if (it == "RU") "UA" else it }
     val known = (s.radioFavorites + s.radioRecent)
     val taste = known.flatMap { words(it.tags) }.groupingBy { it }.eachCount()
     val pool = runCatching { Radio.stations(country) }.getOrDefault(emptyList())

@@ -59,7 +59,7 @@ fun RadioView(padding: PaddingValues) {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
     val player by graph.player.state.collectAsState()
-    val country = settings.radioCountry.ifBlank { settings.contentCountry }.uppercase()
+    val country = settings.radioCountry.ifBlank { settings.contentCountry }.uppercase().let { if (it == "RU") "UA" else it }
     var countries by remember { mutableStateOf<List<RadioCountry>>(emptyList()) }
     var stations by remember(country) { mutableStateOf<List<RadioStation>?>(null) }
     var query by remember { mutableStateOf("") }
@@ -143,18 +143,10 @@ fun RadioView(padding: PaddingValues) {
     }
     }
 
-    var confirmRu by remember { mutableStateOf(false) }
     if (picking) CountryPicker(countries, country, onDismiss = { picking = false }) { code ->
         picking = false
-        if (code == "RU") confirmRu = true else graph.settings.update { it.copy(radioCountry = code) }
+        graph.settings.update { it.copy(radioCountry = code) }
     }
-    if (confirmRu) app.nocturne.ui.kit.AlertDialog(
-        onDismissRequest = { confirmRu = false },
-        title = { Text(t("Are you sure?")) },
-        text = { Text(t("Are you sure about your choice?")) },
-        confirmButton = { app.nocturne.ui.kit.TextButton(onClick = { confirmRu = false; graph.settings.update { it.copy(radioCountry = "RU") } }) { Text(t("Yes")) } },
-        dismissButton = { app.nocturne.ui.kit.TextButton(onClick = { confirmRu = false }) { Text(t("No")) } },
-    )
 }
 
 @Composable

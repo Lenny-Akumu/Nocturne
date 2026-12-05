@@ -187,6 +187,7 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 }
                 var merged = interleave(lists)
                 if (settings.hideExplicit) merged = merged.filterNot { it is MediaEntry.Song && it.track.explicit }
+                if (settings.noRussian) merged = merged.filterNot { app.nocturne.data.RuFilter.russian(it) }
                 s.results = merged
                 if (merged.isEmpty() && errs.isNotEmpty()) s.error = errs.joinToString("\n")
             }

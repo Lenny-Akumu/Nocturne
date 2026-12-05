@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Explicit
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.HighQuality
@@ -480,6 +481,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         TextPref("Content country", "Two-letter code, e.g. US, UA", Icons.Rounded.Public, s.contentCountry) { v -> set { it.copy(contentCountry = v.trim().uppercase().take(2)) } }
                         Header("Filters")
                         Toggle("Hide explicit content", null, Icons.Rounded.Explicit, s.hideExplicit) { v -> set { it.copy(hideExplicit = v) } }
+                        Toggle("No Russian content", "Hides Russian songs and artists in search, recommendations and radio", Icons.Rounded.Block, s.noRussian) { v -> set { it.copy(noRussian = v) } }
                         Toggle("Search suggestions", null, Icons.Rounded.Search, s.searchSuggestions) { v -> set { it.copy(searchSuggestions = v) } }
                         Header("Notifications")
                         Toggle("New release alerts", "Notify when artists you follow release something", Icons.Rounded.NotificationsActive, s.releaseAlerts) { v -> set { it.copy(releaseAlerts = v) } }
