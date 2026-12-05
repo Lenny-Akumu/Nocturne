@@ -189,13 +189,16 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                     if (!local) { SourceBadge(header.source, size = 16.dp); Spacer(Modifier.width(6.dp)) }
                     val songs = p?.tracks?.size?.takeIf { it > 0 && !local }?.let { t("%s songs", it) }
                     val sub = MaterialTheme.typography.bodyMedium
-                    val subColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    val subColor = if (app.nocturne.ui.theme.LocalBackdrop.current) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                    // the follower count shows once, from the page's own stats
+                    val subtitle = header.subtitle?.takeUnless { p?.stats?.isNotEmpty() == true && it.any(Char::isDigit) }
+                        ?: header.subtitle?.let { if (header.type == CollectionType.ARTIST) t("Artist") else it }
                     if (country != null) {
-                        header.subtitle?.let { Text(it, style = sub, color = subColor, maxLines = 1); Spacer(Modifier.width(6.dp)) }
+                        subtitle?.let { Text(it, style = sub, color = subColor, maxLines = 1); Spacer(Modifier.width(6.dp)) }
                         app.nocturne.ui.components.Flag(country!!, width = 20.dp)
                         songs?.let { Text(" • $it", style = sub, color = subColor, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     } else Text(
-                        listOfNotNull(header.subtitle, songs).joinToString(" • "),
+                        listOfNotNull(subtitle, songs).joinToString(" • "),
                         style = sub,
                         color = subColor,
                         maxLines = 1,
@@ -255,6 +258,11 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     }
     val splitStyle = app.nocturne.ui.kit.LocalDesignStyle.current.let { it == app.nocturne.data.DesignStyle.LINUX || it == app.nocturne.data.DesignStyle.TERMINAL }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    // over a busy wallpaper, a calm layer so titles, rows and buttons don't melt into it
+    if (app.nocturne.ui.theme.LocalBackdrop.current) {
+        val bg = MaterialTheme.colorScheme.background
+        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg.copy(alpha = 0.55f), bg.copy(alpha = 0.7f), bg.copy(alpha = 0.78f)))))
+    }
     if (splitStyle && maxWidth >= 900.dp) SplitCollection(p, header, error, local, editable, ref, contentPadding, topBar, headerInfo) { attempt++ }
     else {
     app.nocturne.ui.components.JumpBox(listState, active, contentPadding.calculateBottomPadding()) {
