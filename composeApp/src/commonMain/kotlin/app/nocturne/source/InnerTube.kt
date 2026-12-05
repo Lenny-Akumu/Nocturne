@@ -460,7 +460,8 @@ class InnerTube(
             ?: r.path("overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
                 "playNavigationEndpoint", "watchEndpoint", "videoId").str
             ?: return null
-        val album = runs.firstOrNull { pageType(it.path("navigationEndpoint"))?.contains("ALBUM") == true }
+        val album = cols.drop(1).flatMap { it.path("musicResponsiveListItemFlexColumnRenderer", "text", "runs").arr.orEmpty() }
+            .firstOrNull { pageType(it.path("navigationEndpoint"))?.contains("ALBUM") == true }
         val explicit = r.path("badges").arr.orEmpty().any {
             it.path("musicInlineBadgeRenderer", "icon", "iconType").str == "MUSIC_EXPLICIT_BADGE"
         }
@@ -477,6 +478,7 @@ class InnerTube(
                 albumId = album.path("navigationEndpoint", "browseEndpoint", "browseId").str,
                 artworkUrl = thumb,
                 explicit = explicit,
+                durationMs = parseClock(r.path("fixedColumns", 0, "musicResponsiveListItemFixedColumnRenderer", "text").runsText()),
             )
         )
     }
@@ -519,7 +521,7 @@ class InnerTube(
         private const val BASE = "https://music.youtube.com/youtubei/v1"
         private const val ORIGIN = "https://music.youtube.com"
         private const val CLIENT_NAME = "WEB_REMIX"
-        private const val CLIENT_VERSION = "1.20250929.03.00"
+        private const val CLIENT_VERSION = "1.20261130.07.00"
         private const val WEB_VERSION = "2.20261015.01.00"
         const val USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36"

@@ -26,7 +26,9 @@ class Translator(private val http: HttpClient) {
         for (chunk in chunks(lines)) {
             val (text, lang) = request(chunk.joinToString("\n"), target) ?: return null
             if (lang != null && lang != target) foreign = true
-            val got = text.split('\n')
+            var got = text.split('\n')
+            // the service sometimes glues two lines together; then everything after would slide
+            if (got.size != chunk.size) got = chunk.map { l -> if (l.isBlank()) "" else request(l, target)?.first ?: return null }
             chunk.forEachIndexed { i, src -> out += if (src.isBlank()) "" else got.getOrNull(i)?.trim().orEmpty() }
         }
         val result = out.takeIf { foreign }

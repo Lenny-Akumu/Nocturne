@@ -93,7 +93,7 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
             return null
         }
 
-        val synced = accept(runCatching { lrclibGet(title, artist, track.album, durationSec) }.getOrNull())
+        val synced = accept(runCatching { lrclibGet(title, artist, track.album, durationSec) ?: track.album?.let { lrclibGet(title, artist, null, durationSec) } }.getOrNull())
             ?: accept(runCatching { lrclibSearch(title, artist, durationSec) }.getOrNull())
             ?: accept(runCatching { netease(title, artist, track.durationMs) }.getOrNull())
         val result = synced ?: plainFallback

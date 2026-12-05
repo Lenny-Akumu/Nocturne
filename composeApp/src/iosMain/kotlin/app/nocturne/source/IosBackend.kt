@@ -95,7 +95,7 @@ class IosBackend : NewPipeBackend {
 
     override suspend fun charts(source: Source): List<Track> = runCatching {
         if (source == Source.SOUNDCLOUD) {
-            sc("charts?kind=top&genre=soundcloud%3Agenres%3Aall-music&limit=50").path("collection").arr.orEmpty()
+            sc("charts?kind=trending&genre=soundcloud%3Agenres%3Aall-music&limit=50").path("collection").arr.orEmpty()
                 .mapNotNull { scTrack(it.path("track")) }
         } else {
             innerTube.request("browse", mapOf("browseId" to JsonPrimitive("FEmusic_charts")))
@@ -470,11 +470,13 @@ class IosBackend : NewPipeBackend {
         fun preset(e: JsonElement) = e.path("preset").str.orEmpty()
         // Skip DRM ("encrypted") and opus (AVPlayer can't play it); NewPipe only knows mp3, opus and aac_160k presets.
         val usable = t.path("media", "transcodings").arr.orEmpty().filter {
-            !it.path("url").str.isNullOrEmpty() && "encrypted" !in protocol(it) && ("mp3" in preset(it) || "aac_160k" in preset(it))
+            !it.path("url").str.isNullOrEmpty() && "encrypted" !in protocol(it) &&
+                ("mp3" in preset(it) || preset(it).startsWith("aac") || it.path("format", "mime_type").str.orEmpty().startsWith("audio/mp4"))
         }
         val ordered = usable.filter { protocol(it) == "progressive" && "mp3" in preset(it) } +
             usable.filter { protocol(it) == "hls" && "aac_160k" in preset(it) } +
-            usable.filter { protocol(it) == "hls" && "mp3" in preset(it) }
+            usable.filter { protocol(it) == "hls" && "mp3" in preset(it) } +
+            usable.filter { preset(it).startsWith("aac") && "160" !in preset(it) }
         if (ordered.isEmpty()) throw SourceUnavailableException("No playable audio stream (only encrypted or opus streams)")
         var failure: String? = null
         for (tr in ordered) {

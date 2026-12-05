@@ -18,7 +18,7 @@ fun JsonElement?.path(vararg keys: Any): JsonElement? {
 }
 
 val JsonElement?.str: String? get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
-val JsonElement?.num: Long? get() = (this as? JsonPrimitive)?.content?.toLongOrNull()
+val JsonElement?.num: Long? get() = (this as? JsonPrimitive)?.content?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() }
 val JsonElement?.bool: Boolean? get() = (this as? JsonPrimitive)?.content?.toBooleanStrictOrNull()
 val JsonElement?.arr: JsonArray? get() = this as? JsonArray
 val JsonElement?.obj: JsonObject? get() = this as? JsonObject

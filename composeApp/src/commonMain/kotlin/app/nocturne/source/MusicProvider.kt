@@ -40,7 +40,10 @@ interface MusicProvider {
 
 enum class Rating { LIKE, DISLIKE, NONE }
 
-class SourceUnavailableException(message: String) : Exception(message)
+open class SourceUnavailableException(message: String) : Exception(message)
+
+/** Spotify said no to the whole app (account not in User Management), not just to one call. */
+class SpotifyBlocked(message: String) : SourceUnavailableException(message)
 
 interface NewPipeBackend {
     fun init(language: String, country: String)

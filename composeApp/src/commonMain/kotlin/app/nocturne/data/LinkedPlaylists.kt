@@ -27,7 +27,12 @@ object LinkedPlaylists {
     suspend fun syncNow(graph: AppGraph, id: String): Boolean {
         val p = graph.library.state.value.playlists.firstOrNull { it.id == id } ?: return false
         val origin = p.origin ?: return false
-        val tracks = runCatching { fetch(graph, origin) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return false
+        var tracks = runCatching { fetch(graph, origin) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return false
+        // Spotify's public page stops at ~100 songs: don't cut a longer playlist down to that
+        if (sourceOf(origin) == Source.SPOTIFY && tracks.size in 90..100 && p.tracks.size > tracks.size) {
+            val got = tracks.mapTo(HashSet()) { it.key }
+            tracks = tracks + p.tracks.drop(tracks.size).filter { it.key !in got }
+        }
         graph.library.syncLinked(id, tracks)
         return true
     }

@@ -305,9 +305,9 @@ class SpotifyProvider(
                 val body = runCatching { response.bodyAsText() }.getOrDefault("")
                 val msg = runCatching { json.parseToJsonElement(body).path("error", "message").str }.getOrNull() ?: body.take(200).takeIf { it.isNotBlank() }
                 val notRegistered = msg?.let { it.contains("dashboard", true) || it.contains("not be registered", true) || it.contains("user may not", true) } == true
+                if (code == 403 && notRegistered) throw SpotifyBlocked(t("Your Spotify account isn't added to the Spotify app's User Management list"))
                 throw SourceUnavailableException(
                     when {
-                        code == 403 && notRegistered -> t("Your Spotify account isn't added to the Spotify app's User Management list")
                         code == 403 -> t("Spotify refused access (403). Open developer.spotify.com/dashboard → your app → User Management and add the email of your Spotify account, then sign in again.")
                         else -> "Spotify: ${msg ?: response.status.toString()}"
                     },
@@ -424,7 +424,7 @@ class SpotifyProvider(
             SearchFilter.PLAYLISTS -> "playlist"
             SearchFilter.ARTISTS -> "artist"
         }
-        val res = api("search?q=${query.encodeURLParameter()}&type=$type&limit=20&market=${market()}")
+        val res = api("search?q=${query.encodeURLParameter()}&type=$type&limit=10&market=${market()}")
         val items = res.path("${type}s", "items").arr.orEmpty()
         return items.mapNotNull { item ->
             when (filter) {
@@ -645,7 +645,7 @@ class SpotifyProvider(
             throw e
         } catch (e: Exception) {
             // 403 = app blocked (no Premium / not in User Management): stop asking the API this session
-            if (e.message?.contains("403") == true || e.message?.contains("User Management") == true) apiBlocked = true
+            if (e is SpotifyBlocked) apiBlocked = true
             runCatching { fallback() }.getOrElse { throw e }
         }
     }
