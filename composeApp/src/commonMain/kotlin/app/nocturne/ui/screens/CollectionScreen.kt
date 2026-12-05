@@ -173,7 +173,13 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 app.nocturne.ui.components.CollectionArtwork(header, Modifier.size(220.dp), header.type.shape())
                 Spacer(Modifier.height(18.dp))
-                Text(header.displayTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val country by androidx.compose.runtime.produceState<String?>(null, header.key) {
+                    if (header.type == CollectionType.ARTIST && !local) value = app.nocturne.data.ArtistCountry.of(header.displayTitle())
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(header.displayTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    country?.let { Spacer(Modifier.width(10.dp)); app.nocturne.ui.components.Flag(it, width = 26.dp) }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     if (!local) { SourceBadge(header.source, size = 16.dp); Spacer(Modifier.width(6.dp)) }
                     Text(

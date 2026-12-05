@@ -108,13 +108,8 @@ fun GlassHome(
     val graph = AppGraph.instance
     val library by graph.library.state.collectAsState()
     val greeting = greeting()
-    val threshold = with(LocalDensity.current) { 44.dp.toPx() }
-    // Large title collapses into the glass inline bar once it scrolls away.
-    LaunchedEffect(listState, greeting) {
-        snapshotFlow { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > threshold }
-            .collect { GlassChrome.inlineTitle = if (it) greeting else null }
-    }
-    DisposableEffect(Unit) { onDispose { GlassChrome.inlineTitle = null } }
+    // no inline bar on Home: the greeting just scrolls away
+    LaunchedEffect(Unit) { GlassChrome.inlineTitle = null }
 
     val recs = remember(recommended, library.notInterested) { recommended.filterNot { graph.library.isBlocked(it) } }
     val mostPlayed = graph.library.mostPlayed(16)

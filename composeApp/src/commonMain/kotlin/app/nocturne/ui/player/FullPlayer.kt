@@ -142,28 +142,14 @@ fun FullPlayer(onCollapse: () -> Unit) {
             val glassStyle = LocalDesignStyle.current == DesignStyle.GLASS
             val ownPlayer = LocalDesignStyle.current.hasOwnPlayer()
             if (ownPlayer) StyledPlayerBackground(LocalDesignStyle.current, track.artworkUrl)
+            else if (glassStyle && settings.playerBackground == PlayerBackground.LIVE) LiveBackdrop(track)
             else if (glassStyle) app.nocturne.ui.style.glass.GlassPlayerBackground(track.artworkUrl)
             else when (settings.playerBackground) {
                 PlayerBackground.BLUR -> {
                     app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 80.dp)
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
                 }
-                PlayerBackground.LIVE -> {
-                    // Canvas-style: the music video, muted and dimmed, behind the whole player
-                    app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 80.dp)
-                    // same url as the artwork's video (cached per track), so both share one decoder
-                    val clip by produceState<String?>(null, track.key) {
-                        value = null
-                        value = runCatching { graph.provider(track.source).videoStream(track) }.getOrNull()
-                    }
-                    val st by graph.player.state.collectAsState()
-                    clip?.takeIf { graph.navigator.playerExpanded }?.let { url ->
-                        androidx.compose.animation.AnimatedVisibility(true, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(900))) {
-                            app.nocturne.ui.player.VideoBackdrop(url, st.positionMs, st.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
-                        }
-                    }
-                    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.8f)))))
-                }
+                PlayerBackground.LIVE -> LiveBackdrop(track)
                 PlayerBackground.GRADIENT -> Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(listOf(cs.primaryContainer.copy(alpha = 0.95f), cs.surfaceContainerLowest, cs.surfaceContainerLowest))
@@ -604,3 +590,22 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
     )
 }
 
+// Canvas-style: the music video, muted, blurred and dimmed, plays behind the whole player
+@Composable
+internal fun LiveBackdrop(track: app.nocturne.model.Track) {
+    val graph = AppGraph.instance
+    val settings by graph.settings.state.collectAsState()
+    app.nocturne.ui.BlurredArtwork(track.artworkUrl, Modifier.fillMaxSize(), 80.dp)
+    // same url as the artwork's video (cached per track), so both share one decoder
+    val clip by produceState<String?>(null, track.key) {
+        value = null
+        value = runCatching { graph.provider(track.source).videoStream(track) }.getOrNull()
+    }
+    val st by graph.player.state.collectAsState()
+    clip?.takeIf { graph.navigator.playerExpanded }?.let { url ->
+        androidx.compose.animation.AnimatedVisibility(true, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(900))) {
+            app.nocturne.ui.player.VideoBackdrop(url, st.positionMs, st.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
+        }
+    }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.8f)))))
+}
