@@ -139,10 +139,10 @@ fun AccountsSettings() {
             avatar = acc.spotifyAvatar,
             busy = busy == Source.SPOTIFY,
             hint = "Log in with Spotify, Google, Facebook or Apple on the next screen",
-            busyHint = "Finish signing in in your browser. If Spotify shows “Invalid redirect URI”, open Spotify app settings below.",
+            busyHint = "Finish signing in in your browser. If Spotify shows “Invalid redirect URI”, open “How to connect Spotify” below.",
             onSignOut = { graph.spotify.signOut(); invalidateHomeCache() },
             onOther = { spotifyDev = !spotifyDev },
-            otherLabel = "Spotify app settings (advanced)",
+            otherLabel = "How to connect Spotify",
             onImport = { importFor = Source.SPOTIFY },
             onCancel = cancel,
         ) {
@@ -198,44 +198,9 @@ fun AccountsSettings() {
         null -> Unit
     }
 
-    if (spotifyDev) {
-        val uri = androidx.compose.ui.platform.LocalUriHandler.current
-        var clientId by remember { mutableStateOf(settings.spotifyClientId) }
-        AlertDialog(
-            onDismissRequest = { spotifyDev = false },
-            icon = { SourceBadge(Source.SPOTIFY, size = 32.dp) },
-            title = { Text(t("Set up Spotify once")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.scrollWithBar(androidx.compose.foundation.rememberScrollState())) {
-                    Text(t("Spotify lets apps sign you in only through a registered app. It takes about a minute and you only do it once:"), style = MaterialTheme.typography.bodyMedium)
-                    Step(1, "Open the Spotify dashboard and create an app (any name, select “Web API”).")
-                    TextButton(onClick = { uri.openUri("https://developer.spotify.com/dashboard/create") }) { Text(t("Open Spotify dashboard")) }
-                    Step(2, "In “Redirect URIs” add both of these:")
-                    SPOTIFY_REDIRECTS.forEach { r ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(r, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { clipboard.setText(AnnotatedString(r)) }) { Icon(Icons.Rounded.ContentCopy, "Copy") }
-                        }
-                    }
-                    Step(3, "In “User Management” add the email of your Spotify account (needed while the app is in development mode).")
-                    Step(4, "Copy the app's Client ID and paste it here:")
-                    OutlinedTextField(
-                        clientId, { clientId = it.trim() }, label = { Text(t("Client ID")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        placeholder = { if (BuildInfo.SPOTIFY_CLIENT_ID.isNotBlank()) Text(t("Built-in app")) },
-                    )
-                    Text(t("No client secret is needed — Nocturne uses Spotify's secure PKCE sign-in."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(t("Then you sign in on Spotify's own page — with Google, Facebook, Apple or email."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    graph.settings.update { it.copy(spotifyClientId = clientId) }
-                    spotifyDev = false
-                    run(Source.SPOTIFY) { graph.spotify.signIn() }
-                }, enabled = clientId.length >= 16 || (clientId.isEmpty() && BuildInfo.SPOTIFY_CLIENT_ID.isNotBlank())) { Text(t("Continue with Spotify")) }
-            },
-            dismissButton = { TextButton(onClick = { spotifyDev = false }) { Text(t("Cancel")) } },
-        )
+    if (spotifyDev) SpotifySetupDialog(onDismiss = { spotifyDev = false }) {
+        spotifyDev = false
+        run(Source.SPOTIFY) { graph.spotify.signIn() }
     }
 
     if (scHelp) {
@@ -372,7 +337,6 @@ private fun AccountCard(
     }
 }
 
-private val SPOTIFY_REDIRECTS = listOf("nocturne://spotify-callback", "http://127.0.0.1:43821/callback")
 
 @Composable
 private fun ProfilePhotoCard() {
