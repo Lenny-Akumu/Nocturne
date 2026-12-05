@@ -69,6 +69,7 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
     var link by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
     var retry by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var keepSynced by remember { mutableStateOf(true) }
 
     fun work(label: String, block: suspend () -> String) {
         retry = { work(label, block) }
@@ -91,9 +92,10 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
         }
     }
 
-    fun savePlaylist(name: String, tracks: List<Track>): String {
+    fun savePlaylist(name: String, tracks: List<Track>, origin: String? = null): String {
         if (tracks.isEmpty()) throw SourceUnavailableException(t("This playlist is empty or private"))
-        graph.library.createPlaylist(name, tracks)
+        val p = graph.library.createPlaylist(name, tracks)
+        if (origin != null && keepSynced) graph.library.linkPlaylist(p.id, origin)
         return t("Imported “%s” — %s songs", name, tracks.size)
     }
 
@@ -109,16 +111,16 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
     }
 
     fun importPlaylist(ref: CollectionRef) = work(t("Fetching “%s”…", ref.title)) {
-        if (spotify) graph.spotify.importCollection("playlist:${ref.id}", onProgress).let { (name, tracks) -> savePlaylist(name, tracks) }
+        if (spotify) graph.spotify.importCollection("playlist:${ref.id}", onProgress).let { (name, tracks) -> savePlaylist(name, tracks, "playlist:${ref.id}") }
         else provider.collection(ref).let { savePlaylist(it.ref.title, it.tracks) }
     }
 
     fun importLink() = work(t("Fetching playlist…")) {
-        if (spotify) graph.spotify.importCollection(link, onProgress).let { (name, tracks) -> savePlaylist(name, tracks) }
+        if (spotify) graph.spotify.importCollection(link, onProgress).let { (name, tracks) -> savePlaylist(name, tracks, link) }
         else {
             // YouTube Music / SoundCloud: open the link like search does, then read the whole playlist
             val entry = graph.openUrl(link) as? app.nocturne.model.MediaEntry.Collection ?: throw SourceUnavailableException(t("This link isn't a playlist or album"))
-            graph.provider(entry.ref.source).collection(entry.ref).let { savePlaylist(it.ref.title.ifBlank { entry.ref.title }, it.tracks) }
+            graph.provider(entry.ref.source).collection(entry.ref).let { savePlaylist(it.ref.title.ifBlank { entry.ref.title }, it.tracks, link) }
         }
     }
     val linkOk = when (source) {
@@ -165,6 +167,13 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
                             else -> "https://music.youtube.com/playlist?list=…"
                         }
                         OutlinedTextField(link, { link = it.trim() }, singleLine = true, placeholder = { Text(hint) }, modifier = Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { keepSynced = !keepSynced }) {
+                            androidx.compose.material3.Checkbox(keepSynced, { keepSynced = it })
+                            Column {
+                                Text(t("Keep in sync with the original"), style = MaterialTheme.typography.bodyMedium)
+                                Text(t("Updates by itself, e.g. Your Top Songs or Daily Mix"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                         if (signedIn) {
                             val list = playlists
                             when {

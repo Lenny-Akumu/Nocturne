@@ -26,6 +26,9 @@ data class LocalPlaylist(
     val cover: String? = null,
     /** A Blend: everyone in it keeps adding their own favourites. */
     val blend: Boolean = false,
+    /** Mirrors this playlist/album link: refreshed from the original now and then. */
+    val origin: String? = null,
+    val syncedAt: Long = 0,
 ) {
     val ref: CollectionRef
         get() = CollectionRef(id, Source.YOUTUBE_MUSIC, CollectionType.LOCAL, name, app.nocturne.i18n.t("%s songs", tracks.size), cover ?: tracks.firstOrNull()?.artworkUrl)
@@ -227,6 +230,19 @@ class Library(private val settings: SettingsStore) {
 
     fun reorderPlaylist(id: String, tracks: List<Track>) = mutate { d ->
         d.copy(playlists = d.playlists.map { p -> if (p.id != id) p else p.copy(tracks = tracks) })
+    }
+
+    fun linkPlaylist(id: String, origin: String?) = mutate { d ->
+        d.copy(playlists = d.playlists.map { if (it.id == id) it.copy(origin = origin, syncedAt = if (origin == null) 0 else nowMillis()) else it })
+    }
+
+    /** New tracks from the linked original; untouched when nothing changed. */
+    fun syncLinked(id: String, tracks: List<Track>) = mutate { d ->
+        d.copy(playlists = d.playlists.map { p ->
+            if (p.id != id) p
+            else if (p.tracks.map { it.key } == tracks.map { it.key }) p.copy(syncedAt = nowMillis())
+            else p.copy(tracks = tracks, syncedAt = nowMillis(), version = nowMillis())
+        })
     }
 
     fun renamePlaylist(id: String, name: String) = mutate { d ->

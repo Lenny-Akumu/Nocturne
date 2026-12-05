@@ -135,6 +135,7 @@ class AppGraph(val engine: AudioEngine) {
         scope.launch { settings.state.collect { app.nocturne.ui.christian.Christian.sync(it) } }
         scope.launch { kotlinx.coroutines.delay(6000); runCatching { app.nocturne.ui.christian.seedServicePlaylist(this@AppGraph) } }
         scope.launch { kotlinx.coroutines.delay(4000); runCatching { app.nocturne.data.Recaps.archive(library) } }
+        scope.launch { runCatching { app.nocturne.data.LinkedPlaylists.loop(this@AppGraph) } }
         // launcher icon follows the setting after an update changed its default
         scope.launch {
             kotlinx.coroutines.delay(1500)

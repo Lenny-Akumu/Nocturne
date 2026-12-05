@@ -53,6 +53,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -235,6 +237,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)) {
         item { topBar() }
         item { headerInfo() }
+        if (local) item(key = "linked") { LinkedBar(ref.id) }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
             ListTools(ref.key, sortMode, canReorder, reorder, { on -> if (on && sortMode != "custom") graph.settings.update { it.copy(playlistSort = it.playlistSort - ref.key) }; reorder = on; selected = null }) { selected = if (selected == null) emptySet() else null }
         }
@@ -666,4 +669,36 @@ private fun TransferDialog(header: CollectionRef, tracks: List<Track>, local: Bo
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } },
     )
+}
+
+@Composable
+private fun LinkedBar(id: String) {
+    val graph = AppGraph.instance
+    val lib by graph.library.state.collectAsState()
+    val p = lib.playlists.firstOrNull { it.id == id } ?: return
+    val origin = p.origin ?: return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val src = app.nocturne.data.LinkedPlaylists.sourceOf(origin)
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        app.nocturne.ui.components.SourceBadge(src, size = 18.dp)
+        Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(t("Synced with %s", src.label), style = MaterialTheme.typography.labelLarge)
+            Text(t("Updates by itself. Your own changes here are replaced."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (busy) app.nocturne.ui.kit.CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
+        else IconButton(onClick = {
+            busy = true
+            scope.launch {
+                val ok = app.nocturne.data.LinkedPlaylists.syncNow(graph, id)
+                busy = false
+                graph.toast(t(if (ok) "Up to date" else "Couldn't reach the original"))
+            }
+        }) { Icon(Icons.Rounded.Sync, t("Sync now")) }
+        IconButton(onClick = { graph.library.linkPlaylist(id, null); graph.toast(t("Won't sync any more")) }) { Icon(Icons.Rounded.LinkOff, t("Stop syncing")) }
+    }
 }
