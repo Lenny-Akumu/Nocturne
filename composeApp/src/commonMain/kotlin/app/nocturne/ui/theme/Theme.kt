@@ -318,7 +318,10 @@ private val DefaultAccent = Settings().accentColor
 private val IosRipple = RippleConfiguration(rippleAlpha = RippleAlpha(draggedAlpha = 0.04f, focusedAlpha = 0.04f, hoveredAlpha = 0.03f, pressedAlpha = 0.07f))
 
 @Composable
-fun isDark(settings: Settings): Boolean = if (settings.christianUnlocked && settings.christian) settings.christianTheme.palette().dark else when (settings.themeMode) {
+fun isDark(settings: Settings): Boolean = if (settings.christianUnlocked && settings.christian) settings.christianTheme.palette().dark
+    // Linux and Terminal only come in dark colors: light mode left white chips and buttons on them
+    else if (settings.designStyle == DesignStyle.LINUX || settings.designStyle == DesignStyle.TERMINAL) true
+    else when (settings.themeMode) {
     ThemeMode.SYSTEM -> isSystemInDarkTheme()
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
