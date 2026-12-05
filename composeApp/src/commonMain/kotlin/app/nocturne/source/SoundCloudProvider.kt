@@ -96,6 +96,10 @@ class SoundCloudProvider(
         }
     }
 
+    /** Two-letter country a SoundCloud profile shows, if its owner set one. */
+    suspend fun userCountry(url: String): String? =
+        api("resolve?url=${url.encodeURLParameter()}", signed = false).path("country_code").str?.uppercase()?.takeIf { it.length == 2 }
+
     private suspend fun resolveId(url: String): Long =
         api("resolve?url=${url.encodeURLParameter()}").path("id").num ?: throw SourceUnavailableException("SoundCloud: not found")
 

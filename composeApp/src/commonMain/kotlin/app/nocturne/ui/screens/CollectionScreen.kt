@@ -174,10 +174,10 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 app.nocturne.ui.components.CollectionArtwork(header, Modifier.size(220.dp), header.type.shape())
                 Spacer(Modifier.height(18.dp))
-                val country by androidx.compose.runtime.produceState<String?>(null, header.key) {
-                    if (header.type == CollectionType.ARTIST && !local) value = app.nocturne.data.ArtistCountry.of(
-                        header.displayTitle(), header.id.takeIf { header.source == app.nocturne.model.Source.YOUTUBE_MUSIC && it.startsWith("UC") },
-                    )
+                val country by androidx.compose.runtime.produceState<String?>(null, header.key, p != null) {
+                    if (header.type == CollectionType.ARTIST && !local && p != null) {
+                        value = app.nocturne.data.ArtistCountry.of(header.copy(title = header.displayTitle()), p.tracks.take(30).map { it.title })
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(header.displayTitle(), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
