@@ -201,7 +201,7 @@ internal class LibrarySync(private val library: Library, private val settings: S
             if (s.syncHistory) {
                 val history = (d.history + r.history).filter { it.playedAt > cut }.sortedByDescending { it.playedAt }.distinctBy { it.track.key }.take(2000)
                 if (history != d.history) out = out.copy(history = history)
-                val plays = (d.plays + r.plays).filter { it.t > cut }.distinctBy { it.k to it.t }.sortedByDescending { it.t }.take(10_000)
+                val plays = (d.plays + r.plays).filter { it.t > cut }.distinctBy { it.k to it.t }.sortedByDescending { it.t }.take(20_000)
                 if (plays != d.plays) {
                     val counts = plays.groupingBy { it.k }.eachCount().filter { (k, n) -> n > (d.playCounts[k] ?: 0) }
                     out = out.copy(plays = plays, playCounts = if (counts.isEmpty()) d.playCounts else d.playCounts + counts)

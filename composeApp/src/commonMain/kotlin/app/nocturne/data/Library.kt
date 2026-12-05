@@ -67,8 +67,21 @@ class Library(private val settings: SettingsStore) {
     private val _state = MutableStateFlow(load())
     val state: StateFlow<LibraryData> = _state.asStateFlow()
 
-    private fun load(): LibraryData =
-        FileStore.read(FILE)?.let { runCatching { json.decodeFromString<LibraryData>(it) }.getOrNull() } ?: LibraryData()
+    private fun load(): LibraryData {
+        val text = FileStore.read(FILE) ?: return LibraryData()
+        return runCatching { json.decodeFromString<LibraryData>(text) }.getOrElse {
+            // keep the broken file instead of quietly starting over on top of it
+            runCatching { FileStore.write("$FILE.broken", text) }
+            LibraryData()
+        }
+    }
+
+    private fun newPlaylistId(): String {
+        val taken = _state.value.playlists.mapTo(HashSet()) { it.id }
+        var id: String
+        do id = "local-${nowMillis()}-" + app.nocturne.secureRandomBytes(3).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') } while (id in taken)
+        return id
+    }
 
     private val saver = Persist(FILE, 800) { json.encodeToString(LibraryData.serializer(), _state.value) }
 
@@ -203,7 +216,7 @@ class Library(private val settings: SettingsStore) {
     }
 
     fun createPlaylist(name: String, initial: List<Track> = emptyList()): LocalPlaylist {
-        val p = LocalPlaylist("local-${nowMillis()}", name.ifBlank { app.nocturne.i18n.t("My playlist") }, initial, nowMillis())
+        val p = LocalPlaylist(newPlaylistId(), name.ifBlank { app.nocturne.i18n.t("My playlist") }, initial, nowMillis())
         mutate { it.copy(playlists = listOf(p) + it.playlists) }
         return p
     }
@@ -287,7 +300,7 @@ class Library(private val settings: SettingsStore) {
 
     fun joinSharedPlaylist(code: String): LocalPlaylist {
         _state.value.playlists.firstOrNull { it.shareCode == code }?.let { return it }
-        val p = LocalPlaylist("local-${nowMillis()}", app.nocturne.i18n.t("Shared playlist"), emptyList(), nowMillis(), shareCode = code, version = 0)
+        val p = LocalPlaylist(newPlaylistId(), app.nocturne.i18n.t("Shared playlist"), emptyList(), nowMillis(), shareCode = code, version = 0)
         mutate { it.copy(playlists = listOf(p) + it.playlists) }
         return p
     }

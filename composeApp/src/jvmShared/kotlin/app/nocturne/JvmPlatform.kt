@@ -30,9 +30,10 @@ actual object FileStore {
             val tmp = File(AppDirs.root, "$name.tmp")
             tmp.writeText(content)
             val target = file(name)
-            if (!tmp.renameTo(target)) {
-                target.writeText(content)
-                tmp.delete()
+            try {
+                java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+            } catch (e: Exception) {
+                java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
             }
         }
     }

@@ -115,9 +115,9 @@ object Errors {
             put("details", details.take(20_000))
             put("log", AppLog.recent(150).take(40_000))
             put("app", info().take(300))
-            graph.cloud.state.value.session?.userId?.let { put("user_id", it) }
+            if (graph.cloud.bearer() != null) graph.cloud.state.value.session?.userId?.let { put("user_id", it) }
         }
-        val token = graph.cloud.state.value.session?.access
+        val token = graph.cloud.bearer()
         graph.http.post("${Cloud.URL}/rest/v1/reports") {
             header("apikey", Cloud.KEY)
             header("Authorization", "Bearer ${token ?: Cloud.KEY}")

@@ -154,12 +154,21 @@ do $$ begin
 end $$;
 do $$ begin
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'are_friends' and n.nspname = 'public') then
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'are_friends' and n.nspname = 'private') then
+      drop function private.are_friends(uuid, uuid) cascade;
+    end if;
     alter function public.are_friends(uuid, uuid) set schema private;
   end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'on_new_user' and n.nspname = 'public') then
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'on_new_user' and n.nspname = 'private') then
+      drop function private.on_new_user() cascade;
+    end if;
     alter function public.on_new_user() set schema private;
   end if;
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'friendship_guard' and n.nspname = 'public') then
+    if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'friendship_guard' and n.nspname = 'private') then
+      drop function private.friendship_guard() cascade;
+    end if;
     alter function public.friendship_guard() set schema private;
   end if;
 end $$;
