@@ -80,6 +80,7 @@ fun AccountsSettings() {
     var web by remember { mutableStateOf<WebLogin?>(null) }
     var paste by remember { mutableStateOf<Source?>(null) }
     var spotifyDev by remember { mutableStateOf(false) }
+    var spotifyExport by remember { mutableStateOf(false) }
     var importFor by remember { mutableStateOf<Source?>(null) }
     var scHelp by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -154,6 +155,9 @@ fun AccountsSettings() {
         if (!acc.spotifySignedIn) app.nocturne.ui.kit.OutlinedButton(onClick = { importFor = Source.SPOTIFY }, modifier = Modifier.fillMaxWidth()) {
             Text(t("Import a Spotify playlist or album by link"))
         }
+        if (!acc.spotifySignedIn) app.nocturne.ui.kit.OutlinedButton(onClick = { spotifyExport = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(t("Move everything from Spotify without signing in"))
+        }
         AccountCard(
             source = Source.SOUNDCLOUD,
             signedInAs = acc.soundcloudName.takeIf { acc.soundcloudSignedIn },
@@ -198,6 +202,7 @@ fun AccountsSettings() {
         null -> Unit
     }
 
+    if (spotifyExport) SpotifyExportDialog { spotifyExport = false }
     if (spotifyDev) SpotifySetupDialog(onDismiss = { spotifyDev = false }) {
         spotifyDev = false
         run(Source.SPOTIFY) { graph.spotify.signIn() }
