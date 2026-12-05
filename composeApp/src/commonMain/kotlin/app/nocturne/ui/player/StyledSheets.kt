@@ -262,6 +262,7 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
                 }
             }
             status?.let { Text(t(it), color = LPink, style = MaterialTheme.typography.bodySmall) }
+            StyledConnectExtras(Color.White, Color.White.copy(alpha = 0.6f)) { label, click -> LBtn(label, onClick = click) }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
             Text(t("Play on a device"), color = Color.White, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
             DeviceRows(m) { name, on, sub, click ->
@@ -433,6 +434,7 @@ private fun ArchConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () ->
                     sub?.let { Text(it, color = GAqua, style = MaterialTheme.typography.bodyMedium) }
                 }
             }
+            StyledConnectExtras(cs.onSurface, cs.onSurfaceVariant) { label, click -> Text("[$label]", color = GOrange, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = click)) }
         } else {
             when {
                 hosting.isNotEmpty() -> {
@@ -598,6 +600,9 @@ private fun TerminalConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: (
                     Text(name, color = if (on) TPink else Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     sub?.let { Text(it, color = TMuted, style = MaterialTheme.typography.bodyMedium) }
                 }
+            }
+            StyledConnectExtras(Color(0xFFCDD6F4), TMuted) { label, click ->
+                Text(label.lowercase(), color = TPink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, TSurface, RoundedCornerShape(6.dp)).clickable(onClick = click).padding(horizontal = 8.dp, vertical = 3.dp))
             }
         }
         TBox("²" + t("together"), TYellow) {
@@ -838,6 +843,56 @@ private fun StyledFx(
             line(t("Reverb"), settings.reverb, if (settings.reverb < 0.01f) t("Off") else "${(settings.reverb * 100).roundToInt()}%") { f ->
                 graph.settings.update { it.copy(reverb = (f * 20).roundToInt() / 20f) }
             }
+        }
+    }
+}
+
+/** What the Material connect sheet has beyond the basics: LAN addresses, your own devices, relay diagnostics. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StyledConnectExtras(text: Color, muted: Color, btn: @Composable (String, () -> Unit) -> Unit) {
+    val graph = AppGraph.instance
+    val party = graph.party
+    val sync = graph.sync
+    val hosting by party.hosting.collectAsState()
+    val peers by sync.peers.collectAsState()
+    val player by graph.player.state.collectAsState()
+    val details by party.details.collectAsState()
+    val checks by party.checks.collectAsState()
+    val checking by party.checking.collectAsState()
+    val now = app.nocturne.ui.rememberNow()
+    var open by remember { mutableStateOf(false) }
+    val small = MaterialTheme.typography.bodySmall
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val lan = hosting.filter { it.isNotBlank() }
+        if (lan.isNotEmpty()) {
+            Text(t("On the same Wi-Fi they can also use:"), color = muted, style = small)
+            lan.forEach { Text(it, color = text, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium) }
+        }
+        if (peers.isNotEmpty()) {
+            Text(t("Your devices"), color = text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            peers.sortedByDescending { it.online(now) }.forEach { p ->
+                val on = p.online(now)
+                val st = p.state
+                Text((if (on) "● " else "○ ") + p.info.name + (st?.track?.let { " · " + it.title } ?: ""), color = if (on) text else muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (on && st != null && st.rc) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (st.track != null) {
+                        btn("⏮") { sync.control(p.info.id, "prev") }
+                        btn(if (st.playing) "⏸" else "▶") { sync.control(p.info.id, "toggle") }
+                        btn("⏭") { sync.control(p.info.id, "next") }
+                        btn(t("Play here")) { sync.playHere(p.info.id) }
+                    }
+                    if (player.current != null) btn(t("Play on %s", p.info.name)) { sync.playOn(p.info.id) }
+                }
+            }
+        }
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            btn(t(if (open) "Hide details" else "Connection details")) { open = !open }
+            btn(if (checking) "…" else t("Check connection")) { if (!checking) { open = true; party.checkConnection() } }
+        }
+        val diag = listOfNotNull(details.takeIf { it.isNotBlank() }, checks?.let { c -> t("Connection check:") + "\n" + c.joinToString("\n") }).joinToString("\n\n")
+        if (open && diag.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
+            Text(diag, color = muted, fontFamily = FontFamily.Monospace, style = small)
         }
     }
 }

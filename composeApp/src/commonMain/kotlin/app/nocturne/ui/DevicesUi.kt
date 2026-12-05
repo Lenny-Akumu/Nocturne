@@ -91,7 +91,7 @@ fun QrCode(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun rememberNow(): Long {
+internal fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(nowMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
