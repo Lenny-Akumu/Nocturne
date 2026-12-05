@@ -90,6 +90,7 @@ data class Settings(
 
     val enabledSources: Set<Source> = setOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD, Source.SPOTIFY),
     val homeHidden: Set<String> = emptySet(),
+    val offerErrorReports: Boolean = true,
     val defaultSearchSource: Source = Source.YOUTUBE_MUSIC,
     /** Order of services on Home (and wherever they're listed together). */
     val sourceOrder: List<Source> = emptyList(),

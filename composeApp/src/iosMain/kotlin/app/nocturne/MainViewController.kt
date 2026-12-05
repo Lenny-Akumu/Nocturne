@@ -27,7 +27,10 @@ fun handleUrl(url: String) {
     app.nocturne.party.PartyLinks.handle(url)
 }
 
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
 fun MainViewController(): UIViewController {
+    val previous = kotlin.native.setUnhandledExceptionHook { e -> runCatching { app.nocturne.data.Errors.crashed(e) } }
+    if (previous != null) kotlin.native.setUnhandledExceptionHook { e -> runCatching { app.nocturne.data.Errors.crashed(e) }; previous(e) }
     val g = graph
     platform.Foundation.NSNotificationCenter.defaultCenter.addObserverForName(platform.UIKit.UIApplicationDidEnterBackgroundNotification, null, null) { _ ->
         app.nocturne.data.Persist.flushAll()

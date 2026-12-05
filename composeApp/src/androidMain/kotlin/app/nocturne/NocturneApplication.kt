@@ -7,6 +7,11 @@ class NocturneApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppDirs.root = filesDir
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e ->
+            runCatching { app.nocturne.data.Errors.crashed(e) }
+            previous?.uncaughtException(th, e)
+        }
         AndroidContext.app = this
         val cacheMb = runCatching { app.nocturne.data.SettingsStore().value.cacheSizeMb }.getOrDefault(512)
         AppGraph.init(AndroidAudioEngine(this, cacheMb))

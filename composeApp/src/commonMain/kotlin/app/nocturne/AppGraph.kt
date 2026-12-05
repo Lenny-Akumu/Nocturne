@@ -39,7 +39,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 class AppGraph(val engine: AudioEngine) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> app.nocturne.data.Errors.report(e, "background") })
     val settings = SettingsStore().also { store ->
         if (!store.value.localeConfigured) {
             val (lang, country) = systemLocale()
@@ -101,6 +101,7 @@ class AppGraph(val engine: AudioEngine) {
     val undoAction = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, () -> Unit>?>(null)
 
     fun toast(msg: String, undo: (() -> Unit)? = null) {
+        app.nocturne.data.AppLog.i("toast", msg)
         undoAction.value = undo?.let { msg to it }
         player.showMessage(msg)
         toastJob?.cancel()
@@ -138,6 +139,8 @@ class AppGraph(val engine: AudioEngine) {
         scope.launch { kotlinx.coroutines.delay(4000); runCatching { app.nocturne.data.Recaps.archive(library) } }
         scope.launch { runCatching { app.nocturne.data.LinkedPlaylists.loop(this@AppGraph) } }
         cloud.start()
+        app.nocturne.data.AppLog.i("app", "start · " + app.nocturne.data.Errors.info())
+        scope.launch { kotlinx.coroutines.delay(2500); app.nocturne.data.Errors.checkLastCrash() }
         // launcher icon follows the setting after an update changed its default
         scope.launch {
             kotlinx.coroutines.delay(1500)

@@ -941,6 +941,7 @@ class PlayerController(
                 throw e
             } catch (e: Throwable) {
                 if (gen == loadGen) loadingKey = null
+                app.nocturne.data.Errors.playbackFailed(track.title, e.message ?: e::class.simpleName.orEmpty())
                 _state.update { it.copy(isBuffering = false, error = app.nocturne.i18n.t("Can't play “%s”: %s", track.title, e.message ?: e::class.simpleName)) }
                 delay(1500)
                 if (_state.value.current?.key == track.key && _state.value.index < _state.value.queue.lastIndex) next()
@@ -982,6 +983,7 @@ class PlayerController(
                     engine.load(stream, track, pos, true)
                 }.onSuccess { return@launch }
             }
+            app.nocturne.data.Errors.playbackFailed(_state.value.current?.title.orEmpty(), error.message.toString())
             _state.update { it.copy(isBuffering = false, isPlaying = false, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
         }
     }

@@ -314,6 +314,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
                 _state.update { it.copy(lastSync = marks.last, vaultLocked = VAULT in meta && vaultKey() == null) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
+                AppLog.w("cloud", "sync failed: ${e.message}")
                 if (!quiet) _state.update { it.copy(error = e.message ?: t("Couldn't sync")) }
             } finally {
                 _state.update { it.copy(syncing = false, lastSync = marks.last) }

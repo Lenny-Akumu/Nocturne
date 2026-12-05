@@ -39,6 +39,7 @@ private fun dataDir(): File {
 }
 
 private fun reportCrash(t: Throwable) {
+    runCatching { app.nocturne.data.Errors.crashed(t) }
     val log = File(AppDirs.root, "crash.log")
     runCatching { log.appendText("${java.time.LocalDateTime.now()} Nocturne ${BuildInfo.VERSION}\n${t.stackTraceToString()}\n\n") }
     runCatching {
