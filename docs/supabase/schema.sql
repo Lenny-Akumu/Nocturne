@@ -127,7 +127,7 @@ create policy "playlists read" on public.playlists for select to authenticated u
 create policy "playlists write own" on public.playlists for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
 
 -- The accepting side can only flip the status, nothing else.
-create or replace function public.friendship_guard() returns trigger language plpgsql as $$
+create or replace function public.friendship_guard() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.requester <> old.requester or new.addressee <> old.addressee then
     raise exception 'friendship pair is fixed';
