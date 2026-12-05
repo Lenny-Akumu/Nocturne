@@ -1,5 +1,11 @@
 package app.nocturne.ui.style.glass
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeMute
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import app.nocturne.data.enabled
 import app.nocturne.data.on
 import app.nocturne.ui.player.playerPanelSize
@@ -219,6 +225,23 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             }
         }
 
+        }
+
+        // desktop has no hardware volume keys: Apple-style bar under the transport
+        if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) {
+            var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
+            Row(Modifier.padding(horizontal = 28.dp).padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (vol <= 0.01f) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeMute, t("Mute"),
+                    Modifier.size(20.dp).clip(CircleShape).clickable { vol = if (vol > 0.01f) 0f else 0.6f; graph.player.setVolume(vol) },
+                    tint = cs.onSurfaceVariant,
+                )
+                app.nocturne.ui.player.PlayerVolumeSlider(
+                    vol, { vol = it; graph.player.setVolume(it) }, Modifier.weight(1f).padding(horizontal = 10.dp).height(24.dp),
+                    androidx.compose.material3.SliderDefaults.colors(thumbColor = cs.onSurface, activeTrackColor = cs.onSurface, inactiveTrackColor = cs.onSurface.copy(alpha = 0.15f)),
+                )
+                Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+            }
         }
 
         // Action capsule.
