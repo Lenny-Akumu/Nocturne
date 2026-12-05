@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -362,7 +364,7 @@ private class Quick(val label: String, val value: String? = null, val toggle: Bo
 
 private fun quickFor(c: SettingsCategory, s: Settings): List<Quick> = when (c) {
     SettingsCategory.APPEARANCE -> listOf(
-        Quick(t("Style"), s.designStyle.label), Quick(t("Font"), s.fontStyle),
+        Quick(t("Style"), s.designStyle.label), Quick(t("Font"), t(app.nocturne.ui.theme.FontPack.of(s.fontStyle).label)),
         Quick(t("Animated background"), toggle = s.animatedBackground) { it.copy(animatedBackground = !it.animatedBackground) },
     )
     SettingsCategory.PLAYER -> listOf(
@@ -453,29 +455,58 @@ internal fun ConfigSettings(contentPadding: PaddingValues) {
     val cs = MaterialTheme.colorScheme
     val s by graph.settings.state.collectAsState()
     val nav = graph.navigator
+    var query by remember { mutableStateOf("") }
+    val q = query.trim()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
+        val cats = visibleCategories().filter { c -> q.isEmpty() || t(c.title).contains(q, true) || t(c.summary).contains(q, true) || quickFor(c, s).any { it.label.contains(q, true) } }
         Row(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding(), start = 10.dp, end = 10.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             app.nocturne.ui.TuiBox("[~/.config/nocturne/config.toml]", Modifier.weight(1f).fillMaxHeight()) {
                 BarLazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-                    visibleCategories().forEach { c ->
+                    item {
+                        Row(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp).border(1.dp, cs.outlineVariant).padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("/ ", color = cs.primary, style = MaterialTheme.typography.bodyLarge)
+                            Box(Modifier.weight(1f)) {
+                                if (query.isEmpty()) Text(t("Find a setting"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+                                androidx.compose.foundation.text.BasicTextField(
+                                    query, { query = it }, singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = cs.onSurface),
+                                    cursorBrush = androidx.compose.ui.graphics.SolidColor(cs.primary),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (query.isNotEmpty()) Text(" ✕", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { query = "" })
+                        }
+                    }
+                    cats.forEach { c ->
                         item {
-                            Text(
-                                "[" + c.name.lowercase() + "]", color = cs.tertiary, style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.fillMaxWidth().clickable { nav.push(Screen.SettingsPage(c)) }.padding(top = 10.dp, bottom = 2.dp),
-                            )
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 10.dp).clickable { nav.push(Screen.SettingsPage(c)) }.padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("[" + c.name.lowercase() + "]", color = cs.tertiary, style = MaterialTheme.typography.bodyMedium)
+                                Text("  " + t(c.title), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                Text(" ›", color = cs.primary, style = MaterialTheme.typography.titleMedium)
+                            }
                         }
                         val quick = quickFor(c, s)
                         if (quick.isEmpty()) item {
-                            Text("# " + t(c.summary), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { nav.push(Screen.SettingsPage(c)) })
+                            Text(
+                                "# " + t(c.summary), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.fillMaxWidth().clickable { nav.push(Screen.SettingsPage(c)) }.padding(vertical = 6.dp),
+                            )
                         }
                         items(quick) { qk ->
-                            val key = qk.label.lowercase().replace(' ', '_')
-                            Row(Modifier.fillMaxWidth().clickable { if (qk.onToggle != null) graph.settings.update(qk.onToggle) else nav.push(Screen.SettingsPage(c)) }) {
-                                Text(key, color = cs.primary, style = MaterialTheme.typography.bodyMedium)
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 40.dp)
+                                    .clickable { if (qk.onToggle != null) graph.settings.update(qk.onToggle) else nav.push(Screen.SettingsPage(c)) }
+                                    .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(qk.label.lowercase(), color = cs.primary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                                 Text(" = ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                                val v = qk.toggle?.toString() ?: "\"${qk.value}\""
-                                Text(v, color = if (qk.toggle == true) cs.secondary else if (qk.toggle == false) GRedish else cs.onSurface, style = MaterialTheme.typography.bodyMedium)
+                                val v = qk.toggle?.let { if (it) "[x] true" else "[ ] false" } ?: "\"${qk.value}\""
+                                Text(v, color = if (qk.toggle == true) cs.secondary else if (qk.toggle == false) GRedish else cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }

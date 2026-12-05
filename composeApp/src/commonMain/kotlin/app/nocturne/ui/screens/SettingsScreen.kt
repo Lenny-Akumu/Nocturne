@@ -379,9 +379,9 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Header("App icon")
                         AppIconSettings(s, set)
                         Header("Text & background")
-                        Choice("Font", Icons.Rounded.FormatSize, s.fontStyle, listOf("default", "serif", "mono", "cursive", "minecraft"), {
-                            when (it) { "serif" -> "Serif"; "mono" -> "Monospace"; "cursive" -> "Handwritten"; "minecraft" -> "Minecraft"; else -> "Default" }
-                        }) { v -> set { it.copy(fontStyle = v) } }
+                        var fonts by remember { mutableStateOf(false) }
+                        Action("Font", t(app.nocturne.ui.theme.FontPack.of(s.fontStyle).label), Icons.Rounded.FormatSize, chevron = true) { fonts = true }
+                        if (fonts) FontPickerDialog(s.fontStyle, { fonts = false }) { v -> set { it.copy(fontStyle = v) } }
                         Toggle("Fluent icons", "Cleaner icon set from Windows 11", Icons.Rounded.Palette, s.fluentIcons) { v -> set { it.copy(fluentIcons = v) } }
                         AppBackgroundRow(s, set)
                         Header("Atmosphere")

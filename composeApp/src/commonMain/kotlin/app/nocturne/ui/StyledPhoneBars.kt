@@ -80,14 +80,17 @@ internal fun styledBarHeight(hasPlayer: Boolean) = if (hasPlayer) 150.dp else 70
 @Composable
 private fun TextTabs(active: Color, idle: Color, bracket: Boolean, modifier: Modifier = Modifier) {
     val nav = AppGraph.instance.navigator
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        (tabs + settingsTab).forEach { tab ->
+    val all = tabs + settingsTab
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        all.forEach { tab ->
             val on = nav.currentTab == tab.screen
             val label = t(tab.label).lowercase()
+            val long = all.any { t(it.label).length > 9 }
             Text(
-                if (bracket) "[$label]" else label, color = if (on) active else idle,
-                style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else null,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { nav.selectTab(tab.screen) }.padding(horizontal = 6.dp, vertical = 8.dp),
+                if (bracket && on) "[$label]" else label, color = if (on) active else idle,
+                style = if (long) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else null,
+                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { nav.selectTab(tab.screen) }.padding(horizontal = 2.dp, vertical = 12.dp),
             )
         }
     }
@@ -101,9 +104,12 @@ private fun ArchBar(onExpand: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(cs.background).border(1.dp, cs.outline, RectangleShape).padding(horizontal = 10.dp, vertical = 6.dp)) {
         player.current?.let { track ->
             Row(Modifier.fillMaxWidth().barGestures(track, onExpand), verticalAlignment = Alignment.CenterVertically) {
-                Text((if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶") + " ", color = Color(0xFFB8BB26), modifier = Modifier.clickable { p.toggle() })
-                Text(track.title, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(" ⏭", color = cs.onSurface, modifier = Modifier.clickable { p.next() })
+                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(track.title, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(track.artistNames, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text("⏭", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable { p.next() }.padding(start = 10.dp, top = 4.dp, bottom = 4.dp))
             }
             SeekLine(player.positionMs, player.durationMs, Modifier.fillMaxWidth()) { p.seekTo(it) }
         }

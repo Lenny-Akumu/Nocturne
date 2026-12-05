@@ -9,6 +9,9 @@ targets:
     platform: iOS
     sources:
       - path: iosApp
+      - path: ../composeApp/fontpack/fonts
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: NocturneWidget
     entitlements:

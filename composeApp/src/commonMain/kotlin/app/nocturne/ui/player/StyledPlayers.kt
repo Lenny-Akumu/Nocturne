@@ -499,12 +499,13 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
                 Text("nocturne", color = GGreen, style = MaterialTheme.typography.bodyMedium)
-                Text(" :: player  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                if (wide) Text(" :: player  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) else Text("  ", style = MaterialTheme.typography.bodyMedium)
                 Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ playing" else "‖ paused", color = GOrange, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text("   src ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text(track.source.label.lowercase(), color = GOrange, style = MaterialTheme.typography.bodyMedium)
-                Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                Text((state.queueTitle ?: track.album ?: "—") + (statusNote(state)?.let { "  · $it" } ?: ""), color = cs.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (wide) Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                if (wide) Text((state.queueTitle ?: track.album ?: "—") + (statusNote(state)?.let { "  · $it" } ?: ""), color = cs.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                else Spacer(Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
                 if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
                 Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
@@ -522,7 +523,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                     TuiBox("[2] ${t("now playing")}") {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!wide) { Artwork(track.artworkUrl, Modifier.size(84.dp).swipeTracks(), RectangleShape); Spacer(Modifier.width(12.dp)) }
+                                if (!wide) { ArtOrVideo(track, Modifier.size(104.dp).swipeTracks(), RectangleShape); Spacer(Modifier.width(12.dp)) }
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, color = GYellow, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album, track.source.label).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -557,7 +558,18 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                             }
                         }
                     }
-                    TuiBox("[3] ${t("queue")} — ${state.queue.size}", Modifier.weight(1f).fillMaxWidth()) {
+                    var lyricsTab by remember { mutableStateOf(settings.showLyrics) }
+                    val narrowLyrics = !wide && settings.showLyrics && lyricsTab
+                    if (!wide && settings.showLyrics) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(true to "[4] " + t("lyrics"), false to "[3] " + t("queue") + " — ${state.queue.size}").forEach { (lyr, label) ->
+                            val on = lyricsTab == lyr
+                            Text(label, color = if (on) cs.background else cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.background(if (on) GYellow else Color.Transparent).clickable { lyricsTab = lyr }.padding(horizontal = 8.dp, vertical = 6.dp))
+                        }
+                    }
+                    if (narrowLyrics) TuiBox("[4] ${t("lyrics")}", Modifier.weight(1f).fillMaxWidth()) {
+                        LyricList(track, state.positionMs, GYellow, cs.onSurface.copy(alpha = 0.6f), cs.onSurfaceVariant, "» ", Modifier.fillMaxSize())
+                    } else TuiBox("[3] ${t("queue")} — ${state.queue.size}", Modifier.weight(1f).fillMaxWidth()) {
                         val list = rememberLazyListState()
                         LaunchedEffect(Unit) { if (state.index > 2) list.scrollToItem(state.index - 2) }
                         BarLazyColumn(state = list) {
@@ -576,7 +588,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                     }
                 }
             }
-            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (wide) androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 listOf<Triple<String, String, () -> Unit>>(
                     Triple("space", t("pause"), { p.toggle() }),
                     Triple("n", t("next"), { p.next() }),
@@ -598,13 +610,13 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
 
 @Composable
 private fun ArchKey(label: String, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
-    Text(label, color = color, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp))
+    Text(label, color = color, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 4.dp))
 }
 
 @Composable
 private fun ArchToggle(key: String, label: String, on: Boolean, color: Color = GGreen, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Row(Modifier.clickable(onClick = onClick)) {
+    Row(Modifier.clickable(onClick = onClick).padding(vertical = 5.dp)) {
         Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text(key, color = if (on) color else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text("] ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -625,22 +637,49 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
     val track = state.current ?: return
     val overlays = LocalOverlays.current
     val more = rememberMore(track)
-    var lyricsOpen by remember { mutableStateOf(false) }
+    var pane by remember { mutableStateOf(if (settings.showLyrics) "lyrics" else "queue") }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > 900.dp
-        val art = if (wide) 190.dp else 110.dp
+        val art = if (wide) 190.dp else 84.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
                 Text("lenny@nocturne", color = TSky, style = MaterialTheme.typography.bodyMedium)
                 Text(" ~ ❯ play ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                Text((state.queueTitle ?: track.album ?: "") + (statusNote(state)?.let { "  · $it" } ?: ""), color = TMauve, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (wide) Text((state.queueTitle ?: track.album ?: "") + (statusNote(state)?.let { "  · $it" } ?: ""), color = TMauve, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                else Spacer(Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
                 if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
                 Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
                 Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
-            TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
+            if (!wide) TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ArtOrVideo(track, Modifier.size(art).swipeTracks(), RoundedCornerShape(6.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, color = TPink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            app.nocturne.ui.components.ArtistLinks(track, Modifier, MaterialTheme.typography.bodyMedium, TBlue)
+                            Cava(state.isPlaying, Modifier.fillMaxWidth().height(16.dp).padding(top = 4.dp))
+                        }
+                    }
+                    app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering) { p.seekTo(it) }
+                    val liked = library.liked.any { it.key == track.key }
+                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        ShuffleButton(state, { p.toggleShuffle() })
+                        SmallIcon(Icons.Rounded.SkipPrevious, t("Previous"), cs.onSurface) { p.previous() }
+                        if (state.isBuffering) androidx.compose.material3.CircularProgressIndicator(Modifier.padding(8.dp).size(26.dp), color = TGreen, strokeWidth = 2.dp)
+                        else Box(Modifier.size(52.dp).clip(CircleShape).background(TGreen.copy(alpha = 0.18f)).clickable { p.toggle() }, contentAlignment = Alignment.Center) {
+                            Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, t("Play"), Modifier.size(30.dp), tint = TGreen)
+                        }
+                        SmallIcon(Icons.Rounded.SkipNext, t("Next"), cs.onSurface) { p.next() }
+                        SmallIcon(if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, t("Repeat"), if (state.repeat != RepeatMode.OFF) TGreen else cs.onSurfaceVariant) { p.cycleRepeat() }
+                        SmallIcon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) TRed else cs.onSurfaceVariant) { graph.toggleLike(track) }
+                    }
+                }
+            }
+            if (wide) TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
                 Row {
                     ArtOrVideo(track, Modifier.size(art).swipeTracks(), RoundedCornerShape(6.dp))
                     Spacer(Modifier.width(20.dp))
@@ -668,7 +707,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                     }
                 }
             }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TermBox("²cava", TPink, Modifier.weight(1.25f).fillMaxHeight()) { Cava(state.isPlaying, Modifier.fillMaxSize()) }
                 TermBox(
                     "³" + t("stream"), TSky, Modifier.weight(1f).fillMaxHeight(),
@@ -687,12 +726,28 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                     LyricList(track, state.positionMs, TPink, cs.onSurfaceVariant, cs.outline, "› ", Modifier.fillMaxSize())
                 }
             } else {
-                val showLyrics = lyricsOpen && settings.showLyrics
+                val panes = listOfNotNull("lyrics".takeIf { settings.showLyrics }, "queue", "stream")
+                val cur = pane.takeIf { it in panes } ?: panes.first()
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    panes.forEach { k ->
+                        val on = k == cur
+                        val color = when (k) { "lyrics" -> TYellow; "queue" -> TMauve; else -> TSky }
+                        Text(
+                            t(k), color = if (on) cs.background else cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(if (on) color else cs.surfaceContainerHigh).clickable { pane = k }.padding(vertical = 9.dp),
+                        )
+                    }
+                }
                 TermBox(
-                    if (showLyrics) "⁵" + t("lyrics") else "⁴" + t("queue"), if (showLyrics) TYellow else TMauve, Modifier.weight(1.4f).fillMaxWidth(),
-                    header = if (settings.showLyrics) ({ Text(if (showLyrics) "[q] " + t("queue") else "[l] " + t("lyrics"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, modifier = Modifier.clickable { lyricsOpen = !lyricsOpen }) }) else null,
+                    when (cur) { "lyrics" -> "⁵" + t("lyrics"); "queue" -> "⁴" + t("queue"); else -> "³" + t("stream") },
+                    when (cur) { "lyrics" -> TYellow; "queue" -> TMauve; else -> TSky }, Modifier.weight(1f).fillMaxWidth(),
                 ) {
-                    if (showLyrics) LyricList(track, state.positionMs, TPink, cs.onSurfaceVariant, cs.outline, "› ", Modifier.fillMaxSize()) else TermQueue()
+                    when (cur) {
+                        "lyrics" -> LyricList(track, state.positionMs, TPink, cs.onSurfaceVariant, cs.outline, "› ", Modifier.fillMaxSize())
+                        "queue" -> TermQueue()
+                        else -> TermStream()
+                    }
                 }
             }
         }

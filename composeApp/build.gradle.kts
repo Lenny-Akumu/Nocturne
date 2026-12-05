@@ -99,6 +99,7 @@ kotlin {
         }
 
         desktopMain.kotlin.srcDir("src/jvmShared/kotlin")
+        desktopMain.resources.srcDir("fontpack")
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.coroutines.swing)
@@ -124,6 +125,7 @@ kotlin {
 
 android {
     namespace = "app.nocturne"
+    sourceSets["main"].assets.srcDir("fontpack")
     compileSdk = 36
 
     defaultConfig {

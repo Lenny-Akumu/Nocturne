@@ -70,8 +70,8 @@ private val ArchShapes = Shapes(
 )
 
 // Arch: terminal look, monospace everywhere, flat weights, compact ramp.
-private fun archTypography(): Typography {
-    val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+private fun archTypography(font: String = "default"): Typography {
+    val mono = (if (font == "default") null else fontFamilyOf(font)) ?: androidx.compose.ui.text.font.FontFamily.Monospace
     val p = Typography()
     fun TextStyle.tui(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
         copy(fontFamily = mono, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = 0.sp)
@@ -166,8 +166,20 @@ private fun fontFamilyOf(font: String) = platformFontFamily(font) ?: when (font)
     "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
     "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
     "cursive" -> androidx.compose.ui.text.font.FontFamily.Cursive
-    "minecraft" -> minecraftFont() ?: androidx.compose.ui.text.font.FontFamily.Monospace
-    else -> null
+    "minecraft" -> FontPack.monocraft() ?: minecraftFont() ?: androidx.compose.ui.text.font.FontFamily.Monospace
+    else -> FontPack.family(font)
+}
+
+/** Shrinks or grows every style for fonts that run large or small. */
+private fun Typography.scaled(font: String): Typography {
+    val k = FontPack.of(font).scale
+    if (k == 1f) return this
+    fun TextStyle.s() = copy(fontSize = fontSize * k, lineHeight = if (lineHeight.isSp) lineHeight * maxOf(k, 0.9f) else lineHeight)
+    return Typography(
+        displayLarge.s(), displayMedium.s(), displaySmall.s(), headlineLarge.s(), headlineMedium.s(), headlineSmall.s(),
+        titleLarge.s(), titleMedium.s(), titleSmall.s(), bodyLarge.s(), bodyMedium.s(), bodySmall.s(),
+        labelLarge.s(), labelMedium.s(), labelSmall.s(),
+    )
 }
 
 private fun nocturneTypography(font: String): Typography {
@@ -372,12 +384,12 @@ fun NocturneTheme(
     val baseTypography = when (style) {
         DesignStyle.GLASS -> iosTypography(settings.fontStyle)
         DesignStyle.WINDOWS -> fluentTypography(settings.fontStyle)
-        DesignStyle.ARCH -> archTypography()
+        DesignStyle.ARCH -> archTypography(settings.fontStyle)
         DesignStyle.LINUX -> fluentTypography(settings.fontStyle)
-        DesignStyle.TERMINAL -> archTypography()
+        DesignStyle.TERMINAL -> archTypography(settings.fontStyle)
         DesignStyle.MATERIAL -> nocturneTypography(settings.fontStyle)
     }
-    val typography = if (christian) baseTypography.christianSerif() else baseTypography
+    val typography = if (christian) baseTypography.christianSerif() else baseTypography.scaled(settings.fontStyle)
     val shapes = when (style) {
         DesignStyle.WINDOWS -> FluentShapes
         DesignStyle.ARCH -> ArchShapes
