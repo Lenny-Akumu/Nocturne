@@ -115,6 +115,10 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         override fun play() {
             if (exo.mediaItemCount == 0 || exo.playbackState == Player.STATE_IDLE) controller.resume() else super.play()
         }
+
+        // through the controller, so a pause from the notification / headset near a song's end
+        // isn't taken for a stream that ran out
+        override fun pause() = controller.pause()
     }
 
     init {
@@ -166,12 +170,23 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             .setMediaMetadata(metadata)
             .apply {
                 if (stream.isHls) setMimeType(MimeTypes.APPLICATION_M3U8)
-                else setCustomCacheKey(track.key)
+                else cacheKey(track, stream)?.let { setCustomCacheKey(it) }
             }
             .build()
         exo.setMediaItem(item, startPositionMs)
         exo.playWhenReady = playWhenReady
         exo.prepare()
+    }
+
+    // Signed URLs change on every resolve, so the cache needs a stable key, but one per file: the instrumental
+    // (loaded under the original track) or another quality is different audio, and mixing their cached bytes
+    // with the original's breaks decoding.
+    private fun cacheKey(track: Track, stream: ResolvedStream): String? {
+        val uri = Uri.parse(stream.url)
+        if (uri.scheme != "http" && uri.scheme != "https") return null // local files need no cache
+        val q = { name: String -> runCatching { uri.getQueryParameter(name) }.getOrNull() }
+        val file = q("id")?.let { id -> "$id:${q("itag").orEmpty()}" } ?: "${stream.mimeType}:${stream.bitrate}:${uri.path}"
+        return "${track.key}:$file"
     }
 
     override fun play() = exo.play()

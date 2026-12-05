@@ -51,6 +51,11 @@ class VlcAudioEngine : AudioEngine {
     @Volatile private var length = 0L
     @Volatile private var playing = false
     @Volatile private var ended = false
+    // every load/stop bumps [seq]; the media VLC plays belongs to [mediaSeq]. Events from a media
+    // that was already stopped or replaced (VLC delivers them late) are not about what plays now.
+    @Volatile private var seq = 0
+    @Volatile private var mediaSeq = -1
+    private val stale: Boolean get() = mediaSeq != seq
 
     val available: Boolean get() { ready.await(); return player != null }
     val mediaFactory: MediaPlayerFactory? get() = factory
@@ -109,7 +114,7 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun finished(mediaPlayer: MediaPlayer) {
-            if (mediaPlayer !== player) return
+            if (mediaPlayer !== player || stale) return
             playing = false
             ended = true
             listener?.onPlayingChanged(false)
@@ -117,11 +122,11 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun timeChanged(mediaPlayer: MediaPlayer, newTime: Long) {
-            if (mediaPlayer === player) time = newTime.coerceAtLeast(0)
+            if (mediaPlayer === player && !stale) time = newTime.coerceAtLeast(0)
         }
 
         override fun lengthChanged(mediaPlayer: MediaPlayer, newLength: Long) {
-            if (mediaPlayer === player) length = newLength.coerceAtLeast(0)
+            if (mediaPlayer === player && !stale) length = newLength.coerceAtLeast(0)
         }
 
         override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
@@ -129,7 +134,7 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun error(mediaPlayer: MediaPlayer) {
-            if (mediaPlayer !== player) return
+            if (mediaPlayer !== player || stale) return
             playing = false
             listener?.onError(IllegalStateException("VLC could not play this stream"))
         }
@@ -277,6 +282,7 @@ class VlcAudioEngine : AudioEngine {
             ))
             return
         }
+        val my = ++seq
         time = startPositionMs
         length = track.durationMs
         commitJob?.cancel(false)
@@ -292,6 +298,7 @@ class VlcAudioEngine : AudioEngine {
         }.toTypedArray()
         ended = false
         async {
+            mediaSeq = my
             controls().setRate(rate)
             if (playWhenReady) media().play(stream.url, *options) else media().startPaused(stream.url, *options)
         }
@@ -302,7 +309,11 @@ class VlcAudioEngine : AudioEngine {
     override fun pause() = async { controls().setPause(true) }
 
     override fun stop() {
+        seq++
         playing = false
+        // the old song's spot would otherwise read as this one's (restored position, "previous" restarting)
+        time = 0
+        length = 0
         async { controls().stop(); sink.flush() }
     }
 
