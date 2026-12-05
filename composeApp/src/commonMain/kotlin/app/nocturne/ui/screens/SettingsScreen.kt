@@ -454,6 +454,16 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             set { it.copy(sourceOrder = v) }
                             app.nocturne.ui.screens.invalidateHomeCache()
                         }
+                        Header("On Home")
+                        s.enabledSources.sortedBy { app.nocturne.data.orderedSources(s.sourceOrder).indexOf(it) }.forEach { src ->
+                            val k = app.nocturne.data.HomeBlocks.sourceKey(src)
+                            Toggle(t("From %s", src.label), null, null, k !in s.homeHidden, leading = { SourceBadge(src, size = 28.dp) }) { v ->
+                                set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) }
+                            }
+                        }
+                        app.nocturne.data.HomeBlocks.all.forEach { (k, label) ->
+                            Toggle(label, null, null, k !in s.homeHidden) { v -> set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) } }
+                        }
                         Header("Liked songs")
                         Choice("Liked songs", Icons.Rounded.FavoriteBorder, s.platformLikes, listOf(true, false), {
                             if (it) "Sync with services" else "Only in Nocturne"

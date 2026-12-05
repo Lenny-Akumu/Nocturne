@@ -89,6 +89,7 @@ data class Settings(
     val iconPalette: IconPalette = IconPalette.STANDARD,
 
     val enabledSources: Set<Source> = setOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD, Source.SPOTIFY),
+    val homeHidden: Set<String> = emptySet(),
     val defaultSearchSource: Source = Source.YOUTUBE_MUSIC,
     /** Order of services on Home (and wherever they're listed together). */
     val sourceOrder: List<Source> = emptyList(),

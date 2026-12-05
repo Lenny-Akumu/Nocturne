@@ -134,7 +134,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
         val loaded = coroutineScope {
             graph.enabledProviders().map { p ->
                 async {
-                    runCatching { p.home() }.getOrElse {
+                    runCatching { p.home().map { if (it.source == null) it.copy(source = p.source) else it } }.getOrElse {
                         errs += "${p.source.label}: ${it.message}"
                         emptyList()
                     }
@@ -150,18 +150,20 @@ fun HomeScreen(contentPadding: PaddingValues) {
         refreshing = false
     }
 
+    val shown = app.nocturne.data.HomeBlocks.filter(sections, settings.homeHidden)
+    val picks = if ("recommended" in settings.homeHidden) emptyList() else recommended
     val homeStyle = app.nocturne.ui.kit.LocalDesignStyle.current
     if (homeStyle.dashboardPages) {
-        DashboardHome(contentPadding, listState, greeting(), recommended, sections) { list, i, title -> playTrack(list, i, title) }
+        DashboardHome(contentPadding, listState, greeting(), picks, shown) { list, i, title -> playTrack(list, i, title) }
         return
     }
     if (homeStyle == app.nocturne.data.DesignStyle.ARCH) {
-        ArchHome(contentPadding, listState, recommended, sections) { list, i, title -> playTrack(list, i, title) }
+        ArchHome(contentPadding, listState, picks, shown) { list, i, title -> playTrack(list, i, title) }
         return
     }
     if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.MATERIAL) {
         app.nocturne.ui.style.material.MaterialHome(
-            contentPadding, listState, refreshing, { reload++ }, greeting(), recommended, sections, errors,
+            contentPadding, listState, refreshing, { reload++ }, greeting(), picks, shown, errors,
             onPlay = { list, i, title -> playTrack(list, i, title) },
         ) {}
         return
@@ -169,7 +171,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     // Aurora (Windows) shares the glass home layout: mix heroes, moods, grouped picks
     if (app.nocturne.ui.kit.LocalDesignStyle.current != app.nocturne.data.DesignStyle.MATERIAL) {
         app.nocturne.ui.style.glass.GlassHome(
-            contentPadding, listState, sections, recommended, errors, refreshing, { reload++ },
+            contentPadding, listState, shown, picks, errors, refreshing, { reload++ },
             play = { list, i, title -> playTrack(list, i, title) },
         ) {}
         return
@@ -183,7 +185,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp),
                 )
             }
-            val recs = library.notInterested.let { recommended.filterNot { graph.library.isBlocked(it) } }
+            val recs = library.notInterested.let { picks.filterNot { graph.library.isBlocked(it) } }
             if (recs.isNotEmpty()) {
                 item {
                     androidx.compose.foundation.layout.Column(Modifier.seasonalStop()) { SectionView(
@@ -192,10 +194,10 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     ) { list, i -> playTrack(list, i, t("Recommended for you")) } }
                 }
             }
-            item { SmartMixes { list, title -> playTrack(list, 0, title) } }
-            item { app.nocturne.ui.components.MoodRow() }
+            if ("mixes" !in settings.homeHidden) item { SmartMixes { list, title -> playTrack(list, 0, title) } }
+            if ("moods" !in settings.homeHidden) item { app.nocturne.ui.components.MoodRow() }
             val mostPlayed = graph.library.mostPlayed(16)
-            if (mostPlayed.size >= 4) {
+            if (mostPlayed.size >= 4 && "top" !in settings.homeHidden) {
                 item {
                     SectionView(Section("Your top tracks", mostPlayed.map { MediaEntry.Song(it) })) { list, i ->
                         if (list.size == 1) playTrack(mostPlayed, mostPlayed.indexOfFirst { it.key == list[0].key }, t("Your top tracks"))
@@ -203,12 +205,12 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                 }
             }
-            if (library.saved.isNotEmpty()) {
+            if (library.saved.isNotEmpty() && "library" !in settings.homeHidden) {
                 item {
                     SectionView(Section("From your library", library.saved.take(20).map { MediaEntry.Collection(it) })) { _, _ -> }
                 }
             }
-            val s = sections
+            val s = shown
             when {
                 s == null -> item { LoadingBox() }
                 s.isEmpty() && library.history.isEmpty() -> item {
@@ -231,7 +233,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                 }
             }
-            if (library.history.isNotEmpty()) {
+            if (library.history.isNotEmpty() && "again" !in settings.homeHidden) {
                 item {
                     SectionView(Section("Listen again", library.history.take(20).map { MediaEntry.Song(it.track) })) { list, _ ->
                         val all = library.history.take(20).map { it.track }
@@ -239,7 +241,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                 }
             }
-            if (errors.isNotEmpty() && !sections.isNullOrEmpty()) {
+            if (errors.isNotEmpty() && !shown.isNullOrEmpty()) {
                 item {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(errors) { e ->

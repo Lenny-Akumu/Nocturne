@@ -144,18 +144,19 @@ fun GlassHome(
             if (app.nocturne.ui.christian.Christian.active) item(key = "verse") {
                 app.nocturne.ui.christian.VerseCard(Modifier.padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 4.dp))
             }
-            if (mixes.isNotEmpty()) item(key = "mixes") { MixCarousel(mixes) { m -> play(m.tracks, 0, m.title) } }
-            item(key = "moods") { app.nocturne.ui.components.MoodRow() }
-            item(key = "recap") { app.nocturne.ui.screens.RecapReadyCard() }
-            item(key = "capsule") { app.nocturne.ui.components.TimeCapsuleCard() }
+            val hid = graph.settings.state.value.homeHidden
+            if (mixes.isNotEmpty() && "mixes" !in hid) item(key = "mixes") { MixCarousel(mixes) { m -> play(m.tracks, 0, m.title) } }
+            if ("moods" !in hid) item(key = "moods") { app.nocturne.ui.components.MoodRow() }
+            if ("recap" !in hid) item(key = "recap") { app.nocturne.ui.screens.RecapReadyCard() }
+            if ("recap" !in hid) item(key = "capsule") { app.nocturne.ui.components.TimeCapsuleCard() }
             if (recs.isNotEmpty()) item(key = "recs") {
                 androidx.compose.foundation.layout.Column(Modifier.seasonalStop()) { GroupedGrid(recs.take(24), t("Recommended for you")) { i -> play(recs, i, t("Recommended for you")) } }
             }
-            if (mostPlayed.size >= 4) item(key = "top") {
+            if (mostPlayed.size >= 4 && "top" !in hid) item(key = "top") {
                 ShelfHeader(t("Your top tracks"))
                 Shelf(mostPlayed.map { MediaEntry.Song(it) }) { i -> play(mostPlayed, i, t("Your top tracks")) }
             }
-            if (library.saved.isNotEmpty()) item(key = "saved") {
+            if (library.saved.isNotEmpty() && "library" !in hid) item(key = "saved") {
                 ShelfHeader(t("From your library"))
                 Shelf(library.saved.take(20).map { MediaEntry.Collection(it) }) { _ -> }
             }
@@ -185,7 +186,7 @@ fun GlassHome(
                     }
                 }
             }
-            if (library.history.isNotEmpty()) item(key = "again") {
+            if (library.history.isNotEmpty() && "again" !in hid) item(key = "again") {
                 val again = library.history.take(20).map { it.track }
                 ShelfHeader(t("Listen again"))
                 Shelf(again.map { MediaEntry.Song(it) }) { i -> play(again, i, t("Listen again")) }

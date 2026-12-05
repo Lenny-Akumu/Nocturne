@@ -114,20 +114,20 @@ fun MaterialHome(
                 MaterialSearchBar(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
                 Text(greeting, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Normal, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp))
             }
-            item { app.nocturne.ui.screens.RecapReadyCard() }
-            item { app.nocturne.ui.components.TimeCapsuleCard() }
+            if ("recap" !in settings.homeHidden) item { app.nocturne.ui.screens.RecapReadyCard() }
+            if ("recap" !in settings.homeHidden) item { app.nocturne.ui.components.TimeCapsuleCard() }
             val recs = library.notInterested.let { recommended.filterNot { graph.library.isBlocked(it) } }
             if (recs.isNotEmpty()) item {
                 androidx.compose.foundation.layout.Column(Modifier.seasonalStop()) { QuickGrid(t("Recommended for you"), recs) { i -> onPlay(recs, i, t("Recommended for you")) } }
             }
             val mostPlayed = graph.library.mostPlayed(16)
-            if (mostPlayed.size >= 4) item {
+            if (mostPlayed.size >= 4 && "top" !in settings.homeHidden) item {
                 ShelfHeader(t("Your top tracks"))
                 HeroCarousel(mostPlayed) { i -> onPlay(mostPlayed, i, t("Your top tracks")) }
             }
-            item { MixesRow { list, title -> onPlay(list, 0, title) } }
-            item { app.nocturne.ui.components.MoodRow() }
-            if (library.saved.isNotEmpty()) item {
+            if ("mixes" !in settings.homeHidden) item { MixesRow { list, title -> onPlay(list, 0, title) } }
+            if ("moods" !in settings.homeHidden) item { app.nocturne.ui.components.MoodRow() }
+            if (library.saved.isNotEmpty() && "library" !in settings.homeHidden) item {
                 Shelf(t("From your library"), library.saved.take(20).map { MediaEntry.Collection(it) }) { _, _ -> }
             }
             item { app.nocturne.ui.components.RadioPodcastRows() }
@@ -152,7 +152,7 @@ fun MaterialHome(
                     }
                 }
             }
-            if (library.history.isNotEmpty()) item {
+            if (library.history.isNotEmpty() && "again" !in settings.homeHidden) item {
                 val all = library.history.take(20).map { it.track }
                 Shelf(t("Listen again"), all.map { MediaEntry.Song(it) }) { _, i -> onPlay(all, i, t("Listen again")) }
             }

@@ -101,6 +101,7 @@ internal fun DashboardHome(contentPadding: PaddingValues, listState: LazyListSta
     val graph = AppGraph.instance
     val library by graph.library.state.collectAsState()
     val recs = recommended.filterNot { graph.library.isBlocked(it) }.ifEmpty { graph.library.mostPlayed(12) }
+    val hid = graph.settings.state.collectAsState().value.homeHidden
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
         BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
@@ -111,16 +112,17 @@ internal fun DashboardHome(contentPadding: PaddingValues, listState: LazyListSta
                         recs.take(9).forEachIndexed { i, tr -> TrackRow(tr, onClick = { play(recs, i, t("Quick picks")) }) }
                     }
                 }
-                val week: @Composable () -> Unit = { WeekBox() }
-                val artists: @Composable () -> Unit = { TopArtistsBox(play) }
+                val week: @Composable () -> Unit = { if ("week" !in hid) WeekBox() }
+                val artists: @Composable () -> Unit = { if ("top" !in hid) TopArtistsBox(play) }
+                val showPicks = "recommended" !in hid
                 if (wide) Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    picks(Modifier.weight(1.2f))
+                    if (showPicks) picks(Modifier.weight(1.2f))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { week(); artists() }
-                } else Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { week(); picks(Modifier.fillMaxWidth()); artists() }
+                } else Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { week(); if (showPicks) picks(Modifier.fillMaxWidth()); artists() }
             }
             item { app.nocturne.ui.components.RadioPodcastRows() }
             homeSections(sections, play)
-            if (library.history.isNotEmpty()) item {
+            if (library.history.isNotEmpty() && "again" !in hid) item {
                 val all = library.history.take(20).map { it.track }
                 SectionView(Section("Listen again", all.map { app.nocturne.model.MediaEntry.Song(it) })) { list, _ -> play(all, all.indexOfFirst { it.key == list[0].key }.coerceAtLeast(0), t("Listen again")) }
             }
@@ -208,7 +210,8 @@ private fun TopArtistsBox(play: (List<Track>, Int, String?) -> Unit, modifier: M
 internal fun ArchHome(contentPadding: PaddingValues, listState: LazyListState, recommended: List<Track>, sections: List<Section>?, play: (List<Track>, Int, String?) -> Unit) {
     val graph = AppGraph.instance
     val cs = MaterialTheme.colorScheme
-    val mixes = smartMixes()
+    val hid = graph.settings.state.collectAsState().value.homeHidden
+    val mixes = if ("mixes" in hid) emptyList() else smartMixes()
     val recs = recommended.filterNot { graph.library.isBlocked(it) }
     val hero = mixes.firstOrNull()?.let { t(it.first) to it.second } ?: recs.takeIf { it.isNotEmpty() }?.let { t("Recommended for you") to it }
     BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
