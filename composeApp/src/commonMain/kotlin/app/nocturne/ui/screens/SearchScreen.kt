@@ -131,6 +131,15 @@ fun SearchScreen(contentPadding: PaddingValues) {
         graph.library.addSearch(text)
     }
 
+    // a pasted link opens right away; one typed by hand waits for Enter
+    var lastQuery by remember { mutableStateOf(s.query) }
+    LaunchedEffect(s.query) {
+        val q = s.query.trim()
+        val pasted = s.query.length - lastQuery.length >= 10
+        lastQuery = s.query
+        if (pasted && q != s.submitted && Regex("^https?://\\S+$").matches(q)) submit(q)
+    }
+
     LaunchedEffect(s.query, settings.searchSuggestions) {
         if (!settings.searchSuggestions || s.query.isBlank() || s.query == s.submitted) { suggestions = emptyList(); return@LaunchedEffect }
         delay(250)
