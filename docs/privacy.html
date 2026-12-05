@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Nocturne</title>
+<meta name="description" content="What Nocturne stores about you and why">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #0e0b16; --card: #1a1526; --fg: #f1ecff; --muted: #a59cbd; --accent: #a78bfa; --line: #2c2440; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f6f3fc; --card: #fff; --fg: #1b1530; --muted: #6b6385; --accent: #6d28d9; --line: #e4ddf3; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+  main { max-width: 720px; margin: 24px auto; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px 24px; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  header img { width: 48px; height: 48px; border-radius: 12px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  h2 { font-size: 1.1rem; margin: 28px 0 6px; color: var(--accent); }
+  p, li { color: var(--fg); }
+  small, .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.png" alt=""><h1>Nocturne privacy policy</h1></header>
+  <p class="muted">Updated December 5, 2026 · <span lang="uk">Українська версія нижче</span></p>
+
+  <p>Nocturne is a free, open-source music player. It works without an account. Everything below applies only if you choose to sign in.</p>
+
+  <h2>What we store</h2>
+  <ul>
+    <li><b>Account:</b> your email, and if you sign in with Google, your name and profile picture. Used only to sign you in and show your profile.</li>
+    <li><b>Profile:</b> the username, display name, bio and avatar you set.</li>
+    <li><b>Friends and sharing:</b> friend requests, and the tracks or playlists you send to friends.</li>
+    <li><b>Friend activity (optional):</b> what you're playing now and recently, and your music taste summary, visible only to accepted friends. You can turn it off any time in settings.</li>
+    <li><b>Cloud sync (optional):</b> your library, settings and listening history, so they're the same on all your devices.</li>
+    <li><b>Service logins (optional):</b> encrypted on your device with your own passphrase before upload. We can't read them.</li>
+  </ul>
+
+  <h2>What we don't do</h2>
+  <ul>
+    <li>No ads, no tracking, no analytics, no selling or sharing data with anyone.</li>
+    <li>We don't read your Google contacts, Drive, Gmail or anything beyond your basic profile.</li>
+    <li>Music services you connect (YouTube Music, Spotify, SoundCloud) talk to the app on your device directly.</li>
+  </ul>
+
+  <h2>Where it lives</h2>
+  <p>Data is kept in a Supabase database in Frankfurt, EU, protected so each person can access only their own data and what friends chose to share.</p>
+
+  <h2>Deleting your data</h2>
+  <p>Delete your account in the app (Settings → Account), and everything linked to it is removed. You can also ask us via the contact below.</p>
+
+  <h2>Contact</h2>
+  <p><a href="https://github.com/Lenny-Akumu/Nocturne/issues">github.com/Lenny-Akumu/Nocturne/issues</a></p>
+
+  <hr style="border:0;border-top:1px solid var(--line);margin:32px 0">
+
+  <section lang="uk">
+    <h1>Політика конфіденційності Nocturne</h1>
+    <p>Nocturne — безкоштовний плеєр з відкритим кодом. Він працює без акаунта. Усе нижче стосується лише тих, хто сам вирішив увійти.</p>
+    <h2>Що зберігається</h2>
+    <ul>
+      <li><b>Акаунт:</b> пошта, а при вході через Google — ім'я та фото профілю. Тільки для входу й показу профілю.</li>
+      <li><b>Профіль:</b> нікнейм, ім'я, опис і аватар, які ти вказав.</li>
+      <li><b>Друзі й шеринг:</b> запити в друзі та треки чи плейлисти, які ти надсилаєш друзям.</li>
+      <li><b>Активність (за бажанням):</b> що ти слухаєш зараз і нещодавно та твій музичний смак — бачать лише друзі. Вимикається в налаштуваннях.</li>
+      <li><b>Синхронізація (за бажанням):</b> бібліотека, налаштування й історія, щоб усе було однаково на всіх пристроях.</li>
+      <li><b>Логіни сервісів (за бажанням):</b> шифруються на пристрої твоїм паролем ще до відправки. Ми їх прочитати не можемо.</li>
+    </ul>
+    <h2>Чого ми не робимо</h2>
+    <ul>
+      <li>Ніякої реклами, трекінгу, аналітики, продажу чи передачі даних.</li>
+      <li>Не читаємо контакти, Диск, Gmail чи щось, окрім базового профілю Google.</li>
+    </ul>
+    <h2>Видалення</h2>
+    <p>Видали акаунт у додатку (Налаштування → Акаунт) — і все, що з ним пов'язано, зникне. Або напиши нам за посиланням вище.</p>
+  </section>
+</main>
+</body>
+</html>
