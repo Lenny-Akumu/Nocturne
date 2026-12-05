@@ -148,7 +148,7 @@ internal fun LinuxBar(onExpand: () -> Unit, showTabs: Boolean = true) {
     player.current?.let { track ->
         val frac = if (player.durationMs > 0) (player.positionMs.toFloat() / player.durationMs).coerceIn(0f, 1f) else 0f
         Row(
-            Modifier.fillMaxWidth().clip(shape).background(Color(0xE612101E)).border(2.dp, glow, shape)
+            Modifier.fillMaxWidth().clip(shape).background(Color(0xF612101E)).border(2.dp, glow, shape)
                 .drawBehind {
                     drawLine(Brush.horizontalGradient(listOf(Color(0xFF33CCFF), Color(0xFFEE66FF))), Offset(0f, size.height - 1.5.dp.toPx()), Offset(size.width * frac, size.height - 1.5.dp.toPx()), 3.dp.toPx())
                 }
@@ -174,7 +174,7 @@ internal fun LinuxBar(onExpand: () -> Unit, showTabs: Boolean = true) {
     if (!showTabs) return
     val nav = AppGraph.instance.navigator
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(Color(0xE612101E)).border(1.dp, Color.White.copy(alpha = 0.12f), shape).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Color(0xF612101E)).border(1.dp, Color.White.copy(alpha = 0.12f), shape).padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
         (tabs + settingsTab).forEach { tab ->

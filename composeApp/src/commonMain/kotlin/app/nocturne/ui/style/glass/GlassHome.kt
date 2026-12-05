@@ -134,7 +134,15 @@ fun GlassHome(
         BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
             item(key = "title") {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(greeting, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // shrinks rather than cutting "Good afternoon" short on phones
+                    val big = MaterialTheme.typography.headlineMedium
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+                        val full = remember(greeting, big) { measurer.measure(greeting, big, maxLines = 1, softWrap = false).size.width }
+                        val room = constraints.maxWidth
+                        val style = if (full > room && room > 0) big.copy(fontSize = maxOf(20f, big.fontSize.value * room / full * 0.97f).sp) else big
+                        Text(greeting, style = style, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     // other styles already have the avatar in the top bar
                     if (app.nocturne.ui.christian.Christian.active) app.nocturne.ui.christian.SinlessBadge(graph.settings.value.christianSince)
                     if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) app.nocturne.ui.screens.HistoryButton()
