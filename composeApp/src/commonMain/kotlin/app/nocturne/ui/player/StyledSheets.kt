@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Speaker
 import app.nocturne.data.enabled
 import app.nocturne.data.on
 import app.nocturne.ui.components.scrollWithBar
@@ -270,7 +272,14 @@ private fun LinuxConnect(m: ConnectModel, onDismiss: () -> Unit, onCarMode: () -
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (on) LPink.copy(alpha = 0.16f) else Color.Transparent).clickable(onClick = click).padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) LPink else Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) { Text(if (sub == null) "↻" else "🔊") }
+                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(if (on) LPink else Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                        val scanning by m.cast.scanning.collectAsState()
+                        when {
+                            sub != null -> androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Speaker, null, Modifier.size(20.dp), tint = Color.White)
+                            scanning -> androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                            else -> androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Refresh, null, Modifier.size(20.dp), tint = Color.White)
+                        }
+                    }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(name, color = Color.White, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))

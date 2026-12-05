@@ -500,18 +500,18 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
-                Text("nocturne", color = GGreen, style = MaterialTheme.typography.bodyMedium)
+                Text("nocturne", color = GGreen, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text(" :: player  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) else Text("  ", style = MaterialTheme.typography.bodyMedium)
-                Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ playing" else "‖ paused", color = GOrange, style = MaterialTheme.typography.bodyMedium)
+                Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ playing" else "‖ paused", color = GOrange, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (wide) Modifier else Modifier.weight(1f, fill = false))
                 if (wide) Text("   src ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text(track.source.label.lowercase(), color = GOrange, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text((state.queueTitle ?: track.album ?: "—") + (statusNote(state)?.let { "  · $it" } ?: ""), color = cs.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
                 val cast by graph.cast.device.collectAsState()
-                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
-                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
-                Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
+                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
+                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) GGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
+                Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -646,14 +646,14 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
-                Text("lenny@nocturne", color = TSky, style = MaterialTheme.typography.bodyMedium)
-                Text(" ~ ❯ play ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text("lenny@nocturne", color = TSky, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(" ~ ❯ play ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text((state.queueTitle ?: track.album ?: "") + (statusNote(state)?.let { "  · $it" } ?: ""), color = TMauve, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                else Spacer(Modifier.weight(1f))
+                else Spacer(Modifier.weight(0.01f))
                 val cast by graph.cast.device.collectAsState()
-                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
-                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
-                Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
+                if (videoAllowed(track)) Text("[" + t("video") + (if (settings.showVideo) " ●" else "") + "]", color = if (settings.showVideo) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { graph.settings.update { it.copy(showVideo = !it.showVideo) } }.padding(horizontal = 6.dp))
+                Text("[" + (if (cast != null) "● " else "") + t("devices") + "]", color = if (cast != null) TGreen else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { overlays.connect = true }.padding(horizontal = 6.dp))
+                Text("[⋮]", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable(onClick = more).padding(horizontal = 6.dp))
             }
             if (!wide) TermBox("¹" + t("now"), TMauve, Modifier.fillMaxWidth()) {
                 Column {
