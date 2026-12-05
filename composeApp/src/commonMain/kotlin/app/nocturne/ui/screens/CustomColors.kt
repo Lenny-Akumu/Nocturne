@@ -61,13 +61,15 @@ fun CustomColorsDialog(onDismiss: () -> Unit) {
             Column(Modifier.heightIn(max = 460.dp).scrollWithBar(rememberScrollState()).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(t("Tap a part to paint it. Works with every design and the light and dark theme."), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
+                MiniWindow(null, Modifier.fillMaxWidth().height(150.dp))
+                Spacer(Modifier.height(8.dp))
                 ColorRole.entries.forEach { r ->
                     val custom = s.customColors[r.key]
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { editing = r }.padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(34.dp).clip(CircleShape).background(r.current(cs)).border(1.dp, cs.outline, CircleShape))
+                        MiniWindow(r, Modifier.size(78.dp, 54.dp))
                         Column(Modifier.weight(1f).padding(start = 14.dp)) {
                             Text(t(r.label), style = MaterialTheme.typography.bodyLarge)
                             Text(if (custom != null) hex(Color(custom)) else t(r.hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
@@ -155,4 +157,55 @@ private fun hsv(c: Color): FloatArray {
         else -> 60f * (((r - g) / d) + 4f)
     }.let { if (it < 0) it + 360f else it }
     return floatArrayOf(hue.coerceIn(0f, 359.9f), if (mx == 0f) 0f else d / mx, mx)
+}
+
+/** A tiny mock of the app window; [focus] gets a ring so you see what a color paints. */
+@Composable
+private fun MiniWindow(focus: ColorRole?, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val big = focus == null
+    val r = RoundedCornerShape(if (big) 12.dp else 8.dp)
+    fun ring(role: ColorRole): Modifier = if (focus == role) Modifier.border(2.dp, if (role == ColorRole.ACCENT) cs.onSurface else cs.primary, RoundedCornerShape(4.dp)) else Modifier
+    val pad = if (big) 10.dp else 4.dp
+    val gap = if (big) 6.dp else 3.dp
+    val line = if (big) 6.dp else 3.dp
+    Box(
+        modifier.clip(r).background(cs.background).border(if (focus == ColorRole.BORDER) 2.dp else 1.dp, if (focus == ColorRole.BORDER) cs.primary else cs.outlineVariant, r)
+            .then(if (focus == ColorRole.BACKGROUND) Modifier.border(2.dp, cs.primary, r) else Modifier).padding(pad),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(if (big) 70.dp else 22.dp).height(line + 2.dp).clip(RoundedCornerShape(3.dp)).background(cs.onSurface).then(ring(ColorRole.TEXT)))
+                Box(Modifier.width(if (big) 34.dp else 12.dp).height(line + 2.dp).clip(CircleShape).background(cs.secondaryContainer).then(ring(ColorRole.SELECTED)))
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.width(if (big) 30.dp else 10.dp).height(line).clip(RoundedCornerShape(3.dp)).background(cs.error).then(ring(ColorRole.ERROR)))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(cs.surfaceContainer).border(1.dp, cs.outlineVariant, RoundedCornerShape(6.dp)).then(ring(ColorRole.CARD)).padding(gap),
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    repeat(if (big) 3 else 2) { i ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(if (big) 16.dp else 6.dp).clip(RoundedCornerShape(3.dp)).background(cs.primary.copy(alpha = 0.35f + i * 0.2f)))
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Box(Modifier.width(if (big) 60.dp else 18.dp).height(line).clip(RoundedCornerShape(2.dp)).background(cs.onSurface))
+                                Box(Modifier.width(if (big) 40.dp else 12.dp).height(line - 1.dp).clip(RoundedCornerShape(2.dp)).background(cs.onSurfaceVariant).then(if (i == 0) ring(ColorRole.MUTED) else Modifier))
+                            }
+                        }
+                    }
+                }
+                Column(
+                    Modifier.width(if (big) 84.dp else 26.dp).clip(RoundedCornerShape(6.dp)).background(cs.surfaceContainerHigh).then(ring(ColorRole.RAISED)).padding(gap),
+                    verticalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    repeat(2) { Box(Modifier.fillMaxWidth().height(line).clip(RoundedCornerShape(2.dp)).background(cs.onSurface.copy(alpha = 0.7f))) }
+                    Box(Modifier.fillMaxWidth().height(if (big) 18.dp else 7.dp).clip(CircleShape).background(cs.primary).then(ring(ColorRole.ACCENT)))
+                }
+            }
+            if (big) Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(cs.surfaceContainerHigh)) {
+                Box(Modifier.fillMaxWidth(0.45f).height(4.dp).clip(CircleShape).background(cs.primary))
+            }
+        }
+    }
 }
