@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign-in code · Nocturne</title>
+<link rel="icon" href="icon.png">
+<style>
+  :root { --bg: #0e0b16; --card: #1a1526; --fg: #f1ecff; --muted: #a59cbd; --accent: #a78bfa; --line: #2c2440; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f6f3fc; --card: #fff; --fg: #1b1530; --muted: #6b6385; --accent: #6d28d9; --line: #e4ddf3; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+  main { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 32px 24px; text-align: center; }
+  img { width: 64px; height: 64px; border-radius: 16px; }
+  h1 { font-size: 1.3rem; margin: 14px 0 4px; }
+  p { color: var(--muted); margin: 0 0 16px; }
+  .code { font: 800 2.2rem/1.2 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .18em; color: var(--accent);
+          background: var(--bg); border-radius: 14px; padding: 14px 0; margin: 8px 0 18px; user-select: all; cursor: pointer; }
+  button { width: 100%; padding: 13px 16px; border: 0; border-radius: 999px; font: 600 1rem system-ui, sans-serif;
+           background: var(--accent); color: #fff; cursor: pointer; }
+  small { color: var(--muted); display: block; margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1>Nocturne</h1>
+  <p id="sub">Your sign-in code · Твій код для входу</p>
+  <div class="code" id="code">——————</div>
+  <button id="copy">Copy code · Скопіювати код</button>
+  <small>Paste it in the app. Встав його в додатку.</small>
+</main>
+<script>
+  const raw = (location.hash.slice(1) || new URLSearchParams(location.search).get('c') || '').replace(/\D/g, '').slice(0, 10);
+  history.replaceState(null, '', location.pathname);
+  const box = document.getElementById('code'), btn = document.getElementById('copy');
+  if (raw) box.textContent = raw; else { btn.disabled = true; document.getElementById('sub').textContent = 'No code in the link · У посиланні немає коду'; }
+  async function copy() {
+    try { await navigator.clipboard.writeText(raw); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(box); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); }
+    btn.textContent = 'Copied ✓ · Скопійовано ✓';
+  }
+  btn.onclick = copy; box.onclick = copy;
+</script>
+</body>
+</html>
