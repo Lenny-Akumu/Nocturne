@@ -1,5 +1,10 @@
 package app.nocturne.ui.player
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -89,6 +94,9 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
     val dy = remember { Animatable(0f) }
     val density = LocalDensity.current
     val swipe = with(density) { 90.dp.toPx() }
+    // PC bar in Material / Glass: controls in the middle, the bar itself fills up with the song
+    val centered = wide && app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP &&
+        (glass || app.nocturne.ui.kit.LocalDesignStyle.current.materialLike)
 
     NocturneTheme(settings, seedOverride = seed, forceDark = if (glass) null else dark, backdrop = backdrop) {
     val cs = MaterialTheme.colorScheme
@@ -111,6 +119,14 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
                     drawRect(Brush.horizontalGradient(listOf(cs.primaryContainer.copy(alpha = 0.9f), cs.surfaceContainerHigh.copy(alpha = 0f))))
                 }
             }
+            .then(if (centered) Modifier.drawWithContent {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }
+                clipPath(path) {
+                    drawRect(cs.primary.copy(alpha = if (cs.surface.luminance() > 0.5f) 0.18f else if (glass) 0.32f else 0.24f), size = size.copy(width = size.width * state.progress.coerceIn(0f, 1f)))
+                }
+                drawContent()
+            } else Modifier)
             .onRightClick { menu(track, app.nocturne.ui.components.TrackMenuContext()) }
             .combinedClickable(onClick = onExpand, onLongClick = { menu(track, app.nocturne.ui.components.TrackMenuContext()) })
             .pointerInput(Unit) {
@@ -146,6 +162,10 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
         }
         if (!glass && settings.animatedBackground && settings.playerBackground != PlayerBackground.SOLID) {
             app.nocturne.ui.components.FlowingColors(listOf(cs.primary, cs.tertiary, cs.secondary), Modifier.matchParentSize(), 0.28f)
+        }
+        if (centered) {
+            CenteredBar(track, state, settings, library.liked.any { it.key == track.key })
+            return@Box
         }
         Column {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -188,4 +208,50 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
     }
 }
 }
+}
+
+@Composable
+private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.player.PlayerState, settings: app.nocturne.data.Settings, liked: Boolean) {
+    val graph = AppGraph.instance
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Artwork(track.artworkUrl, Modifier.size(52.dp), pxRound(10.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (settings.showSourceBadges) { SourceBadge(track.source, size = 12.dp); Spacer(Modifier.width(5.dp)) }
+                    app.nocturne.ui.components.ArtistLinks(track, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, enabled = true)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TransportButton(
+                if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like", { graph.toggleLike(track) },
+                modifier = Modifier.likePop(liked), tint = if (liked) cs.primary else cs.onSurfaceVariant,
+            )
+            TransportButton(Icons.Rounded.SkipPrevious, "Previous", graph.player::previous, glassIcon = Icons.Rounded.FastRewind)
+            PlayPauseButton(state.isPlaying, graph.player::toggle, buffering = state.isBuffering)
+            TransportButton(Icons.Rounded.SkipNext, "Next", graph.player::next, glassIcon = Icons.Rounded.FastForward)
+            Spacer(Modifier.width(48.dp))
+        }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${fmtTime(state.positionMs)} / ${fmtTime(state.durationMs)}",
+                style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1,
+            )
+            Spacer(Modifier.width(14.dp))
+            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+            var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
+            PlayerVolumeSlider(vol, { vol = it; graph.player.setVolume(it) }, Modifier.widthIn(max = 140.dp).width(120.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+    }
+}
+
+private fun fmtTime(ms: Long): String {
+    val t = (ms / 1000).coerceAtLeast(0)
+    return "${t / 60}:${(t % 60).toString().padStart(2, '0')}"
 }
