@@ -139,7 +139,7 @@ private fun setGain(i: Int, db: Float) {
 
 private fun bandLabel(f: Float) = if (f >= 1000f) { val k = f / 1000f; if (k == k.roundToInt().toFloat()) "${k.roundToInt()}k" else "${(k * 10).roundToInt() / 10f}k" } else "${f.roundToInt()}"
 
-private fun presetLabel(n: String) = if (n == "Custom") t("Custom") else n
+private fun presetLabel(n: String) = t(n)
 
 /** Vertical: tap or drag to set 0..1 (top = 1). */
 private fun Modifier.vDrag(onChange: (Float) -> Unit) = this
@@ -829,7 +829,7 @@ private fun StyledFx(
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             app.nocturne.player.TrackVersion.entries.forEach { v ->
                 val on = kotlin.math.abs(settings.playbackSpeed - v.speed) < 0.01f && kotlin.math.abs(settings.reverb - v.reverb) < 0.01f
-                chip(v.label, on) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
+                chip(t(v.label), on) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
             }
         }
         heading(t("Effects"))

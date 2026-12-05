@@ -12,6 +12,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
@@ -293,6 +294,7 @@ internal fun AuroraIsland(onExpand: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 internal fun AuroraPhoneBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Modifier) {
     val graph = AppGraph.instance
+    val menu = app.nocturne.ui.components.LocalTrackMenu.current
     val state by graph.player.state.collectAsState()
     val library by graph.library.state.collectAsState()
     val track = state.current
@@ -304,7 +306,9 @@ internal fun AuroraPhoneBar(nav: Navigator, onExpand: () -> Unit, modifier: Modi
         Column(Modifier.padding(8.dp)) {
             if (track != null) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onExpand).padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 6.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .combinedClickable(onClick = onExpand, onLongClick = { menu(track, app.nocturne.ui.components.TrackMenuContext()) })
+                        .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Artwork(track.artworkUrl, Modifier.size(46.dp), RoundedCornerShape(12.dp))

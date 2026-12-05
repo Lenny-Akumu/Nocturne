@@ -228,7 +228,7 @@ private fun LanguageCard(onDone: (String) -> Unit, onSkip: () -> Unit) {
     ) {
         NocturneLogo(Modifier.size(64.dp))
         Spacer(Modifier.height(14.dp))
-        Text("Welcome to Nocturne", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(t("Welcome to Nocturne"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Text(t("Choose your language"), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         BarLazyColumn(Modifier.heightIn(max = 340.dp).fillMaxWidth()) {

@@ -563,17 +563,17 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             Toggle("Only on Wi-Fi", "Never use mobile data for this", Icons.Rounded.Storage, s.autoDownloadWifiOnly) { v -> set { it.copy(autoDownloadWifiOnly = v) } }
                         }
                         val dlItems by graph.downloads.items.collectAsState()
-                        Action("Downloads", t("%s songs · %s MB", dlItems.size, (dlItems.values.sumOf { it.bytes } / (1024 * 1024)).toString()), Icons.Rounded.Storage) {}
+                        Action("Downloads", t("%s songs · %s MB", dlItems.size, (dlItems.values.sumOf { it.bytes } / (1024 * 1024)).toString()), Icons.Rounded.Storage) { graph.navigator.selectTab(app.nocturne.ui.Screen.Library) }
                         if (desktop) Locations(dlItems.size)
                         Header("Reset")
-                        Action("Reset all settings", null, Icons.Rounded.Restore) { graph.settings.reset() }
+                        Action("Reset all settings", null, Icons.Rounded.Restore) { app.nocturne.ui.Confirm.ask("Reset all settings?", "Every setting goes back to how it was at install. Your library stays.", "Reset") { graph.settings.reset() } }
                     }
                     SettingsCategory.PRIVACY -> {
                         Toggle("Pause listening history", null, Icons.Rounded.History, s.pauseHistory) { v -> set { it.copy(pauseHistory = v) } }
                         Toggle("Pause search history", null, Icons.Rounded.Search, s.pauseSearchHistory) { v -> set { it.copy(pauseSearchHistory = v) } }
                         val lib by graph.library.state.collectAsState()
                         Action("Reset “Not interested”", t("%s hidden songs", lib.notInterested.size), Icons.Rounded.Restore) { graph.library.clearNotInterested() }
-                        Action("Clear listening history", null, Icons.Rounded.History) { graph.library.clearHistory() }
+                        Action("Clear listening history", null, Icons.Rounded.History) { app.nocturne.ui.Confirm.ask("Clear listening history?", "Stats, Recap and recommendations based on it will start from zero.", "Clear") { graph.library.clearHistory() } }
                         Action("Clear search history", null, Icons.Rounded.Search) { graph.library.clearSearchHistory() }
                     }
                     SettingsCategory.ABOUT -> {

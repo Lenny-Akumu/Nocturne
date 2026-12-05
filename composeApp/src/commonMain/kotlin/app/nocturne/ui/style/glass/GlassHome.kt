@@ -228,8 +228,9 @@ private fun rememberMixes(): List<Mix> {
             .sortedByDescending { library.playCounts[it.track.key] ?: 0 }.take(40).map { it.track }
     }
     val likedMix = remember(library.liked.size) { library.liked.shuffled().take(50) }
-    val night = remember(library.history.size) {
-        library.history.filter { val h = ((it.playedAt / 3_600_000L) % 24); h >= 21 || h <= 4 }.map { it.track }.distinctBy { it.key }.take(40)
+    val night = remember(library.history.size, library.history.firstOrNull()?.playedAt) {
+        val off = app.nocturne.ui.screens.tzOffsetMin()
+        library.history.filter { val h = app.nocturne.ui.screens.localHour(it.playedAt, off); h >= 21 || h <= 4 }.map { it.track }.distinctBy { it.key }.take(40)
     }
     val k = t("Your mixes")
     val daily by graph.dailyMixes.state.collectAsState()

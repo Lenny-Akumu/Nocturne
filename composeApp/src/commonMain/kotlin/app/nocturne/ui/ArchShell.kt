@@ -209,7 +209,7 @@ private fun ArchPlayback() {
     val p = graph.player
     val player by p.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
-    TuiBox("[${t("playback")}]") {
+    TuiBox("[${t("playback")}]", Modifier.fillMaxWidth().clickable(enabled = player.current != null) { graph.navigator.playerExpanded = true }) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))
@@ -218,7 +218,7 @@ private fun ArchPlayback() {
                 Text(" " + mmss(player.positionMs) + " ", style = MaterialTheme.typography.bodyMedium)
                 SeekLine(player.positionMs, player.durationMs, Modifier.weight(1f)) { p.seekTo(it) }
                 Text(" " + mmss(player.durationMs) + "   ", style = MaterialTheme.typography.bodyMedium)
-                Text("vol ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                Text(t("vol") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 app.nocturne.ui.player.BlockMeter(settings.volume, { p.setVolume(it) }, cs.tertiary, cs.outline.copy(alpha = 0.5f), Modifier.width(110.dp), cells = 10)
                 Text(" ${(settings.volume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                 Text(if (player.smartShuffle) "  ⤮✦" else "  ⤮", color = if (player.shuffle) cs.secondary else cs.onSurfaceVariant, modifier = Modifier.clickable { p.toggleShuffle() })

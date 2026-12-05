@@ -73,6 +73,7 @@ fun PodcastsView(padding: PaddingValues) {
     LaunchedEffect(Unit) { forYou = runCatching { app.nocturne.ui.components.podcastsFor() }.getOrDefault(emptyList()) }
     LaunchedEffect(settings.contentCountry) { top = Podcasts.top(settings.contentCountry) }
 
+    app.nocturne.ui.PlatformBackHandler(enabled = open != null) { open = null }
     open?.let { sub -> PodcastPage(sub, padding) { open = null }; return }
 
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()

@@ -26,7 +26,7 @@ fun Icon(imageVector: ImageVector, contentDescription: String?, modifier: Modifi
         LocalFluentIcons.current -> app.nocturne.ui.icons.fluentFor(imageVector) ?: imageVector
         else -> imageVector
     }
-    androidx.compose.material3.Icon(v, contentDescription, modifier, tint)
+    androidx.compose.material3.Icon(v, contentDescription?.let { app.nocturne.i18n.t(it) }, modifier, tint)
 }
 
 @Composable

@@ -107,7 +107,7 @@ fun AudioSheet(onDismiss: () -> Unit) {
                         modifier = Modifier.demo("ver_" + v.name) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } },
                         border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)
                         else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) { Text(v.label, maxLines = 1, softWrap = false) }
+                    ) { Text(t(v.label), maxLines = 1, softWrap = false) }
                 }
             }
             var speed by remember(settings.playbackSpeed) { mutableFloatStateOf(settings.playbackSpeed) }
@@ -204,7 +204,7 @@ fun AudioSheet(onDismiss: () -> Unit) {
                                     else it.copy(eqPreset = name, eqGains = gains, eqEnabled = true)
                                 }
                             },
-                            label = { Text(if (name == "Custom") t("Custom") else if (extra) "Extra Bass Boost" else name) },
+                            label = { Text(if (extra) t("Extra Bass Boost") else t(name)) },
                             modifier = Modifier
                                 .then(if (bass) Modifier.longPress(name) {
                                     val on = graph.settings.value.eqPreset != Eq.EXTRA_BASS

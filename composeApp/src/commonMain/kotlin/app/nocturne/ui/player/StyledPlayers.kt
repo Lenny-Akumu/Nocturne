@@ -541,7 +541,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 ArchKey(if (state.isBuffering) app.nocturne.ui.spinnerFrame() else if (state.isPlaying) "⏸" else "▶", GGreen) { p.toggle() }
                                 ArchKey("⏭") { p.next() }
                                 Spacer(Modifier.width(14.dp))
-                                Text("vol ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                Text(t("vol") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 BlockMeter(settings.volume, ::setVolume, GYellow, cs.outline.copy(alpha = 0.5f), Modifier.weight(1f, fill = false).width(150.dp), cells = 15)
                                 Text(" ${(settings.volume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                             }
@@ -678,6 +678,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                         SmallIcon(Icons.Rounded.SkipNext, t("Next"), cs.onSurface) { p.next() }
                         SmallIcon(if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, t("Repeat"), if (state.repeat != RepeatMode.OFF) TGreen else cs.onSurfaceVariant) { p.cycleRepeat() }
                         SmallIcon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) TRed else cs.onSurfaceVariant) { graph.toggleLike(track) }
+                        if (canComment(track)) SmallIcon(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurfaceVariant) { overlays.comments = true }
                     }
                 }
             }

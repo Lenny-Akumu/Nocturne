@@ -17,6 +17,7 @@ import app.nocturne.ui.theme.rememberArtworkSeed
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import app.nocturne.ui.components.onRightClick
 import app.nocturne.ui.liquidGlass
 import androidx.compose.foundation.layout.Box
@@ -106,7 +107,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
                 }
             }
             .onRightClick { menu(track, app.nocturne.ui.components.TrackMenuContext()) }
-            .clickable(onClick = onExpand)
+            .combinedClickable(onClick = onExpand, onLongClick = { menu(track, app.nocturne.ui.components.TrackMenuContext()) })
             .pointerInput(Unit) {
                 var horizontal: Boolean? = null
                 detectDragGestures(

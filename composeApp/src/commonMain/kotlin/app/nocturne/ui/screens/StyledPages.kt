@@ -102,6 +102,7 @@ internal fun DashboardHome(contentPadding: PaddingValues, listState: LazyListSta
     val library by graph.library.state.collectAsState()
     val recs = recommended.filterNot { graph.library.isBlocked(it) }.ifEmpty { graph.library.mostPlayed(12) }
     val hid = graph.settings.state.collectAsState().value.homeHidden
+    val mixes = if ("mixes" in hid) emptyList() else smartMixes()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 900.dp
         BarLazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
@@ -120,6 +121,9 @@ internal fun DashboardHome(contentPadding: PaddingValues, listState: LazyListSta
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) { week(); artists() }
                 } else Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) { week(); if (showPicks) picks(Modifier.fillMaxWidth()); artists() }
             }
+            if ("recap" !in hid) item { app.nocturne.ui.screens.RecapReadyCard(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) }
+            if (mixes.isNotEmpty()) item { MixesBox(mixes, play, Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) }
+            if ("moods" !in hid) item { app.nocturne.ui.components.MoodRow(Modifier.padding(vertical = 8.dp)) }
             item { app.nocturne.ui.components.RadioPodcastRows() }
             homeSections(sections, play)
             if (library.history.isNotEmpty() && "again" !in hid) item {
@@ -187,8 +191,8 @@ private fun TopArtistsBox(play: (List<Track>, Int, String?) -> Unit, modifier: M
     val cs = MaterialTheme.colorScheme
     val library by graph.library.state.collectAsState()
     val month = nowMillis() - 30L * 86_400_000L
-    val top = remember(library.plays.size) {
-        library.plays.filter { it.t >= month }.flatMap { it.a.split(",").map { a -> a.trim() } }.filter { it.isNotEmpty() }
+    val top = remember(library.plays.size, library.plays.firstOrNull()?.t) {
+        library.plays.filter { it.t >= month }.flatMap { it.a.split(", ").map { a -> a.trim() } }.filter { it.isNotEmpty() }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(6).map { it.key }
     }
     if (top.isEmpty()) return
@@ -232,21 +236,33 @@ internal fun ArchHome(contentPadding: PaddingValues, listState: LazyListState, r
                 }
             }
         }
-        if (mixes.size > 1) item {
-            StyledBox(t("Your mixes"), Modifier.padding(horizontal = 14.dp)) {
-                mixes.drop(1).forEach { (name, tracks) ->
-                    Row(Modifier.fillMaxWidth().clickable { play(tracks, 0, t(name)) }.padding(vertical = 2.dp)) {
-                        Text("» " + t(name), color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text(t("%s songs", tracks.size), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-            }
-        }
-        if (recs.isNotEmpty()) item {
+        if (mixes.size > 1) item { MixesBox(mixes.drop(1), play, Modifier.padding(horizontal = 14.dp)) }
+        if ("recap" !in hid) item { app.nocturne.ui.screens.RecapReadyCard(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) }
+        if (recs.isNotEmpty() && "recommended" !in hid) item {
             SectionView(Section("Recommended for you", recs.map { app.nocturne.model.MediaEntry.Song(it) })) { list, i -> play(list, i, t("Recommended for you")) }
         }
+        if ("moods" !in hid) item { app.nocturne.ui.components.MoodRow(Modifier.padding(vertical = 8.dp)) }
+        if ("top" !in hid) item { TopArtistsBox(play, Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) }
         item { app.nocturne.ui.components.RadioPodcastRows() }
         homeSections(sections, play)
+        val again = graph.library.state.value.history
+        if (again.isNotEmpty() && "again" !in hid) item {
+            val all = again.take(20).map { it.track }
+            SectionView(Section("Listen again", all.map { app.nocturne.model.MediaEntry.Song(it) })) { list, _ -> play(all, all.indexOfFirst { it.key == list[0].key }.coerceAtLeast(0), t("Listen again")) }
+        }
+    }
+}
+
+@Composable
+private fun MixesBox(mixes: List<Pair<String, List<Track>>>, play: (List<Track>, Int, String?) -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    StyledBox(t("Your mixes"), modifier) {
+        mixes.forEach { (name, tracks) ->
+            Row(Modifier.fillMaxWidth().clickable { play(tracks, 0, t(name)) }.padding(vertical = 6.dp)) {
+                Text("» " + t(name), color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(t("%s songs", tracks.size), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 

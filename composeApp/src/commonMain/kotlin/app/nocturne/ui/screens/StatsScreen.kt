@@ -192,7 +192,7 @@ private fun SourcesCard(sources: List<Map.Entry<String, Int>>) {
 }
 
 // Local offset from the device clock (minutes), so hours and days follow the user's time zone.
-private fun tzOffsetMin(): Long {
+internal fun tzOffsetMin(): Long {
     val utc = (nowMillis() / 60_000L) % 1440
     var d = app.nocturne.minuteOfDay() - utc
     if (d > 840) d -= 1440
@@ -201,7 +201,7 @@ private fun tzOffsetMin(): Long {
 }
 
 private fun localDay(t: Long, off: Long) = (t / 60_000L + off) / 1440
-private fun localHour(t: Long, off: Long) = (((t / 60_000L + off) % 1440 + 1440) % 1440 / 60).toInt()
+internal fun localHour(t: Long, off: Long) = (((t / 60_000L + off) % 1440 + 1440) % 1440 / 60).toInt()
 
 private fun streak(plays: List<app.nocturne.data.PlayEvent>): Int {
     val off = tzOffsetMin()
@@ -410,8 +410,9 @@ fun smartMixes(): List<Pair<String, List<app.nocturne.model.Track>>> {
     val forgotten = library.history.filter { it.playedAt < month && (library.playCounts[it.track.key] ?: 0) >= 3 }
         .sortedByDescending { library.playCounts[it.track.key] ?: 0 }.take(40).map { it.track }
     val likedMix = remember(library.liked.size) { library.liked.shuffled().take(50) }
-    val night = remember(library.history.size) {
-        library.history.filter { val h = ((it.playedAt / 3_600_000L) % 24); h >= 21 || h <= 4 }.map { it.track }.distinctBy { it.key }.take(40)
+    val night = remember(library.history.size, library.history.firstOrNull()?.playedAt) {
+        val off = app.nocturne.ui.screens.tzOffsetMin()
+        library.history.filter { val h = app.nocturne.ui.screens.localHour(it.playedAt, off); h >= 21 || h <= 4 }.map { it.track }.distinctBy { it.key }.take(40)
     }
     val daily by graph.dailyMixes.state.collectAsState()
     androidx.compose.runtime.LaunchedEffect(Unit) { graph.dailyMixes.refresh() }

@@ -125,7 +125,7 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             LibraryTab.ONLINE -> OnlineLibrary(bottom)
             LibraryTab.SONGS -> TrackList(library.liked, t("Liked songs"), bottom, Icons.Rounded.FavoriteBorder, "No liked songs yet", "Tap the heart in the player to save songs here.")
             LibraryTab.HISTORY -> TrackList(library.history.map { it.track }, t("History"), bottom, Icons.Rounded.History, "Nothing played yet", null,
-                action = { if (library.history.isNotEmpty()) IconButton(onClick = { graph.library.clearHistory() }) { Icon(Icons.Rounded.Delete, "Clear history") } })
+                action = { if (library.history.isNotEmpty()) IconButton(onClick = { app.nocturne.ui.Confirm.ask("Clear listening history?", "Stats, Recap and recommendations based on it will start from zero.", "Clear") { graph.library.clearHistory() } }) { Icon(Icons.Rounded.Delete, "Clear history") } })
             LibraryTab.SMART -> SmartPlaylistsView(bottom)
             LibraryTab.PODCASTS -> PodcastsView(bottom)
             LibraryTab.RADIO -> RadioView(bottom)
@@ -342,7 +342,7 @@ fun HistoryScreen(contentPadding: PaddingValues) {
             Text(t("History"), style = MaterialTheme.typography.headlineSmall)
         }
         TrackList(library.history.map { it.track }, t("History"), PaddingValues(bottom = contentPadding.calculateBottomPadding()), Icons.Rounded.History, "Nothing played yet", null,
-            action = { if (library.history.isNotEmpty()) IconButton(onClick = { graph.library.clearHistory() }) { Icon(Icons.Rounded.Delete, "Clear history") } })
+            action = { if (library.history.isNotEmpty()) IconButton(onClick = { app.nocturne.ui.Confirm.ask("Clear listening history?", "Stats, Recap and recommendations based on it will start from zero.", "Clear") { graph.library.clearHistory() } }) { Icon(Icons.Rounded.Delete, "Clear history") } })
     }
 }
 
