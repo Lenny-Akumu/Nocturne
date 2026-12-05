@@ -31,6 +31,15 @@ interface AudioEngine {
     fun stop()
     fun seekTo(positionMs: Long)
     fun setVolume(volume: Float)
+    /**
+     * Crossfade: starts [stream] on a second player while the current song keeps going underneath.
+     * From then on position, duration, volume and events are the new song's. false = can't overlap now.
+     */
+    fun overlapTo(stream: ResolvedStream, track: Track): Boolean = false
+    /** Volume of the song fading out under the new one. */
+    fun setOutgoingVolume(volume: Float) {}
+    /** The faded-out song stops. */
+    fun endOutgoing() {}
     fun setSkipSilence(enabled: Boolean) {}
     fun setPlaybackSpeed(speed: Float) {}
     fun setEqualizer(enabled: Boolean, gains: List<Float>) {}

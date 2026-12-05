@@ -216,6 +216,8 @@ class PlaybackService : MediaLibraryService() {
         })
             .setSessionActivity(intent)
             .build()
+        // a crossfade hands playback to the other player: the notification and lock screen follow it
+        engine.onSessionPlayer = { p -> session?.player = p }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
@@ -229,6 +231,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        (AppGraph.instance.engine as? AndroidAudioEngine)?.onSessionPlayer = null
         session?.run {
             release()
             session = null

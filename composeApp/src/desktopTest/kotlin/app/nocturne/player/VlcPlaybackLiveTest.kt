@@ -95,7 +95,16 @@ class VlcPlaybackLiveTest {
         // same with a crossfade: the faded tail is skipped and nothing gets skipped twice
         main { g.settings.update { it.copy(crossfadeSec = 4) }; p.skipTo(0) }
         waitFor("first again") { p.state.value.index == 0 && p.isLoaded && engine.positionMs > 200 }
+        delay(1500) // the next song's stream is prefetched meanwhile
         main { p.seekTo(33_000) }
+        val seekAt = System.currentTimeMillis()
+        // the next song starts under the last 4 s of this one, not after it
+        waitFor("second song came in under the first") { p.state.value.index == 1 }
+        val took = System.currentTimeMillis() - seekAt
+        log("overlap started ${took} ms after seeking 7 s before the end, outgoing=${engine.overlapping}")
+        assertTrue(took < 5_000, "the next song only started after the first ended ($took ms)")
+        assertTrue(engine.overlapping, "the first song isn't fading out underneath")
+        waitFor("fade finished", 8_000) { !engine.overlapping }
         waitFor("crossfaded to the second") { p.state.value.index == 1 && p.isLoaded && p.state.value.isPlaying && engine.positionMs > 500 }
         delay(3000)
         assertTrue(p.state.value.index == 1, "skipped past the second song")

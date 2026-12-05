@@ -57,36 +57,55 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         )
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
-    private val fxProcessor = FxAudioProcessor()
+    private val ctx = context
+    private val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
+    // both players share one audio session, so the system equalizer covers a crossfade too
+    private val audioSession = androidx.media3.common.util.Util.generateAudioSessionIdV21(context)
+    private val fxOf = HashMap<ExoPlayer, FxAudioProcessor>()
+    private var fxNow = BooleanArray(4)
 
     override val fx = AudioFx.entries.toSet()
 
-    override fun levels(): FloatArray? = fxProcessor.levels()
-    override fun spectrum(bands: Int): FloatArray? = fxProcessor.spectrum(bands)
-
-    val exo: ExoPlayer = ExoPlayer.Builder(context)
-        .setRenderersFactory(object : DefaultRenderersFactory(context) {
-            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
-                DefaultAudioSink.Builder(context)
-                    .setEnableFloatOutput(enableFloatOutput)
-                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(fxProcessor))
-                    .build()
-        })
-        .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-        .setAudioAttributes(
-            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-            true,
-        )
-        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 60_000, 800, 2_000).build())
-        .setHandleAudioBecomingNoisy(true)
-        .setWakeMode(C.WAKE_MODE_NETWORK)
-        .build()
+    override fun levels(): FloatArray? = fxOf[exo]?.levels()
+    override fun spectrum(bands: Int): FloatArray? = fxOf[exo]?.spectrum(bands)
 
     private var listener: EngineListener? = null
     private val controller get() = AppGraph.instance.player
 
-    val sessionPlayer: Player = object : ForwardingPlayer(exo) {
+    private fun build(): ExoPlayer {
+        val proc = FxAudioProcessor().also(::copyFx)
+        val p = ExoPlayer.Builder(ctx)
+            .setRenderersFactory(object : DefaultRenderersFactory(ctx) {
+                override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setAudioProcessorChain(DefaultAudioSink.DefaultAudioProcessorChain(proc))
+                        .build()
+            })
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
+            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 60_000, 800, 2_000).build())
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        fxOf[p] = proc
+        p.setAudioSessionId(audioSession)
+        p.addListener(listenerFor(p))
+        return p
+    }
+
+    // only the playing-now player holds audio focus, or starting the second one would pause the first
+    private fun focus(p: ExoPlayer, on: Boolean) {
+        p.setAudioAttributes(attrs, on)
+        p.setHandleAudioBecomingNoisy(on)
+    }
+
+    /** The song that plays now; during a crossfade [fading] still plays the previous one underneath. */
+    var exo: ExoPlayer = build().also { focus(it, true) }
+        private set
+    private var fading: ExoPlayer? = null
+    private var spare: ExoPlayer? = null
+
+    private fun wrap(p: ExoPlayer): Player = object : ForwardingPlayer(p) {
         override fun getAvailableCommands(): Player.Commands = super.getAvailableCommands().buildUpon()
             .add(Player.COMMAND_SEEK_TO_NEXT)
             .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
@@ -113,7 +132,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         override fun seekToPreviousMediaItem() = controller.previous()
 
         override fun play() {
-            if (exo.mediaItemCount == 0 || exo.playbackState == Player.STATE_IDLE) controller.resume() else super.play()
+            if (p.mediaItemCount == 0 || p.playbackState == Player.STATE_IDLE) controller.resume() else super.play()
         }
 
         // through the controller, so a pause from the notification / headset near a song's end
@@ -121,31 +140,40 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         override fun pause() = controller.pause()
     }
 
-    init {
-        exo.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                listener?.onPlayingChanged(isPlaying)
-            }
+    /** What the media session (notification, lock screen, Bluetooth, Android Auto) drives; follows a crossfade. */
+    var sessionPlayer: Player = wrap(exo)
+        private set
+    var onSessionPlayer: ((Player) -> Unit)? = null
 
-            override fun onPlaybackStateChanged(state: Int) {
-                when (state) {
-                    Player.STATE_BUFFERING -> listener?.onBufferingChanged(true)
-                    Player.STATE_READY -> listener?.onBufferingChanged(false)
-                    Player.STATE_ENDED -> listener?.onEnded()
-                    else -> Unit
-                }
-            }
+    // events of the player that fades out aren't about what plays now
+    private fun listenerFor(p: ExoPlayer) = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (p === exo) listener?.onPlayingChanged(isPlaying)
+        }
 
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                equalizer?.release()
-                equalizer = null
-                applyEqualizer()
+        override fun onPlaybackStateChanged(state: Int) {
+            if (p !== exo) {
+                if (state == Player.STATE_ENDED && p === fading) endOutgoing()
+                return
             }
+            when (state) {
+                Player.STATE_BUFFERING -> listener?.onBufferingChanged(true)
+                Player.STATE_READY -> listener?.onBufferingChanged(false)
+                Player.STATE_ENDED -> listener?.onEnded()
+                else -> Unit
+            }
+        }
 
-            override fun onPlayerError(error: PlaybackException) {
-                listener?.onError(error)
-            }
-        })
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            if (p !== exo) return
+            equalizer?.release()
+            equalizer = null
+            applyEqualizer()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            if (p === exo) listener?.onError(error) else if (p === fading) endOutgoing()
+        }
     }
 
     override val positionMs: Long get() = exo.currentPosition
@@ -157,6 +185,45 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     }
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+        endOutgoing()
+        exo.setMediaItem(item(stream, track), startPositionMs)
+        exo.playWhenReady = playWhenReady
+        exo.prepare()
+    }
+
+    override fun overlapTo(stream: ResolvedStream, track: Track): Boolean = runCatching {
+        endOutgoing()
+        val from = exo
+        val next = spare ?: build()
+        spare = null
+        next.playbackParameters = from.playbackParameters
+        next.skipSilenceEnabled = from.skipSilenceEnabled
+        next.volume = 0f
+        focus(from, false)
+        focus(next, true)
+        next.setMediaItem(item(stream, track), 0)
+        next.playWhenReady = true
+        next.prepare()
+        fading = from
+        exo = next
+        sessionPlayer = wrap(next)
+        onSessionPlayer?.invoke(sessionPlayer)
+        true
+    }.getOrDefault(false)
+
+    override fun setOutgoingVolume(volume: Float) {
+        fading?.volume = volume
+    }
+
+    override fun endOutgoing() {
+        val p = fading ?: return
+        fading = null
+        p.stop()
+        p.clearMediaItems()
+        spare = p
+    }
+
+    private fun item(stream: ResolvedStream, track: Track): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artistNames)
@@ -164,7 +231,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             .setArtworkUri(track.artworkUrl?.let(Uri::parse))
             .setIsPlayable(true)
             .build()
-        val item = MediaItem.Builder()
+        return MediaItem.Builder()
             .setMediaId(track.key)
             .setUri(stream.url)
             .setMediaMetadata(metadata)
@@ -173,9 +240,6 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
                 else cacheKey(track, stream)?.let { setCustomCacheKey(it) }
             }
             .build()
-        exo.setMediaItem(item, startPositionMs)
-        exo.playWhenReady = playWhenReady
-        exo.prepare()
     }
 
     // Signed URLs change on every resolve, so the cache needs a stable key, but one per file: the instrumental
@@ -190,8 +254,8 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     }
 
     override fun play() = exo.play()
-    override fun pause() = exo.pause()
-    override fun stop() = exo.stop()
+    override fun pause() { endOutgoing(); exo.pause() }
+    override fun stop() { endOutgoing(); exo.stop() }
     override fun seekTo(positionMs: Long) = exo.seekTo(positionMs)
     override fun setVolume(volume: Float) {
         exo.volume = volume
@@ -199,6 +263,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     override fun setSkipSilence(enabled: Boolean) {
         exo.skipSilenceEnabled = enabled
+        fading?.skipSilenceEnabled = enabled
     }
 
     private var equalizer: android.media.audiofx.Equalizer? = null
@@ -208,6 +273,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     override fun setPlaybackSpeed(speed: Float) {
         val s = speed.coerceIn(0.5f, 2f)
         exo.playbackParameters = androidx.media3.common.PlaybackParameters(s, s)
+        fading?.playbackParameters = exo.playbackParameters
     }
 
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {
@@ -237,14 +303,19 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     // effects run in our own DSP (FxAudioProcessor) so they behave the same on every device
     override fun setEffects(normalize: Boolean, spatial: Boolean, eightD: Boolean, vocalRemover: Boolean) {
-        fxProcessor.normalize = normalize
-        fxProcessor.spatial = spatial
-        fxProcessor.eightD = eightD
-        fxProcessor.vocalRemover = vocalRemover
+        fxNow = booleanArrayOf(normalize, spatial, eightD, vocalRemover)
+        fxOf.values.forEach(::copyFx)
+    }
+
+    private fun copyFx(f: FxAudioProcessor) {
+        f.normalize = fxNow[0]
+        f.spatial = fxNow[1]
+        f.eightD = fxNow[2]
+        f.vocalRemover = fxNow[3]
     }
 
     override fun release() {
-        exo.release()
+        fxOf.keys.forEach { runCatching { it.release() } }
         cache.release()
     }
 }

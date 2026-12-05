@@ -40,9 +40,18 @@ class VlcAudioEngine : AudioEngine {
 
     // libVLC decodes (and applies rate) and hands us PCM; effects run in our own Dsp, output goes to a Java Sound line.
     @Volatile private var factory: MediaPlayerFactory? = null
-    @Volatile private var player: MediaPlayer? = null
-    private val dsp = Dsp(RATE).apply { analyzer.latencyMs = 250 } // ≈ Java Sound line buffer
-    private val sink = Sink()
+    // A deck is one VLC player with its own DSP and output line. Crossfades start the next song on the second deck
+    // while the first one fades out underneath.
+    private inner class Deck(val p: MediaPlayer, val sink: Sink) { val dsp get() = sink.dsp }
+    private val decks = java.util.concurrent.CopyOnWriteArrayList<Deck>()
+    @Volatile private var deck: Deck? = null
+    @Volatile private var old: Deck? = null
+    private val player: MediaPlayer? get() = deck?.p
+    private val dsp: Dsp get() = deck?.dsp ?: idle
+    private val idle = newDsp()
+    private val sink: Sink get() = deck?.sink ?: idleSink
+    private val idleSink by lazy { Sink(idle) }
+    private fun newDsp() = Dsp(RATE).apply { analyzer.latencyMs = 250 } // ≈ Java Sound line buffer
     @Volatile var dspActive = false
         private set
     private var listener: EngineListener? = null
@@ -130,7 +139,7 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
-            if (mediaPlayer === player) listener?.onBufferingChanged(newCache < 100f)
+            if (mediaPlayer === player && !stale) listener?.onBufferingChanged(newCache < 100f)
         }
 
         override fun error(mediaPlayer: MediaPlayer) {
@@ -155,16 +164,22 @@ class VlcAudioEngine : AudioEngine {
             if (p == null) runCatching { f?.release() }
             else {
                 p.events().addMediaPlayerEventListener(events)
+                val sk = Sink(idle)
                 // only reroute audio when a Java Sound line is really available, else keep VLC's own output
-                if (sink.open()) dspActive = runCatching { p.audio().callback("S16N", RATE, 2, sink, true); true }.getOrDefault(false)
+                if (sk.open()) dspActive = runCatching { p.audio().callback("S16N", RATE, 2, sk, true); true }.getOrDefault(false)
                 factory = f
-                player = p
+                val d = Deck(p, sk)
+                decks += d
+                deck = d
+                // the second deck is ready before the first crossfade, so it never stalls the UI
+                if (dspActive) newDeck()
             }
         }
     }
 
     /** Receives decoded S16 stereo from libVLC, varispeeds it, runs [dsp] and writes to a ~120 ms Java Sound buffer. */
-    private inner class Sink : AudioCallbackAdapter() {
+    private inner class Sink(val dsp: Dsp) : AudioCallbackAdapter() {
+        private val current: Boolean get() = deck?.sink === this
         private val format = AudioFormat(RATE.toFloat(), 16, 2, true, false)
         @Volatile private var line: SourceDataLine? = null
         private var shorts = ShortArray(0)
@@ -201,7 +216,7 @@ class VlcAudioEngine : AudioEngine {
             if (shorts.size < n) { shorts = ShortArray(n); floats = FloatArray(n); bytes = ByteArray(n * 2) }
             samples.read(0, shorts, 0, n)
             for (i in 0 until n) floats[i] = shorts[i] / 32768f
-            pcmTap?.let { tap ->
+            if (current) pcmTap?.let { tap ->
                 // 48 kHz stereo -> 16 kHz mono for speech recognition
                 val m = sampleCount / 3
                 if (mono.size < m) mono = FloatArray(m)
@@ -213,7 +228,7 @@ class VlcAudioEngine : AudioEngine {
                 runCatching { tap(mono, m) }
             }
             // VLC never flushed for the committed rate: assume it switched seamlessly
-            if (pendingRate && System.nanoTime() - rateAt > 600_000_000L) rateSwitched()
+            if (current && pendingRate && System.nanoTime() - rateAt > 600_000_000L) rateSwitched()
             val frames = vari.process(floats, sampleCount)
             val out = vari.out
             dsp.process(out, frames)
@@ -238,7 +253,7 @@ class VlcAudioEngine : AudioEngine {
         override fun pause(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.stop() } }
         override fun resume(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.start() } }
         // A flush right after a committed rate change marks where VLC's new-rate PCM starts: keep the line playing.
-        override fun flush(mediaPlayer: MediaPlayer, pts: Long) = if (pendingRate) rateSwitched() else flush()
+        override fun flush(mediaPlayer: MediaPlayer, pts: Long) = if (current && pendingRate) rateSwitched() else flush()
         override fun drain(mediaPlayer: MediaPlayer) { runCatching { line?.drain() } }
         override fun setVolume(volume: Float, mute: Boolean) = Unit // gain is applied by dsp
 
@@ -282,6 +297,11 @@ class VlcAudioEngine : AudioEngine {
             ))
             return
         }
+        endOutgoing()
+        start(deck ?: return, stream, track, startPositionMs, playWhenReady)
+    }
+
+    private fun start(d: Deck, stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         val my = ++seq
         time = startPositionMs
         length = track.durationMs
@@ -289,26 +309,64 @@ class VlcAudioEngine : AudioEngine {
         pendingRate = false
         val rate = speed
         vlcRate = rate
-        sink.vari.target = 1.0
-        sink.flush()
+        d.sink.vari.target = 1.0
+        d.sink.flush()
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")
             add(":meta-title=${track.title}")
         }.toTypedArray()
         ended = false
-        async {
-            mediaSeq = my
-            controls().setRate(rate)
-            if (playWhenReady) media().play(stream.url, *options) else media().startPaused(stream.url, *options)
+        d.p.submit {
+            runCatching {
+                mediaSeq = my
+                d.p.controls().setRate(rate)
+                if (playWhenReady) d.p.media().play(stream.url, *options) else d.p.media().startPaused(stream.url, *options)
+            }
         }
+    }
+
+    override fun overlapTo(stream: ResolvedStream, track: Track): Boolean {
+        if (ready.count > 0 || !dspActive) return false
+        val cur = deck ?: return false
+        endOutgoing()
+        val next = decks.firstOrNull { it !== cur } ?: newDeck() ?: return false
+        old = cur
+        deck = next
+        next.dsp.volume = 0f
+        start(next, stream, track, 0, true)
+        return true
+    }
+
+    private fun newDeck(): Deck? = runCatching {
+        val f = factory ?: return null
+        val sk = Sink(newDsp().also { copySettings(it) })
+        if (!sk.open()) return null
+        val p = f.mediaPlayers().newMediaPlayer()
+        p.events().addMediaPlayerEventListener(events)
+        p.audio().callback("S16N", RATE, 2, sk, true)
+        Deck(p, sk).also { decks += it }
+    }.getOrNull()
+
+    /** A faded-out song is still playing under the current one. */
+    val overlapping: Boolean get() = old != null
+
+    override fun setOutgoingVolume(volume: Float) {
+        old?.dsp?.volume = gainOf(volume).coerceIn(0f, 2f)
+    }
+
+    override fun endOutgoing() {
+        val d = old ?: return
+        old = null
+        d.p.submit { runCatching { d.p.controls().stop() }; d.sink.flush() }
     }
 
     override fun play() = async { controls().play() }
 
-    override fun pause() = async { controls().setPause(true) }
+    override fun pause() { endOutgoing(); async { controls().setPause(true) } }
 
     override fun stop() {
+        endOutgoing()
         seq++
         playing = false
         // the old song's spot would otherwise read as this one's (restored position, "previous" restarting)
@@ -364,7 +422,9 @@ class VlcAudioEngine : AudioEngine {
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {
         // called before VLC booted (app start): wait for it, or the saved preset never applies
         if (ready.count > 0) { runCatching { boot.execute { setEqualizer(enabled, gains) } }; return }
-        if (dspActive) return dsp.setEq(enabled, gains)
+        eqOn = enabled
+        eqGains = gains
+        if (dspActive) return decks.forEach { it.dsp.setEq(enabled, gains) }
         val f = factory ?: return
         async {
             if (!enabled) { audio().setEqualizer(null); return@async }
@@ -376,11 +436,22 @@ class VlcAudioEngine : AudioEngine {
         }
     }
 
+    private var eqOn = false
+    private var eqGains: List<Float> = emptyList()
+    private var fxNow = BooleanArray(4)
+
     override fun setEffects(normalize: Boolean, spatial: Boolean, eightD: Boolean, vocalRemover: Boolean) {
-        dsp.normalize = normalize
-        dsp.spatial = spatial
-        dsp.eightD = eightD
-        dsp.vocalRemover = vocalRemover
+        fxNow = booleanArrayOf(normalize, spatial, eightD, vocalRemover)
+        decks.forEach { copySettings(it.dsp) }
+        copySettings(idle)
+    }
+
+    private fun copySettings(d: Dsp) {
+        d.normalize = fxNow[0]
+        d.spatial = fxNow[1]
+        d.eightD = fxNow[2]
+        d.vocalRemover = fxNow[3]
+        if (eqGains.isNotEmpty()) d.setEq(eqOn, eqGains)
     }
 
     @Volatile private var level = 1f
@@ -394,9 +465,13 @@ class VlcAudioEngine : AudioEngine {
     }
 
     /** When the system mixer holds the user's volume, only the fades (level ÷ user volume) are applied here. */
-    fun refreshGain() {
+    private fun gainOf(v: Float): Float {
         val user = MixerSync.userVolume
-        val gain = if (user == null) level else if (user < 0.001f) 1f else (level / user)
+        return if (user == null) v else if (user < 0.001f) 1f else (v / user)
+    }
+
+    fun refreshGain() {
+        val gain = gainOf(level)
         this.volume = (gain * 100).toInt().coerceIn(0, 200)
         dsp.volume = gain.coerceIn(0f, 2f)
         if (!dspActive) { sentVlc = volume; sentAt = System.currentTimeMillis(); async { audio().setVolume(this@VlcAudioEngine.volume) } }
@@ -419,9 +494,8 @@ class VlcAudioEngine : AudioEngine {
     override fun release() {
         boot.shutdownNow()
         timer.shutdownNow()
-        player?.release()
+        decks.forEach { runCatching { it.p.release() }; it.sink.close() }
         factory?.release()
-        sink.close()
     }
 }
 

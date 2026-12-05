@@ -106,6 +106,10 @@ class PlayerController(
     private val outside: Boolean get() = remote != null || ext != null
     private var userPaused = false
     private var endWatch: String? = null
+    private class Overlap(val at: Long, val len: Long)
+    // crossfade in progress: the previous song still fades out under the current one
+    private var overlap: Overlap? = null
+    private var overlapKey: String? = null
     private var stuckTicks = 0
 
     init {
@@ -125,32 +129,56 @@ class PlayerController(
                 val s = settings.value
                 val st = _state.value
                 val cf = s.crossfadeSec * 1000L
-                if (cf <= 0 || !st.isPlaying || outside) DspControl.sweep = 0f
-                val target = if (muted) 0f else if (cf <= 0 || !st.isPlaying || outside) s.volume else {
+                val live = cf > 0 && st.isPlaying && !outside
+                if (!live) DspControl.sweep = 0f
+                var d = 0L
+                var p = 0L
+                if (live) {
                     // some streams report no length until late: fall back to the track's own
-                    val d = engine.durationMs.takeIf { it > 0 } ?: st.current?.durationMs ?: 0L
-                    val p = engine.positionMs
+                    d = engine.durationMs.takeIf { it > 0 } ?: st.current?.durationMs ?: 0L
+                    p = engine.positionMs
                     val left = d - p
                     // DJ transition: wait for a bass hit near the mix point so the fade starts on the beat
                     val key0 = st.current?.key
                     if (djFor != key0) { djFor = key0; djFrom = -1L }
                     if (djFrom < 0 && d > cf * 2 && st.repeat != RepeatMode.ONE && left <= cf) {
                         val beat = DspControl.msSinceBeat()
-                        if ((beat != null && beat < 90) || left <= cf - 700) djFrom = left
+                        if ((beat != null && beat < 90) || left <= cf - 700) {
+                            djFrom = left
+                            // the next song starts under this one's last seconds and they flow into each other
+                            if (overlap == null && overlapNext(left)) { djFor = _state.value.current?.key; djFrom = -1L; p = 0L }
+                        }
                     }
-                    val span = if (djFrom > 0) djFrom.toFloat() else cf.toFloat()
-                    val out = if (djFrom > 0) (left.toFloat() / span).coerceIn(0f, 1f) else 1f
-                    val inn = (p.toFloat() / (cf / 2f)).coerceIn(0f, 1f)
-                    // bass swap: the outgoing song loses its low end first, the next one gets it back
-                    DspControl.sweep = (maxOf(1f - out, 1f - inn) * 1.15f).coerceIn(0f, 0.92f)
-                    // faded out: skip the silent tail and bring the next song in
-                    val key = st.current?.key
-                    if (d > cf * 2 && left in 1..250 && key != null && advancedFor != key && !synced && loadingKey == null) {
-                        advancedFor = key
-                        onEnded()
+                }
+                val vol = if (muted) 0f else s.volume
+                val ov = overlap
+                val target = when {
+                    ov != null -> {
+                        val k = ((nowMillis() - ov.at).toFloat() / ov.len).coerceIn(0f, 1f)
+                        DspControl.sweep = 0f
+                        engine.setOutgoingVolume(vol * kotlin.math.cos(k * kotlin.math.PI.toFloat() / 2))
+                        if (k >= 1f) { engine.endOutgoing(); overlap = null }
+                        vol * kotlin.math.sin(k * kotlin.math.PI.toFloat() / 2)
                     }
-                    // equal-power curves sound smoother than linear
-                    s.volume * kotlin.math.sin(minOf(out, inn) * kotlin.math.PI.toFloat() / 2)
+                    muted -> 0f
+                    !live -> s.volume
+                    else -> {
+                        val left = d - p
+                        val span = if (djFrom > 0) djFrom.toFloat() else cf.toFloat()
+                        val out = if (djFrom > 0) (left.toFloat() / span).coerceIn(0f, 1f) else 1f
+                        // a song that came in under the previous one is already at full volume
+                        val inn = if (st.current?.key == overlapKey) 1f else (p.toFloat() / (cf / 2f)).coerceIn(0f, 1f)
+                        // bass swap: the outgoing song loses its low end first, the next one gets it back
+                        DspControl.sweep = (maxOf(1f - out, 1f - inn) * 1.15f).coerceIn(0f, 0.92f)
+                        // faded out: skip the silent tail and bring the next song in
+                        val key = st.current?.key
+                        if (d > cf * 2 && left in 1..250 && key != null && advancedFor != key && !synced && loadingKey == null) {
+                            advancedFor = key
+                            onEnded()
+                        }
+                        // equal-power curves sound smoother than linear
+                        s.volume * kotlin.math.sin(minOf(out, inn) * kotlin.math.PI.toFloat() / 2)
+                    }
                 }
                 // sleep timer: the last 30 s fade out instead of a sudden stop
                 val sleepLeft = st.sleepAtMs?.let { it - nowMillis() }
@@ -341,7 +369,7 @@ class PlayerController(
     var remote: RemoteOutput? = null
         set(v) {
             field = v
-            if (v != null) { stopExternal(); loadJob?.cancel(); loadingKey = null; engine.stop(); loadedKey = null }
+            if (v != null) { stopExternal(); loadJob?.cancel(); loadingKey = null; overlap = null; engine.stop(); loadedKey = null }
             _state.update { it.copy(remoteName = v?.name, isBuffering = false) }
         }
 
@@ -387,6 +415,7 @@ class PlayerController(
         _state.update { it.copy(isPlaying = false) }
         userPaused = true
         if (loadingKey != null) pendingPlay = false
+        overlap = null
         engine.pause()
     }
 
@@ -564,6 +593,7 @@ class PlayerController(
             val stream = runCatching { resolve(src) }.getOrNull() ?: return@launch
             if (_state.value.current?.key != cur.key || loadingKey != null || vocalWanted() != on) return@launch
             val pos = engine.positionMs
+            overlap = null
             engine.load(stream, cur, pos, _state.value.isPlaying)
             audioTrack = src
             setInstrumental(on)
@@ -718,6 +748,7 @@ class PlayerController(
         loadJob?.cancel()
         loadingKey = null
         loadedKey = null
+        overlap = null
         engine.stop()
         _state.update { PlayerState(shuffle = it.shuffle, repeat = it.repeat) }
         saveJob?.cancel()
@@ -906,6 +937,8 @@ class PlayerController(
         loadedKey = null
         pendingPlay = null
         pendingStartMs = null
+        overlap = null
+        overlapKey = null
         engine.stop()
         swapJob?.cancel()
         _state.update { it.copy(positionMs = startMs, durationMs = track.durationMs, isBuffering = true, error = null, instrumental = false) }
@@ -972,6 +1005,45 @@ class PlayerController(
         }
     }
 
+    // Crossfade: the next song starts on a second player under the last [len] ms of this one.
+    // Only with its stream already resolved (prefetched), so the handoff never waits on the network.
+    private fun overlapNext(len: Long): Boolean {
+        val s = _state.value
+        val cur = s.current ?: return false
+        if (len < 1000 || engine.fake || synced || outside || s.sleepAfterTrack || s.repeat == RepeatMode.ONE) return false
+        if (loadingKey != null || loadedKey != cur.key || vocalWanted() || s.instrumental || (s.sleepAtMs?.let { it - nowMillis() < SLEEP_FADE_MS } == true)) return false
+        val to = when {
+            s.index < s.queue.lastIndex -> s.index + 1
+            s.repeat == RepeatMode.ALL && s.queue.size > 1 -> 0
+            else -> return false
+        }
+        val next = s.queue[to]
+        if (external?.handles(next) == true) return false
+        val stream = localOverride(next)?.let { ResolvedStream(it) }
+            ?: streamCache[next.key + ":" + settings.value.audioQuality]?.takeIf { nowMillis() - it.at < STREAM_TTL }?.stream
+            ?: return false
+        if (!engine.overlapTo(stream, next)) return false
+        loadJob?.cancel()
+        swapJob?.cancel()
+        loadGen++
+        endWatch = null
+        retried = false
+        userPaused = false
+        loadedKey = next.key
+        loadingKey = null
+        pendingPlay = null
+        pendingStartMs = null
+        audioTrack = next
+        overlap = Overlap(nowMillis(), len)
+        overlapKey = next.key
+        _state.update { it.copy(index = to, positionMs = 0, durationMs = next.durationMs, error = null, instrumental = false) }
+        applyEffects()
+        library.recordPlay(next)
+        queueChanged()
+        if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && to >= s.queue.lastIndex - 1) fetchRadio(next, replace = false)
+        return true
+    }
+
     // After a song that can't play: on to the next one, keeping play/pause as it was.
     private suspend fun skipFailed(track: Track, gen: Int, play: Boolean) {
         delay(1500)
@@ -1033,6 +1105,7 @@ class PlayerController(
                     val stream = resolve(src, fresh = true)
                     // skipped meanwhile: don't put the old song back
                     if (gen != loadGen || _state.value.current?.key != track.key) return@launch
+                    overlap = null
                     engine.load(stream, track, pos, !userPaused)
                 }.onSuccess { return@launch }
             }
