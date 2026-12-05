@@ -1,5 +1,6 @@
 package app.nocturne.ui.kit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,17 +47,18 @@ fun GroupedColumn(modifier: Modifier = Modifier, side: Dp = 16.dp, segmented: Bo
     val style = LocalDesignStyle.current
     val cs = MaterialTheme.colorScheme
     val dark = LocalDarkTheme.current
-    val split = segmented && style != DesignStyle.GLASS
+    val tui = style == DesignStyle.TERMINAL || style == DesignStyle.ARCH
+    val split = segmented && style != DesignStyle.GLASS && !tui
     val bg = when (style) {
         DesignStyle.GLASS -> cs.surfaceContainerLow
         DesignStyle.MATERIAL -> cs.surfaceContainerHigh
         // WinUI CardBackgroundFillColorDefault: works on the page and on sheets.
         DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.7f)
     }
-    val stroke = if (style == DesignStyle.WINDOWS) cs.outlineVariant else null
-    val sep = cs.outlineVariant
+    val stroke = when (style) { DesignStyle.WINDOWS -> cs.outlineVariant; DesignStyle.TERMINAL, DesignStyle.ARCH -> cs.outline; else -> null }
+    val sep = if (tui) cs.outlineVariant.copy(alpha = 0.4f) else cs.outlineVariant
     val hair = if (style == DesignStyle.GLASS) 0.5.dp else 1.dp
-    val outer = when (style) { DesignStyle.GLASS -> 22.dp; DesignStyle.MATERIAL -> 20.dp; DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> 8.dp }
+    val outer = when (style) { DesignStyle.GLASS -> 22.dp; DesignStyle.MATERIAL -> 20.dp; DesignStyle.TERMINAL, DesignStyle.ARCH -> 0.dp; DesignStyle.WINDOWS, DesignStyle.LINUX -> 8.dp }
     val inner = if (!split) 0.dp else if (style == DesignStyle.WINDOWS) 8.dp else 4.dp
     val gap = if (!split) 0.dp else if (style == DesignStyle.WINDOWS) 4.dp else 2.dp
     SubcomposeLayout(modifier) { constraints ->
@@ -133,7 +136,8 @@ fun OptionHeader(title: String, modifier: Modifier = Modifier, icon: ImageVector
     val pad = when (style) {
         DesignStyle.GLASS -> PaddingValues(start = side + 16.dp, end = side + 16.dp, top = 24.dp, bottom = 7.dp)
         DesignStyle.MATERIAL -> PaddingValues(start = side + 16.dp, end = side + 16.dp, top = 20.dp, bottom = 8.dp)
-        DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> PaddingValues(start = side + 4.dp, end = side + 4.dp, top = 20.dp, bottom = 8.dp)
+        DesignStyle.TERMINAL, DesignStyle.ARCH -> PaddingValues(start = side, end = side, top = 22.dp, bottom = 6.dp)
+        DesignStyle.WINDOWS, DesignStyle.LINUX -> PaddingValues(start = side + 4.dp, end = side + 4.dp, top = 20.dp, bottom = 8.dp)
     }
     Row(modifier.fillMaxWidth().padding(pad), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
@@ -143,8 +147,12 @@ fun OptionHeader(title: String, modifier: Modifier = Modifier, icon: ImageVector
         when (style) {
             DesignStyle.GLASS -> Text(title.uppercase(), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             DesignStyle.MATERIAL -> Text(title, style = MaterialTheme.typography.labelLarge, color = cs.primary)
+            DesignStyle.TERMINAL, DesignStyle.ARCH -> {
+                Text("[ ${title.lowercase()} ]", style = MaterialTheme.typography.titleSmall, color = cs.primary, maxLines = 1)
+                Box(Modifier.weight(1f).padding(start = 8.dp).height(1.dp).background(cs.outline))
+            }
             // Fluent BodyStrong section title.
-            DesignStyle.WINDOWS, DesignStyle.LINUX, DesignStyle.ARCH, DesignStyle.TERMINAL -> Text(title, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
+            DesignStyle.WINDOWS, DesignStyle.LINUX -> Text(title, style = MaterialTheme.typography.titleSmall, color = cs.onSurface)
         }
     }
 }
