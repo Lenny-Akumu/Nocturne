@@ -84,6 +84,9 @@ class VlcAudioEngine : AudioEngine {
     @Volatile private var sentAt = 0L
     /** The user's volume, so fades can be told apart from it. */
     @Volatile var userLevel = 1f
+    /** When the last song started: outputs get rebuilt then and report levels nobody set. */
+    @Volatile var trackStartedAt = 0L
+    val settling: Boolean get() = System.currentTimeMillis() - trackStartedAt < 4000
 
     private val events = object : MediaPlayerEventAdapter() {
         override fun volumeChanged(mediaPlayer: MediaPlayer, volume: Float) {
@@ -92,8 +95,8 @@ class VlcAudioEngine : AudioEngine {
             // VLC reports our own changes late; during fades (crossfade, sleep timer, alarm) those stale levels
             // used to be read as the mixer moving and got saved as the user's volume, so it kept sinking
             val fading = kotlin.math.abs(level - userLevel) > 0.01f
-            if (fading || System.currentTimeMillis() - sentAt < 1500) return
-            if (sentVlc >= 0 && kotlin.math.abs(pct - sentVlc) > 1) {
+            if (fading || settling || overlapping || System.currentTimeMillis() - sentAt < 1500) return
+            if (sentVlc >= 0 && kotlin.math.abs(pct - sentVlc) > 1 && kotlin.math.abs(volume - userLevel) > 0.015f) {
                 sentVlc = pct
                 onExternalVolume?.invoke(volume.coerceIn(0f, 1f))
             }
@@ -302,6 +305,7 @@ class VlcAudioEngine : AudioEngine {
     }
 
     private fun start(d: Deck, stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+        trackStartedAt = System.currentTimeMillis()
         val my = ++seq
         time = startPositionMs
         length = track.durationMs

@@ -71,6 +71,7 @@ object MixerSync {
                 }
             }
             var lastWhere: String? = null
+            var seen: Float? = null
             while (true) {
                 val os = if (engine?.mixerReady == true) runCatching { mixer.get() }.getOrNull() else null
                 if (os == null) {
@@ -84,8 +85,19 @@ object MixerSync {
                     runCatching { mixer.set(v) }
                     userVolume = v
                     engine?.refreshGain()
-                } else if (abs(os - synced) > 0.015f && System.currentTimeMillis() - setAt > 1500) {
+                } else if (abs(os - synced) <= 0.015f) {
+                    seen = null
+                } else if (engine?.settling == true || engine?.overlapping == true) {
+                    // a song just started: the stream was rebuilt and came back at some restored level, put ours back
+                    seen = null
+                    setAt = System.currentTimeMillis()
+                    runCatching { mixer.set(synced) }
+                } else if (System.currentTimeMillis() - setAt > 1500 && (seen == null || abs(os - seen!!) > 0.005f)) {
+                    // first look at a new level: only believe it if it's still there next time
+                    seen = os
+                } else if (System.currentTimeMillis() - setAt > 1500) {
                     // moved in the system mixer (right after our own change it may still report the old level)
+                    seen = null
                     synced = os
                     userVolume = os
                     graph.settings.update { it.copy(volume = os) }
@@ -111,7 +123,7 @@ private object PulseMixer : SystemMixer {
         return if (p.waitFor() == 0) out else null
     }
 
-    private data class Input(val index: String, val percent: Int)
+    private data class Input(val index: String, val level: Float)
 
     // "Sink Input #12 … Volume: front-left: 30934 /  47% / … application.process.id = "1234""
     private fun ours(): List<Input> {
@@ -119,19 +131,21 @@ private object PulseMixer : SystemMixer {
         return text.split("Sink Input #").drop(1).mapNotNull { block ->
             if (!block.contains("application.process.id = \"$pid\"")) return@mapNotNull null
             val index = block.substringBefore('\n').trim()
-            val pct = Regex("Volume:[^\\n]*?(\\d+)%").find(block)?.groupValues?.get(1)?.toIntOrNull() ?: return@mapNotNull null
-            Input(index, pct)
+            // the raw value (65536 = 100%), not the rounded percent next to it
+            val m = Regex("Volume:[^\\n]*?(\\d+)\\s*/\\s*(\\d+)%").find(block) ?: return@mapNotNull null
+            val raw = m.groupValues[1].toIntOrNull()
+            Input(index, raw?.let { it / 65536f } ?: (m.groupValues[2].toInt() / 100f))
         }
     }
 
     @Volatile private var input: String? = null
     override val where: String? get() = input
 
-    override fun get(): Float? = ours().firstOrNull()?.let { input = it.index; it.percent / 100f }
+    override fun get(): Float? = ours().minByOrNull { it.index.toIntOrNull() ?: Int.MAX_VALUE }?.let { input = it.index; it.level }
 
     override fun set(v: Float) {
-        val pct = "${(v * 100).roundToInt().coerceIn(0, 100)}%"
-        ours().forEach { run("pactl", "set-sink-input-volume", it.index, pct) }
+        val raw = (v.coerceIn(0f, 1f) * 65536).roundToInt().toString()
+        ours().forEach { run("pactl", "set-sink-input-volume", it.index, raw) }
     }
 }
 
