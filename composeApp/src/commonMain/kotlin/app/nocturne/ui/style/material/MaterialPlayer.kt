@@ -138,7 +138,7 @@ fun WavySeekBar(
                     val top = src?.maxOrNull() ?: 0f
                     peak[0] = maxOf(top, peak[0] * (1f - dt * 0.35f), 0.08f)
                     for (i in bands.indices) {
-                        val want = ((src?.getOrNull(i) ?: 0f) / peak[0]).coerceIn(0f, 1f)
+                        val want = ((src?.getOrNull(i) ?: 0f) / (peak[0] * 1.15f)).coerceIn(0f, 1f)
                         // fast rise, gravity-like fall
                         bands[i] += (want - bands[i]) * (1f - exp(-dt * if (want > bands[i]) 30f else 7f))
                     }
@@ -179,13 +179,18 @@ fun WavySeekBar(
                     val maxH = cy - 2.dp.toPx()
                     val dx = 2.dp.toPx()
                     val n = bands.size
-                    // smooth (cosine) curve through the bands, low notes on the left like cava
+                    // rounded curve (Catmull-Rom) through the bands, low notes on the left like cava
+                    fun band(i: Int) = bands[i.coerceIn(0, n - 1)]
                     fun level(u: Float): Float {
                         val f = u.coerceIn(0f, 1f) * (n - 1)
                         val i = f.toInt().coerceAtMost(n - 2)
-                        val k = (1f - cos(PI.toFloat() * (f - i))) / 2f
-                        return bands[i] + (bands[i + 1] - bands[i]) * k
+                        val t = f - i
+                        val p0 = band(i - 1); val p1 = band(i); val p2 = band(i + 1); val p3 = band(i + 2)
+                        val v = 0.5f * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t)
+                        // soft ceiling: loud parts round off instead of flattening against the top
+                        return (1f - exp(-2.2f * v.coerceAtLeast(0f))) / (1f - exp(-2.2f))
                     }
+                    val ease = 36.dp.toPx()
                     for (layer in 0..1) {
                         path.reset()
                         path.moveTo(left, cy)
@@ -193,10 +198,13 @@ fun WavySeekBar(
                         while (px < x) {
                             px = minOf(px + dx, x)
                             val u = (px - left) / (right - left)
-                            val edge = (minOf(px - left, x - px) / (10.dp.toPx())).coerceIn(0f, 1f)
-                            // back layer: a softer, shifted echo of the front one
-                            val v = if (layer == 0) level(u + 0.03f) * 0.75f + 0.08f * amp else level(u)
-                            path.lineTo(px, cy - maxH * v * edge)
+                            // both ends rise smoothly from the line instead of a steep wall
+                            val e = (minOf(px - left, x - px) / ease).coerceIn(0f, 1f)
+                            val edge = e * e * (3 - 2 * e)
+                            // a slow ripple runs through it so it never sits still
+                            val ripple = 0.88f + 0.12f * sin(2 * PI * (u * 3.5f - phase * 2f + layer * 0.3f)).toFloat()
+                            val v = if (layer == 0) level(u + 0.035f) * 0.8f + 0.06f * amp else level(u)
+                            path.lineTo(px, cy - maxH * 0.92f * v * ripple * edge)
                         }
                         path.lineTo(x, cy)
                         path.close()
