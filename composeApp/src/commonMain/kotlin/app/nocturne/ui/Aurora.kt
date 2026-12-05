@@ -172,7 +172,9 @@ private fun IslandBackdrop(art: String?) {
     val dark = LocalDarkTheme.current
     Box(Modifier.fillMaxSize()) {
         BlurredArtwork(art, Modifier.fillMaxSize(), 44.dp, alpha = 0.6f)
-        Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF0D0C12).copy(alpha = 0.7f) else Color.White.copy(alpha = 0.72f)))
+        // no cover to blur: thicker tint so the list behind doesn't read through the tabs
+        val a = if (art == null) 0.95f else if (dark) 0.7f else 0.72f
+        Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF0D0C12).copy(alpha = a) else Color.White.copy(alpha = a)))
     }
 }
 
