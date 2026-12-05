@@ -59,7 +59,6 @@ data class Settings(
     val accentColor: Long = 0xFF7C5CFF,
     val pureBlack: Boolean = false,
     val playerBackground: PlayerBackground = PlayerBackground.GRADIENT,
-    val pixelVariant: Int = 0,
     val seekBarStyle: SeekBarStyle = SeekBarStyle.NATIVE,
     val animatedBackground: Boolean = true,
     val playerArtworkTint: Boolean = true,

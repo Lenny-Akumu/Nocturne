@@ -336,7 +336,7 @@ fun NocturneTheme(
     content: @Composable () -> Unit,
 ) {
     val christianOn = settings.christianUnlocked && settings.christian
-    val dark = forceDark ?: if (settings.designStyle == DesignStyle.PIXEL) app.nocturne.ui.style.pixel.pixelVariant(settings.pixelVariant).dark else isDark(settings)
+    val dark = forceDark ?: isDark(settings)
     val userStyle = PaletteStyle.entries.firstOrNull { it.name == settings.colorStyle } ?: PaletteStyle.TonalSpot
     val platformScheme = if (settings.dynamicColor && seedOverride == null) platformDynamicColorScheme(dark) else null
     val systemAccent = if (settings.dynamicColor) platformAccentColor() else null
@@ -377,7 +377,11 @@ fun NocturneTheme(
             DesignStyle.ARCH -> archColorScheme(scheme, dark, custom)
             DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom)
             DesignStyle.LINUX -> linuxColorScheme(scheme, custom)
-            DesignStyle.PIXEL -> app.nocturne.ui.style.pixel.pixelColorScheme(scheme, app.nocturne.ui.style.pixel.pixelVariant(settings.pixelVariant)).let { if (custom != null) it.copy(primary = custom) else it }
+            // own Sweetie palette until the user picks colors (wallpaper, accent, palette style), then M3 in pixels
+            DesignStyle.PIXEL -> if (custom != null) app.nocturne.ui.style.pixel.pixelFromScheme(scheme, dark)
+                else app.nocturne.ui.style.pixel.pixelColorScheme(scheme, app.nocturne.ui.style.pixel.pixelVariant(dark)).let {
+                    if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceDim = Color.Black) else it
+                }
             else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
         }
     }
@@ -407,14 +411,14 @@ fun NocturneTheme(
         DesignStyle.WINDOWS -> FluentShapes
         DesignStyle.ARCH -> ArchShapes
         DesignStyle.TERMINAL -> FluentShapes
-        DesignStyle.PIXEL -> app.nocturne.ui.style.pixel.pixelShapes(app.nocturne.ui.style.pixel.pixelVariant(settings.pixelVariant))
+        DesignStyle.PIXEL -> app.nocturne.ui.style.pixel.pixelShapes(app.nocturne.ui.style.pixel.pixelVariant(dark))
         else -> NocturneShapes
     }
     CompositionLocalProvider(
         LocalDarkTheme provides dark, LocalBackdrop provides backdrop, LocalDesignStyle provides style,
         LocalPixelIcons provides (settings.fontStyle == "minecraft" || style == DesignStyle.PIXEL),
         app.nocturne.ui.kit.LocalFluentIcons provides settings.fluentIcons,
-        app.nocturne.ui.style.pixel.LocalPixelArt provides (if (style == DesignStyle.PIXEL) app.nocturne.ui.style.pixel.pixelVariant(settings.pixelVariant) else null),
+        app.nocturne.ui.style.pixel.LocalPixelArt provides (if (style == DesignStyle.PIXEL) app.nocturne.ui.style.pixel.pixelVariant(dark) else null),
     ) {
         MaterialTheme(colorScheme = scheme, typography = typography, shapes = shapes) {
             if (style != DesignStyle.MATERIAL) {

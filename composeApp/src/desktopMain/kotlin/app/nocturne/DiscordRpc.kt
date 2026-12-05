@@ -63,7 +63,8 @@ object DiscordRpc {
         val p = graph.player.state.value
         val activity = activity(s, p)
         val start = System.currentTimeMillis() - p.positionMs
-        val key = activity.toString()
+        // duration often lands a moment after the track starts; without it Discord drops the bar
+        val key = activity.toString() + "|" + (if (s.discordShowTime && p.isPlaying) p.durationMs / 1000 else -1)
         if (key == lastKey && (!s.discordShowTime || !p.isPlaying || abs(start - lastStart) < 3000)) return
         val payload = buildJsonObject {
             put("cmd", "SET_ACTIVITY")
