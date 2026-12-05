@@ -142,3 +142,31 @@ create trigger friendship_guard before update on public.friendships for each row
 do $$ begin
   alter publication supabase_realtime add table public.shares, public.friendships;
 exception when duplicate_object then null; end $$;
+
+-- Hardening (advisor): extension out of public, helper functions out of the API.
+create schema if not exists extensions;
+create schema if not exists private;
+grant usage on schema private to authenticated;
+do $$ begin
+  if exists (select 1 from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'citext' and n.nspname = 'public') then
+    alter extension citext set schema extensions;
+  end if;
+end $$;
+do $$ begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'are_friends' and n.nspname = 'public') then
+    alter function public.are_friends(uuid, uuid) set schema private;
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'on_new_user' and n.nspname = 'public') then
+    alter function public.on_new_user() set schema private;
+  end if;
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'friendship_guard' and n.nspname = 'public') then
+    alter function public.friendship_guard() set schema private;
+  end if;
+end $$;
+alter function private.are_friends(uuid, uuid) set search_path = public, extensions;
+alter function private.on_new_user() set search_path = public, extensions;
+alter function private.friendship_guard() set search_path = public;
+revoke all on function private.are_friends(uuid, uuid) from public, anon;
+grant execute on function private.are_friends(uuid, uuid) to authenticated;
+revoke all on function private.on_new_user() from public, anon, authenticated;
+revoke all on function private.friendship_guard() from public, anon, authenticated;
