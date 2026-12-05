@@ -46,6 +46,7 @@ import app.nocturne.nowMillis
 import app.nocturne.ui.components.Artwork
 import app.nocturne.ui.components.MessageBox
 import app.nocturne.ui.components.TrackRow
+import app.nocturne.ui.components.brandColor
 
 private val periods = listOf("Week" to 7L, "Month" to 30L, "Year" to 365L, "All time" to 0L)
 
@@ -71,30 +72,44 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
         .groupBy { it.first }.entries.sortedByDescending { it.value.size }.take(10)
         .map { (name, list) -> Triple(name, list.size, graph.library.trackFor(list.first().second)?.artworkUrl) }
 
+    val artistCount = plays.flatMap { it.a.split(", ") }.filter { it.isNotBlank() }.distinct().size
+    val spanDays = if (days == 0L) ((nowMillis() - (library.plays.minOfOrNull { it.t } ?: nowMillis())) / 86_400_000L + 1).coerceAtLeast(1) else days
+    val sources = plays.groupingBy { it.k.substringBefore(':') }.eachCount().entries.sortedByDescending { it.value }
+
     BarLazyColumn(contentPadding = padding) {
         header()
+        item { PeriodTabs(period) { period = it } }
+        item { HeroCard(periods[period].first, minutes, plays.size, topTracks.firstOrNull(), topArtists.firstOrNull()?.first) }
         item {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(periods.size) { i -> FilterChip(selected = i == period, onClick = { period = i }, label = { Text(t(periods[i].first)) }) }
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("🔥", t("Day streak"), "${streak(library.plays)}", Modifier.weight(1f))
+                    StatCard("⏱", t("Per day"), "${minutes / spanDays} " + t("min"), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatCard("🎤", t("Artists"), "$artistCount", Modifier.weight(1f))
+                    StatCard("✨", t("New artists"), "${newArtists(library.plays, from)}", Modifier.weight(1f))
+                }
             }
         }
-        item { HeroCard(periods[period].first, minutes, plays.size, topTracks.firstOrNull()) }
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard(t("Day streak"), "${streak(library.plays)}", Modifier.weight(1f))
-                StatCard(t("Artists"), "${plays.flatMap { it.a.split(", ") }.filter { it.isNotBlank() }.distinct().size}", Modifier.weight(1f))
-                StatCard(t("New artists"), "${newArtists(library.plays, from)}", Modifier.weight(1f))
-            }
-        }
+        if (sources.size > 1) item { SourcesCard(sources) }
         item { ActivityChart(plays, days) }
         item { ListeningClock(plays) }
-        if (topArtists.isNotEmpty()) {
-            item { Text(t("Top artists"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 8.dp, bottom = 8.dp)) }
-            item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(topArtists) { (name, count, art) ->
-                        Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Artwork(art, Modifier.size(88.dp), CircleShape)
+        if (topArtists.isNotEmpty()) item {
+            StatsCard(t("Top artists"), null) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(topArtists.size) { i ->
+                        val (name, count, art) = topArtists[i]
+                        val big = i == 0
+                        Column(Modifier.width(if (big) 116.dp else 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box {
+                                Artwork(art, Modifier.size(if (big) 108.dp else 84.dp), CircleShape)
+                                Box(
+                                    Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape)
+                                        .background(if (big) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
+                                    contentAlignment = Alignment.Center,
+                                ) { Text("${i + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = if (big) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) }
+                            }
                             Spacer(Modifier.height(6.dp))
                             Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(t("%s plays", count), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -103,13 +118,73 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
                 }
             }
         }
-        if (topTracks.isNotEmpty()) {
-            item { Text(t("Top tracks"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp)) }
-            items(topTracks.size) { i ->
-                val (track, n) = topTracks[i]
+        if (topTracks.isNotEmpty()) item {
+            val top = topTracks.first().second.toFloat()
+            StatsCard(t("Top tracks"), null) {
+                topTracks.forEachIndexed { i, (track, n) ->
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TrackRow(track, onClick = { graph.player.play(topTracks.map { it.first }, i, t("Top tracks")) }, modifier = Modifier.weight(1f), index = i + 1)
+                            Text("×$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+                        }
+                        Box(Modifier.padding(start = 12.dp, end = 4.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
+                            Box(Modifier.fillMaxWidth(n / top).height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
+                        }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+/** A readable block even over a busy wallpaper. */
+@Composable
+private fun StatsCard(title: String, subtitle: String?, content: @Composable () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(RoundedCornerShape(22.dp))
+            .background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(16.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
+        Spacer(Modifier.height(10.dp))
+        content()
+    }
+}
+
+@Composable
+private fun PeriodTabs(selected: Int, onSelect: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clip(CircleShape).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(4.dp),
+    ) {
+        periods.forEachIndexed { i, (label, _) ->
+            val on = i == selected
+            Text(
+                t(label), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else null, maxLines = 1,
+                color = if (on) cs.onPrimary else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(CircleShape).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onSelect(i) }.padding(vertical = 9.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SourcesCard(sources: List<Map.Entry<String, Int>>) {
+    val total = sources.sumOf { it.value }.toFloat()
+    fun color(k: String) = runCatching { app.nocturne.model.Source.valueOf(k).brandColor }.getOrNull() ?: androidx.compose.ui.graphics.Color.Gray
+    fun label(k: String) = runCatching { app.nocturne.model.Source.valueOf(k).label }.getOrNull() ?: k.lowercase()
+    StatsCard(t("Where you listen"), null) {
+        Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
+            sources.forEach { (k, n) -> Box(Modifier.weight(n / total).fillMaxHeight().background(color(k))) }
+        }
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            sources.forEach { (k, n) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TrackRow(track, onClick = { graph.player.play(topTracks.map { it.first }, i, t("Top tracks")) }, modifier = Modifier.weight(1f).padding(start = 4.dp), index = i + 1)
-                    Text("×$n", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 18.dp))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(color(k)))
+                    Text(" " + label(k) + " · ${(n * 100 / total).toInt()}%", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -145,20 +220,34 @@ private fun newArtists(plays: List<app.nocturne.data.PlayEvent>, from: Long): In
 }
 
 @Composable
-private fun HeroCard(period: String, minutes: Long, plays: Int, top: Pair<app.nocturne.model.Track, Int>?) {
+private fun HeroCard(period: String, minutes: Long, plays: Int, top: Pair<app.nocturne.model.Track, Int>?, topArtist: String?) {
     val cs = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp).height(190.dp).clip(RoundedCornerShape(26.dp)).background(cs.primaryContainer)) {
-        top?.first?.artworkUrl?.let { art ->
-            Artwork(art, Modifier.matchParentSize().blur(28.dp))
+    val white = androidx.compose.ui.graphics.Color.White
+    val shown by androidx.compose.animation.core.animateIntAsState(minutes.toInt(), androidx.compose.animation.core.tween(900), label = "min")
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).height(210.dp).clip(RoundedCornerShape(28.dp))
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(cs.primary, cs.tertiary))),
+    ) {
+        top?.first?.artworkUrl?.let { art -> Artwork(art, Modifier.matchParentSize().blur(36.dp).alpha(0.55f)) }
+        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.05f), androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f)))))
+        Column(Modifier.align(Alignment.BottomStart).padding(20.dp).padding(end = 96.dp)) {
+            Text(t(period).uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = white.copy(alpha = 0.8f), letterSpacing = 2.sp)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("$shown", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = white, maxLines = 1)
+                Text(" " + t("min"), style = MaterialTheme.typography.titleMedium, color = white.copy(alpha = 0.85f), modifier = Modifier.padding(bottom = 6.dp))
+            }
+            Text(
+                t("%s plays", plays) + (if (minutes >= 120) " · ≈ ${minutes / 60} " + t("h") else ""),
+                style = MaterialTheme.typography.bodyMedium, color = white.copy(alpha = 0.9f), maxLines = 1,
+            )
+            topArtist?.let { Text("★ $it", style = MaterialTheme.typography.bodySmall, color = white.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.15f), androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f)))))
-        Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-            Text(t(period).uppercase(), style = MaterialTheme.typography.labelMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f))
-            Text(t("%s minutes of music", minutes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = androidx.compose.ui.graphics.Color.White)
-            Text(t("%s plays", plays) + (top?.let { " · " + t("#1: %s", it.first.title) } ?: ""), style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        top?.first?.artworkUrl?.let { art ->
-            Artwork(art, Modifier.align(Alignment.TopEnd).padding(16.dp).size(84.dp).clip(RoundedCornerShape(16.dp)))
+        top?.let { (track, n) ->
+            Column(Modifier.align(Alignment.TopEnd).padding(16.dp).width(84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Artwork(track.artworkUrl, Modifier.size(84.dp).clip(RoundedCornerShape(18.dp)))
+                Text("#1 · ×$n", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = white, modifier = Modifier.padding(top = 4.dp))
+                Text(track.title, style = MaterialTheme.typography.labelSmall, color = white.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -171,8 +260,11 @@ private fun Bars(values: List<Float>, labels: List<String>, highlight: Int, modi
         Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
             values.forEachIndexed { i, v ->
                 val h by androidx.compose.animation.core.animateFloatAsState((v / max).coerceIn(0.02f, 1f), androidx.compose.animation.core.tween(600, delayMillis = i * 12), label = "bar")
-                Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                    .background(if (i == highlight) cs.primary else cs.primary.copy(alpha = 0.35f)))
+                Box(Modifier.weight(1f).fillMaxHeight(h).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 2.dp, bottomEnd = 2.dp))
+                    .background(
+                        if (i == highlight) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cs.tertiary, cs.primary))
+                        else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(cs.primary.copy(alpha = 0.55f), cs.primary.copy(alpha = 0.2f))),
+                    ))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -198,10 +290,9 @@ private fun ActivityChart(plays: List<app.nocturne.data.PlayEvent>, days: Long) 
         labels = (n - 1 downTo 0).map { if (n == 7 || it % 5 == 0) (if (it == 0) t("Today") else "-$it") else "" }
     }
     val best = values.indices.maxByOrNull { values[it] } ?: -1
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
-        Text(t("Activity"), style = MaterialTheme.typography.titleLarge)
-        Text(t("Minutes listened"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Bars(values, labels, best, Modifier.fillMaxWidth().padding(top = 10.dp))
+    val bestMin = (values.getOrNull(best) ?: 0f) / 60_000f
+    StatsCard(t("Activity"), t("Minutes listened") + if (bestMin >= 1f) " · " + t("best: %s min", bestMin.toInt()) else "") {
+        Bars(values, labels, best, Modifier.fillMaxWidth())
     }
 }
 
@@ -218,18 +309,67 @@ private fun ListeningClock(plays: List<app.nocturne.data.PlayEvent>) {
         in 17..21 -> "Evening viber"
         else -> "Night owl"
     }
-    Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-        Text(t("When you listen"), style = MaterialTheme.typography.titleLarge)
-        Text(t("You're a %s · most plays around %s:00", t(persona), peak), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Bars(hours.map { it.toFloat() }, (0 until 24).map { if (it % 6 == 0) "$it" else "" }, peak, Modifier.fillMaxWidth().padding(top = 10.dp))
+    StatsCard(t("When you listen"), t("You're a %s · most plays around %s:00", t(persona), peak)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ClockDial(hours, peak, Modifier.size(150.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Morning" to (5..11), "Day" to (12..16), "Evening" to (17..21), "Night" to ((22..23) + (0..4))).forEach { (name, range) ->
+                    val n = range.sumOf { hours[it] }
+                    val share = n * 100 / hours.sum().coerceAtLeast(1)
+                    Column {
+                        Text(t(name) + " · $share%", style = MaterialTheme.typography.labelMedium)
+                        Box(Modifier.width(110.dp).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
+                            Box(Modifier.fillMaxWidth(share / 100f).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(14.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun StatCard(emoji: String, label: String, value: String, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainer.copy(alpha = 0.9f)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 18.sp) }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = cs.primary, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** 24-hour dial: a bar per hour around the clock, midnight at the top. */
+@Composable
+private fun ClockDial(hours: IntArray, peak: Int, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val max = (hours.maxOrNull() ?: 1).coerceAtLeast(1).toFloat()
+    val grow by androidx.compose.animation.core.animateFloatAsState(1f, androidx.compose.animation.core.tween(800), label = "dial")
+    Box(modifier, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            val c = center
+            val inner = size.minDimension * 0.2f
+            val outer = size.minDimension * 0.5f
+            drawCircle(cs.outlineVariant.copy(alpha = 0.35f), inner, c, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
+            for (h in 0 until 24) {
+                val a = (h * 15.0 - 90.0) * kotlin.math.PI / 180.0
+                val len = inner + (outer - inner) * (0.08f + 0.92f * hours[h] / max) * grow
+                val dx = kotlin.math.cos(a).toFloat(); val dy = kotlin.math.sin(a).toFloat()
+                drawLine(
+                    if (h == peak) cs.tertiary else cs.primary.copy(alpha = 0.35f + 0.6f * hours[h] / max),
+                    androidx.compose.ui.geometry.Offset(c.x + dx * inner, c.y + dy * inner),
+                    androidx.compose.ui.geometry.Offset(c.x + dx * len, c.y + dy * len),
+                    strokeWidth = size.minDimension * 0.045f, cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
+            }
+        }
+        Text("$peak:00", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
 }
 
