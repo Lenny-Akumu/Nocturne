@@ -43,7 +43,9 @@ internal fun msTime(ms: Long): CValue<CMTime> = CMTimeMakeWithSeconds(ms / 1000.
 
 @OptIn(ExperimentalForeignApi::class)
 class IosAudioEngine : AudioEngine {
-    private val player = AVPlayer()
+    private var player = AVPlayer()
+    // crossfade: the previous song keeps playing on its own AVPlayer while it fades out
+    private var fading: AVPlayer? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var listener: EngineListener? = null
     private var observers = listOf<Any>()
@@ -88,6 +90,32 @@ class IosAudioEngine : AudioEngine {
     private var currentUrl: String? = null
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+        endOutgoing()
+        start(stream, track, startPositionMs, playWhenReady)
+    }
+
+    override fun overlapTo(stream: ResolvedStream, track: Track): Boolean = runCatching {
+        endOutgoing()
+        val old = player
+        detach() // its end isn't this song's end any more
+        player = AVPlayer().apply { volume = 0f }
+        start(stream, track, 0, true)
+        fading = old
+        true
+    }.getOrDefault(false)
+
+    override fun setOutgoingVolume(volume: Float) {
+        fading?.volume = volume.coerceIn(0f, 1f)
+    }
+
+    override fun endOutgoing() {
+        val p = fading ?: return
+        fading = null
+        p.pause()
+        p.replaceCurrentItemWithPlayerItem(null)
+    }
+
+    private fun start(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         source = stream
         cached = false
         val local = cacheFile(stream, track)
@@ -192,7 +220,8 @@ class IosAudioEngine : AudioEngine {
         val status = player.timeControlStatus
         // play() from the lock screen / AirPods resets the rate to 1x
         if (speed != 1f && player.rate != 0f && player.rate != speed) player.rate = speed
-        setPlaying(status == AVPlayerTimeControlStatusPlaying)
+        // while the next song spins up under a crossfade, music is still playing
+        setPlaying(status == AVPlayerTimeControlStatusPlaying || (fading != null && wantPlay))
         setBuffering(status == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate || (wantPlay && item.status == AVPlayerItemStatusUnknown))
         val d = durationMs
         if (d != lastDuration) { lastDuration = d; updateNowPlaying() }
@@ -250,12 +279,14 @@ class IosAudioEngine : AudioEngine {
     }
 
     override fun pause() {
+        endOutgoing()
         wantPlay = false
         player.pause()
         updateNowPlaying()
     }
 
     override fun stop() {
+        endOutgoing()
         wantPlay = false
         pendingSeekMs = null
         player.pause()
@@ -291,6 +322,7 @@ class IosAudioEngine : AudioEngine {
         if (s == this.speed) return
         this.speed = s
         if (player.rate != 0f) player.rate = s
+        fading?.let { if (it.rate != 0f) it.rate = s }
         updateNowPlaying()
     }
 
@@ -343,6 +375,7 @@ class IosAudioEngine : AudioEngine {
     }
 
     override fun release() {
+        endOutgoing()
         scope.cancel()
         detach()
         targets.forEach { (cmd, target) -> cmd.removeTarget(target) }

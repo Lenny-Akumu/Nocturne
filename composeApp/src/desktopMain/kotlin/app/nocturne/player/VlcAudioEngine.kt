@@ -172,7 +172,7 @@ class VlcAudioEngine : AudioEngine {
                 decks += d
                 deck = d
                 // the second deck is ready before the first crossfade, so it never stalls the UI
-                if (dspActive) newDeck()
+                newDeck()
             }
         }
     }
@@ -327,13 +327,13 @@ class VlcAudioEngine : AudioEngine {
     }
 
     override fun overlapTo(stream: ResolvedStream, track: Track): Boolean {
-        if (ready.count > 0 || !dspActive) return false
+        if (ready.count > 0) return false
         val cur = deck ?: return false
         endOutgoing()
         val next = decks.firstOrNull { it !== cur } ?: newDeck() ?: return false
         old = cur
         deck = next
-        next.dsp.volume = 0f
+        setVolume(0f) // the controller brings it up from silence
         start(next, stream, track, 0, true)
         return true
     }
@@ -341,10 +341,11 @@ class VlcAudioEngine : AudioEngine {
     private fun newDeck(): Deck? = runCatching {
         val f = factory ?: return null
         val sk = Sink(newDsp().also { copySettings(it) })
-        if (!sk.open()) return null
+        // with VLC's own output (no Java Sound line) the second deck plays straight to the system too
+        if (dspActive && !sk.open()) return null
         val p = f.mediaPlayers().newMediaPlayer()
         p.events().addMediaPlayerEventListener(events)
-        p.audio().callback("S16N", RATE, 2, sk, true)
+        if (dspActive) p.audio().callback("S16N", RATE, 2, sk, true)
         Deck(p, sk).also { decks += it }
     }.getOrNull()
 
@@ -352,7 +353,10 @@ class VlcAudioEngine : AudioEngine {
     val overlapping: Boolean get() = old != null
 
     override fun setOutgoingVolume(volume: Float) {
-        old?.dsp?.volume = gainOf(volume).coerceIn(0f, 2f)
+        val d = old ?: return
+        val g = gainOf(volume).coerceIn(0f, 2f)
+        if (dspActive) d.dsp.volume = g
+        else d.p.submit { runCatching { d.p.audio().setVolume((g * 100).toInt()) } }
     }
 
     override fun endOutgoing() {
