@@ -274,6 +274,8 @@ internal fun ProviderButton(label: String, container: Color, content: Color, mar
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
+        // a white button vanishes on a light card without an outline
+        border = if (!app.nocturne.ui.theme.LocalDarkTheme.current && container == Color.White) androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF747775)) else null,
     ) {
         if (mark != null) {
             Text(mark, fontWeight = FontWeight.Black, color = Color(0xFF4285F4), style = MaterialTheme.typography.titleMedium)

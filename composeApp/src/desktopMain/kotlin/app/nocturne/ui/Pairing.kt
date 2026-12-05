@@ -91,19 +91,28 @@ actual fun PairingCard() {
     var open by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-        Row(Modifier.padding(18.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.QrCode2, null, Modifier.size(36.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(t("Sign in from your phone"), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    status ?: t("Scan a QR code with Nocturne on your phone to copy its accounts, liked songs and playlists here."),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (status != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                )
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.padding(18.dp).fillMaxWidth()) {
+            // narrow window: the button goes under the text instead of squeezing it
+            val narrow = maxWidth < 440.dp
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.QrCode2, null, Modifier.size(36.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(t("Sign in from your phone"), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            status ?: t("Scan a QR code with Nocturne on your phone to copy its accounts, liked songs and playlists here."),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (status != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
+                    }
+                    if (!narrow) {
+                        Spacer(Modifier.width(12.dp))
+                        FilledTonalButton(onClick = { open = true }) { Text(t("Show QR code")) }
+                    }
+                }
+                if (narrow) FilledTonalButton(onClick = { open = true }, modifier = Modifier.padding(start = 50.dp, top = 10.dp)) { Text(t("Show QR code")) }
             }
-            Spacer(Modifier.width(12.dp))
-            FilledTonalButton(onClick = { open = true }) { Text(t("Show QR code")) }
         }
     }
     if (open) PairDialog(onDone = { status = it; open = false }, onDismiss = { open = false })
