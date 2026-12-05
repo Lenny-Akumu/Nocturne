@@ -878,7 +878,7 @@ private fun StyledConnectExtras(text: Color, muted: Color, btn: @Composable (Str
                 if (on && st != null && st.rc) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (st.track != null) {
                         btn("⏮") { sync.control(p.info.id, "prev") }
-                        btn(if (st.playing) "⏸" else "▶") { sync.control(p.info.id, "toggle") }
+                        btn(if (st.playing) "❚❚" else "▶") { sync.control(p.info.id, "toggle") }
                         btn("⏭") { sync.control(p.info.id, "next") }
                         btn(t("Play here")) { sync.playHere(p.info.id) }
                     }

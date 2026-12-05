@@ -228,9 +228,9 @@ internal fun ArchHome(contentPadding: PaddingValues, listState: LazyListState, r
                         Text("# " + t("mix of the day"), color = cs.tertiary, style = MaterialTheme.typography.bodyMedium)
                         Text(title, color = cs.primary, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(tracks.take(3).joinToString(", ") { it.artistNames } + " · " + t("%s songs", tracks.size), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(" ▶ " + t("Play") + " ", color = cs.background, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.background(cs.secondary).clickable { play(tracks, 0, title) }.padding(horizontal = 6.dp, vertical = 2.dp))
-                            Text("[⤮ " + t("Shuffle") + "]", color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.player.play(tracks, tracks.indices.random(), title, shuffle = true) }.padding(vertical = 2.dp))
+                        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(" ▶ " + t("Play") + " ", color = cs.background, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.background(cs.secondary).clickable { play(tracks, 0, title) }.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("[⇄ " + t("Shuffle") + "]", color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.clickable { graph.player.play(tracks, tracks.indices.random(), title, shuffle = true) }.padding(vertical = 2.dp))
                         }
                     }
                 }

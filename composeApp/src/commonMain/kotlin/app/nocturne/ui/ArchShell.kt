@@ -212,7 +212,7 @@ private fun ArchPlayback() {
     TuiBox("[${t("playback")}]", Modifier.fillMaxWidth().clickable(enabled = player.current != null) { graph.navigator.playerExpanded = true }) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))
+                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "❚❚" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))
                 Text("⏮", color = cs.onSurface, modifier = Modifier.clickable { p.previous() }.padding(horizontal = 4.dp))
                 Text("⏭", color = cs.onSurface, modifier = Modifier.clickable { p.next() }.padding(horizontal = 4.dp))
                 Text(" " + mmss(player.positionMs) + " ", style = MaterialTheme.typography.bodyMedium)
@@ -221,7 +221,7 @@ private fun ArchPlayback() {
                 Text(t("vol") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 app.nocturne.ui.player.BlockMeter(settings.volume, { p.setVolume(it) }, cs.tertiary, cs.outline.copy(alpha = 0.5f), Modifier.width(110.dp), cells = 10)
                 Text(" ${(settings.volume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
-                Text(if (player.smartShuffle) "  ⤮✦" else "  ⤮", color = if (player.shuffle) cs.secondary else cs.onSurfaceVariant, modifier = Modifier.clickable { p.toggleShuffle() })
+                Text(if (player.smartShuffle) "  ⇄✦" else "  ⇄", color = if (player.shuffle) cs.secondary else cs.onSurfaceVariant, modifier = Modifier.clickable { p.toggleShuffle() })
                 Text(" " + if (player.repeat == RepeatMode.ONE) "⟳¹" else "⟳", color = if (player.repeat != RepeatMode.OFF) cs.secondary else cs.onSurfaceVariant, modifier = Modifier.clickable { p.cycleRepeat() })
             }
             Text(

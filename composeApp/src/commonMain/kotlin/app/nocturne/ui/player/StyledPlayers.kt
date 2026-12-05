@@ -538,7 +538,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                             }
                             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 ArchKey("⏮") { p.previous() }
-                                ArchKey(if (state.isBuffering) app.nocturne.ui.spinnerFrame() else if (state.isPlaying) "⏸" else "▶", GGreen) { p.toggle() }
+                                ArchKey(if (state.isBuffering) app.nocturne.ui.spinnerFrame() else if (state.isPlaying) "❚❚" else "▶", GGreen) { p.toggle() }
                                 ArchKey("⏭") { p.next() }
                                 Spacer(Modifier.width(14.dp))
                                 Text(t("vol") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -546,11 +546,11 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 Text(" ${(settings.volume * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                             }
                             val liked = library.liked.any { it.key == track.key }
-                            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                                 ArchToggle("z", if (state.smartShuffle) "✦ " + t("smart shuffle") else t("shuffle"), state.shuffle) { p.toggleShuffle() }
                                 ArchToggle("r", t("repeat") + when (state.repeat) { RepeatMode.ONE -> ":one"; RepeatMode.OFF -> ":off"; else -> ":all" }, state.repeat != RepeatMode.OFF) { p.cycleRepeat() }
-                                ArchToggle("♥", if (liked) t("liked") else t("like"), liked, GRed) { graph.toggleLike(track) }
-                                if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
+                                ArchToggle("♥\uFE0E", if (liked) t("liked") else t("like"), liked, GRed) { graph.toggleLike(track) }
+                                if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                     EqBars(state.isPlaying, Modifier.size(16.dp), if (settings.eqEnabled) GGreen else cs.onSurfaceVariant)
                                     Text("] " + t("eq") + if (settings.playbackSpeed != 1f) " ${settings.playbackSpeed}x" else "", color = if (settings.eqEnabled) cs.onSurface else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -618,7 +618,7 @@ private fun ArchKey(label: String, color: Color = MaterialTheme.colorScheme.onSu
 @Composable
 private fun ArchToggle(key: String, label: String, on: Boolean, color: Color = GGreen, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Row(Modifier.clickable(onClick = onClick).padding(vertical = 5.dp)) {
+    Row(Modifier.clickable(onClick = onClick).padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text(key, color = if (on) color else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         Text("] ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -715,7 +715,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                 TermBox(
                     "³" + t("stream"), TSky, Modifier.weight(1f).fillMaxHeight(),
                     header = {
-                        if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }, verticalAlignment = Alignment.CenterVertically) {
+                        if (app.nocturne.data.Feature.EQUALIZER.on()) Row(Modifier.clickable { overlays.audio = true }.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("[", color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                             EqBars(state.isPlaying, Modifier.size(14.dp), if (settings.eqEnabled) TGreen else cs.onSurfaceVariant)
                             Text("] " + t("equalizer"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)

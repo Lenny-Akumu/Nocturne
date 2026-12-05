@@ -228,7 +228,7 @@ internal fun BlockBar(pos: Long, dur: Long, playing: Boolean, onToggle: () -> Un
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = (drag ?: if (dur > 0) pos.toFloat() / dur else 0f).coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-        Text((if (buffering) spinnerFrame() else if (playing) "⏸" else "▶") + " ", color = PinkC, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = onToggle))
+        Text((if (buffering) spinnerFrame() else if (playing) "❚❚" else "▶") + " ", color = PinkC, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = onToggle))
         Text(clockOf(pos) + " ", style = MaterialTheme.typography.bodyMedium)
         Canvas(
             Modifier.weight(1f).height(14.dp)

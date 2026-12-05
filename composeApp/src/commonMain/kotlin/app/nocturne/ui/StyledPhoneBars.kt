@@ -104,7 +104,7 @@ private fun ArchBar(onExpand: () -> Unit) {
     Column(Modifier.fillMaxWidth().background(cs.background).border(1.dp, cs.outline, RectangleShape).padding(horizontal = 10.dp, vertical = 6.dp)) {
         player.current?.let { track ->
             Row(Modifier.fillMaxWidth().barGestures(track, onExpand), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "⏸" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
+                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "❚❚" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 10.dp, top = 4.dp, bottom = 4.dp))
                 Column(Modifier.weight(1f)) {
                     Text(track.title, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(track.artistNames, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
