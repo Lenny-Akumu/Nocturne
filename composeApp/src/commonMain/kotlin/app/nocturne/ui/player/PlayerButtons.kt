@@ -407,7 +407,8 @@ fun PlayerSeekBar(positionMs: Long, durationMs: Long, progress: Float, onSeek: (
         if (style == DesignStyle.GLASS) {
             var dragging by remember { mutableStateOf(false) }
             val bright by animateFloatAsState(if (dragging) 0.9f else 0.55f, spring(stiffness = 500f), label = "time")
-            GlassBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 2.dp else 12.dp), onDragging = { dragging = it })
+            if (app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.MaterialSeekBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 0.dp else 8.dp))
+            else GlassBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 2.dp else 12.dp), onDragging = { dragging = it })
             val ts = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium)
             Row {
                 Text(shownPos.formatDuration(), style = ts, color = cs.onSurface.copy(alpha = bright))
@@ -415,7 +416,7 @@ fun PlayerSeekBar(positionMs: Long, durationMs: Long, progress: Float, onSeek: (
                 Text(remaining(shownPos, durationMs), style = ts, color = cs.onSurface.copy(alpha = bright))
             }
         } else {
-            if (style == DesignStyle.MATERIAL) app.nocturne.ui.style.material.MaterialSeekBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 0.dp else 8.dp))
+            if (style == DesignStyle.MATERIAL || app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.MaterialSeekBar(seeking ?: progress, { seeking = it }, commit, Modifier.padding(top = if (compact) 0.dp else 8.dp))
             else Slider(
                 value = seeking ?: progress,
                 onValueChange = { seeking = it },

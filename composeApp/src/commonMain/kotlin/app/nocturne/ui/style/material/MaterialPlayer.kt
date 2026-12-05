@@ -233,7 +233,7 @@ fun WavySeekBar(
                     if (style != SeekBarStyle.SPECTRUM) drawCircle(active, stroke / 2, Offset(right, cy))
                 }
                 when (style) {
-                    SeekBarStyle.WAVE, SeekBarStyle.BAR -> {
+                    SeekBarStyle.WAVE, SeekBarStyle.BAR, SeekBarStyle.NATIVE -> {
                         val tw = thumbW.toPx()
                         val h = thumbH.toPx()
                         drawRoundRect(active, Offset(x - tw / 2, cy - h / 2), Size(tw, h), CornerRadius(tw / 2))
@@ -254,7 +254,19 @@ fun WavySeekBar(
 fun MaterialSeekBar(value: Float, onChange: (Float) -> Unit, onFinished: () -> Unit, modifier: Modifier = Modifier) {
     val state by AppGraph.instance.player.state.collectAsState()
     val settings by AppGraph.instance.settings.state.collectAsState()
-    WavySeekBar(value, state.isPlaying, onChange, onFinished, modifier, style = settings.seekBarStyle)
+    WavySeekBar(value, state.isPlaying, onChange, onFinished, modifier, style = settings.seekBarStyle.takeIf { it != SeekBarStyle.NATIVE } ?: SeekBarStyle.WAVE)
+}
+
+/** The seek bar picked in Settings, or null for the design style's own. */
+@Composable
+fun pickedSeekStyle(): SeekBarStyle? = AppGraph.instance.settings.state.collectAsState().value.seekBarStyle.takeIf { it != SeekBarStyle.NATIVE }
+
+/** Picked seek bar for players that work in milliseconds. */
+@Composable
+fun PickedSeekBar(pos: Long, dur: Long, modifier: Modifier = Modifier, onSeek: (Long) -> Unit) {
+    var drag by remember { mutableStateOf<Float?>(null) }
+    val frac = drag ?: if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+    MaterialSeekBar(frac, { drag = it }, { drag?.let { if (dur > 0) onSeek((it * dur).toLong()) }; drag = null }, modifier)
 }
 
 // Hero play/pause: a wide pill while playing that springs into a rounded square when paused; squishes on press.

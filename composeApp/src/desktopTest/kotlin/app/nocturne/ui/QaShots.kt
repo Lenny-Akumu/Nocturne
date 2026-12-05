@@ -85,7 +85,7 @@ class QaShots {
             val scene = ImageComposeScene(wh.first, wh.second, Density(1f)) { App() }
             try {
                 for (style in styles) for (theme in themes) {
-                    g.settings.update { it.copy(designStyle = style, themeMode = if (theme == "dark") ThemeMode.DARK else ThemeMode.LIGHT, uiLanguage = System.getenv("QA_LANG") ?: it.uiLanguage) }
+                    g.settings.update { it.copy(designStyle = style, themeMode = if (theme == "dark") ThemeMode.DARK else ThemeMode.LIGHT, uiLanguage = System.getenv("QA_LANG") ?: it.uiLanguage, seekBarStyle = System.getenv("QA_SEEK")?.let { s -> app.nocturne.data.SeekBarStyle.valueOf(s) } ?: it.seekBarStyle) }
                     for (shot in shots) {
                         if (wanted != null && wanted.none { shot.name == it || shot.name.startsWith("$it") }) continue
                         g.navigator.playerExpanded = false

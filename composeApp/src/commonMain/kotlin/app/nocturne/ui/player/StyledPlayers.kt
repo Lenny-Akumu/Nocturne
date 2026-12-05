@@ -435,7 +435,8 @@ private fun LinuxControls(track: Track) {
     var volume by remember { mutableStateOf(false) }
     LaunchedEffect(volume, settings.volume) { if (volume) { kotlinx.coroutines.delay(3500); volume = false } }
     Column {
-        Wave(track.key, state.positionMs, state.durationMs) { p.seekTo(it) }
+        if (app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.PickedSeekBar(state.positionMs, state.durationMs) { p.seekTo(it) }
+        else Wave(track.key, state.positionMs, state.durationMs) { p.seekTo(it) }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(clock(state.positionMs), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium)
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -533,7 +534,8 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                             }
                             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(clock(state.positionMs) + " ", style = MaterialTheme.typography.bodyMedium)
-                                SeekLine(state.positionMs, state.durationMs, Modifier.weight(1f)) { p.seekTo(it) }
+                                if (app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.PickedSeekBar(state.positionMs, state.durationMs, Modifier.weight(1f)) { p.seekTo(it) }
+                                else SeekLine(state.positionMs, state.durationMs, Modifier.weight(1f)) { p.seekTo(it) }
                                 Text(" " + clock(state.durationMs), style = MaterialTheme.typography.bodyMedium)
                             }
                             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -666,7 +668,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                             Cava(state.isPlaying, Modifier.fillMaxWidth().height(16.dp).padding(top = 4.dp))
                         }
                     }
-                    app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering) { p.seekTo(it) }
+                    app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering, picked = true) { p.seekTo(it) }
                     val liked = library.liked.any { it.key == track.key }
                     Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         ShuffleButton(state, { p.toggleShuffle() })
@@ -690,7 +692,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                         Text(track.title, color = TPink, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = if (wide) 30.sp else 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, TBlue); Text(" · " + track.source.label.lowercase(), color = TBlue, style = MaterialTheme.typography.bodyMedium, maxLines = 1) }
                         Spacer(Modifier.weight(1f))
-                        app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering) { p.seekTo(it) }
+                        app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering, picked = true) { p.seekTo(it) }
                         val liked = library.liked.any { it.key == track.key }
                         PlayerControlsScale(natural = 420.dp) {
                         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -655,6 +655,7 @@ internal object Uk {
         "Change" to "Змінити",
         "Seek bar" to "Повзунок перемотки",
         "Wave" to "Хвиля",
+        "Style default" to "Як у стилі",
         "Line" to "Лінія",
         "Dot" to "Крапка",
         "Spectrum" to "Спектр",

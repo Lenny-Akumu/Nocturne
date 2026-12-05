@@ -422,9 +422,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         if (s.playerBackground != PlayerBackground.SOLID) {
                             Toggle("Animated", "Slowly flowing colors over the background", Icons.Rounded.Animation, s.animatedBackground) { v -> set { it.copy(animatedBackground = v) } }
                         }
-                        if (s.designStyle == app.nocturne.data.DesignStyle.MATERIAL) {
-                            Choice("Seek bar", Icons.Rounded.Tune, s.seekBarStyle, app.nocturne.data.SeekBarStyle.entries, { it.label }) { v -> set { it.copy(seekBarStyle = v) } }
-                        }
+                        Choice("Seek bar", Icons.Rounded.Tune, s.seekBarStyle, app.nocturne.data.SeekBarStyle.entries, { it.label }) { v -> set { it.copy(seekBarStyle = v) } }
                         Toggle("Artwork-tinted player", "Theme the player with album colors", Icons.Rounded.Palette, s.playerArtworkTint) { v -> set { it.copy(playerArtworkTint = v) } }
                         SliderPref("Bottom buttons height", { "${((it * 10).roundToInt() * 10)}%" }, s.playerActionsHeight, 0.7f..1.8f, 10) { v -> set { it.copy(playerActionsHeight = (v * 10).roundToInt() / 10f) } }
                         SliderPref("Player button size", { "${((it * 10).roundToInt() * 10)}%" }, s.playerButtonScale, 0.6f..1.6f, 9) { v -> set { it.copy(playerButtonScale = (v * 10).roundToInt() / 10f) } }
