@@ -1106,7 +1106,7 @@ internal object Uk {
         "Radio for you" to "Радіо для тебе",
         "Podcasts for you" to "Подкасти для тебе",
         "To the top" to "На початок",
-        "Vibe pad" to "Пульт",
+        "Vibe pad" to "Вайб",
         "Mixes as a 3D deck" to "Мікси 3D-колодою",
         "Off: plain cards in a row" to "Вимкнено — прості картки в ряд",
         "Drag the dot below, the queue follows it" to "Тягни точку внизу — черга підлаштовується",
