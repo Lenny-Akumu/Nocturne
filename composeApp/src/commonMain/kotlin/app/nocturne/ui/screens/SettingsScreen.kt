@@ -355,12 +355,12 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Header("Style")
                         if (s.christianUnlocked) {
                             // null stands for Christian Edition, first in the list
-                            Choice<DesignStyle?>("Design style", Icons.Rounded.BlurOn, s.designStyle.takeUnless { s.christian }, listOf(null) + DesignStyle.entries, { it?.label ?: "Christian Edition" }) { v ->
+                            app.nocturne.ui.components.DesignGallery(s.designStyle.takeUnless { s.christian }, listOf(null) + DesignStyle.entries, { it?.label ?: t("Christian Edition") }, { app.nocturne.ui.components.designHint(it) }) { v ->
                                 set { if (v == null) it.copy(christian = true, designStyle = app.nocturne.data.defaultDesignStyle()) else it.copy(christian = false, designStyle = v) }
                             }
                             if (s.christian) Choice("Christian theme", Icons.Rounded.Palette, s.christianTheme, app.nocturne.data.ChristianTheme.entries, { it.label }) { v -> set { it.copy(christianTheme = v) } }
                             if (s.christian) Choice("Startup sound", Icons.Rounded.MusicNote, s.christianChoir, listOf(false, true), { if (it) "Angel choir" else "“Glory to Jesus Christ”" }) { v -> set { it.copy(christianChoir = v) } }
-                        } else Choice("Design style", Icons.Rounded.BlurOn, s.designStyle, DesignStyle.entries, { it.label }) { v -> set { it.copy(designStyle = v) } }
+                        } else app.nocturne.ui.components.DesignGallery(s.designStyle, DesignStyle.entries, { it?.label.orEmpty() }, { app.nocturne.ui.components.designHint(it) }) { v -> if (v != null) set { it.copy(designStyle = v) } }
                         Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         Choice("Theme", Icons.Rounded.DarkMode, s.themeMode, ThemeMode.entries, { it.label }) { v -> set { it.copy(themeMode = v) } }
                         Header("Colors")
