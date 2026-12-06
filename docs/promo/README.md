@@ -9,3 +9,4 @@ One banner + one Telegram post for every published release.
 # Before a release
 
 - Before bumping the version, show the owner a poll with every candidate "What's new" line (multi-select, plus a field for their own lines). Only the ticked and added lines go into `Changelog.kt`, the banner and the posts.
+- Changelog lines, banner bullets and posts stay minimal: a few words per line, no explanations.

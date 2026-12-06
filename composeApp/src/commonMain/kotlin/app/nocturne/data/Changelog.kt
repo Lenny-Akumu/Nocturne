@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.0.0",
+        en = listOf("Redesigned look and interface", "Side menus that open wide", "New Pixel design", "PC mini player", "Vibe", "Mixes carousel", "Reorder and hide menu items", "Update history", "Artist page", "Seek bars and spectrum", "Linux and Discord fixes", "Performance updates and optimisations", "Bug fixes"),
+        uk = listOf("Переписаний дизайн та інтерфейс", "Розкривні бокові меню", "Новий Pixel", "Мініплеєр на ПК", "Вайб", "Мікси-карусель", "Порядок і приховування меню", "Історія оновлень", "Сторінка виконавця", "Повзунки й спектр", "Виправлення для Linux і Discord", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
+    ),
+    ChangelogEntry(
         "1.15.0",
         en = listOf("Blend: one shared playlist from your and a friend's favourites", "Select several songs at once, sort playlists or set your own order", "Swipe songs for quick actions, and undo right from the message", "Copy a playlist to another service", "Recap: more facts and a story card to share", "Custom colors: paint the background, blocks, borders and text", "Lighter effects for weaker computers and phones, on its own when needed", "Playlist folders (in Features)", "Lyrics stay in time with Bluetooth headphones", "Effects and versions in the equalizer of every design", "Cover videos start faster", "History button, tidier settings, playlist suggestions in their own block", "Performance updates and optimisations", "Bug fixes"),
         uk = listOf("Blend: один спільний плейлист з улюбленого твого і друга", "Вибір кількох пісень одразу, сортування плейлистів і свій порядок", "Свайпи по піснях для швидких дій і скасування просто з повідомлення", "Копіювання плейлиста в інший сервіс", "Підсумки: більше фактів і картка-сторіс, щоб поділитися", "Свої кольори: перефарбуй фон, блоки, рамки й текст", "Полегшені ефекти для слабших компів і телефонів, самі вмикаються, коли треба", "Папки для плейлистів (у «Фішках»)", "Текст пісні не відстає з блютуз-навушниками", "Ефекти й версії в еквалайзері кожного оформлення", "Відео на обкладинці запускається швидше", "Кнопка історії, охайніші налаштування, рекомендації плейлиста окремим блоком", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
