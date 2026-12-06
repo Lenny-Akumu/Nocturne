@@ -127,8 +127,11 @@ fun FloatingPlayerWindow() {
     val editing = FloatingEdit.editing
     val bounds = remember { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
     val anchor = settings.floatingAnchor
-    val ax = if (settings.floatingX < 0) bounds.x + bounds.width / 2 + when (anchor) { 0 -> -180; 2 -> 180; else -> 0 } else settings.floatingX
-    val ay = if (settings.floatingX < 0) bounds.y + 6 else settings.floatingY
+    // a saved spot on a monitor that's gone now: back to the default on the main one
+    // monitors left of or above the main one have negative coordinates, so "unset" is MIN_VALUE
+    val unset = settings.floatingX == Int.MIN_VALUE || Screens.containing(settings.floatingX, settings.floatingY) == null
+    val ax = if (unset) bounds.x + bounds.width / 2 + when (anchor) { 0 -> -180; 2 -> 180; else -> 0 } else settings.floatingX
+    val ay = if (unset) bounds.y + 6 else settings.floatingY
     val state = rememberDialogState(position = WindowPosition((ax - 200).dp, ay.dp), size = DpSize(400.dp, 80.dp))
     run {
         val gw = (340 * scale).toInt()
@@ -186,7 +189,7 @@ fun FloatingPlayerWindow() {
                 if (hidden) return
                 val x = when (anchor) { 0 -> ax - margin; 2 -> ax - w + margin; else -> ax - w / 2 }
                 lastRect = java.awt.Rectangle(x, ay, w, h)
-                val (dx, dy) = slideOffset(edge, slide.value, lastRect, bounds)
+                val (dx, dy) = slideOffset(edge, slide.value, lastRect, Screens.of(lastRect))
                 if (window.x != x + dx || window.y != ay + dy || window.width != w || window.height != h) window.setBounds(x + dx, ay + dy, w, h)
             }
             launch { snapshotFlow { slide.value }.collect { if (!hidden && lastRect.width > 0) place(lastRect.width, lastRect.height) } }
@@ -283,10 +286,11 @@ fun FloatingPlayerWindow() {
                             SideBubble(settings.floatingVertical, anchor) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 HideHandle(window) {
                                     scope.launch {
-                                        edge = nearestEdge(window.bounds, bounds)
+                                        val screen = Screens.of(window.bounds)
+                                        edge = nearestEdge(window.bounds, screen)
                                         slide.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                                         hidden = true
-                                        val t = tabRect(edge, lastRect, bounds)
+                                        val t = tabRect(edge, lastRect, screen)
                                         runCatching { window.shape = null }
                                         window.setBounds(t.x, t.y, t.width, t.height)
                                         tabIn.snapTo(0f)
@@ -851,4 +855,26 @@ private fun HiddenTab(edge: Edge, progress: Float, onShow: () -> Unit) {
     ) {
         Box(Modifier.size(if (vertical) 4.dp else 30.dp, if (vertical) 30.dp else 4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.8f)))
     }
+}
+
+/** Monitors: which one a window is on, and its usable area (taskbar and docks left out). */
+internal object Screens {
+    private fun usable(d: java.awt.GraphicsDevice): java.awt.Rectangle {
+        val gc = d.defaultConfiguration
+        val b = gc.bounds
+        val i = runCatching { java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc) }.getOrNull() ?: return b
+        return java.awt.Rectangle(b.x + i.left, b.y + i.top, b.width - i.left - i.right, b.height - i.top - i.bottom)
+    }
+
+    private fun all() = runCatching { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices.toList() }.getOrDefault(emptyList())
+
+    /** The monitor holding most of [r]; the main one when it's off every screen. */
+    fun of(r: java.awt.Rectangle): java.awt.Rectangle =
+        pick(all().map(::usable), r) ?: java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+
+    fun pick(screens: List<java.awt.Rectangle>, r: java.awt.Rectangle): java.awt.Rectangle? =
+        screens.maxByOrNull { it.intersection(r).let { x -> if (x.isEmpty) 0L else x.width.toLong() * x.height } }
+            ?.takeIf { !it.intersection(r).isEmpty }
+
+    fun containing(x: Int, y: Int): java.awt.Rectangle? = all().map { it.defaultConfiguration.bounds }.firstOrNull { it.contains(x, y) }
 }

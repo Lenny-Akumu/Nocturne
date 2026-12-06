@@ -52,7 +52,11 @@ fun LyricsWidgetWindow() {
     val track = state.current ?: return
     val w = 380
     val h = 112
-    val b = remember { java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds }
+    // the corner of the monitor the main window is on
+    val b = remember(settings.windowX, settings.windowY, settings.windowW, settings.windowH) {
+        if (settings.windowX == Int.MIN_VALUE) java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+        else Screens.of(java.awt.Rectangle(settings.windowX, settings.windowY, settings.windowW, settings.windowH))
+    }
     val m = 18
     val corner = settings.lyricsWidgetCorner
     val x = if (corner % 2 == 0) b.x + m else b.x + b.width - w - m
