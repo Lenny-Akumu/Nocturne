@@ -48,6 +48,7 @@ internal object Ja {
         "Connect accounts" to "アカウントを接続",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "音楽アカウントを接続して、お気に入りの曲、プレイリスト、アルバム、アーティストをNocturneに取り込みましょう。",
         "Content & sources" to "コンテンツとソース",
+        "Home & recommendations" to "ホームとおすすめ",
         "Content country" to "コンテンツの国",
         "Content language" to "コンテンツの言語",
         "Continue to SoundCloud" to "SoundCloudに進む",

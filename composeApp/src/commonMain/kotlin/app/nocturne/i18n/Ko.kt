@@ -48,6 +48,7 @@ internal object Ko {
         "Connect accounts" to "계정 연결",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "음악 계정을 연결하여 좋아요 표시한 곡, 플레이리스트, 앨범, 아티스트를 Nocturne으로 가져오세요.",
         "Content & sources" to "콘텐츠 및 소스",
+        "Home & recommendations" to "홈 및 추천",
         "Content country" to "콘텐츠 국가",
         "Content language" to "콘텐츠 언어",
         "Continue to SoundCloud" to "SoundCloud로 계속",

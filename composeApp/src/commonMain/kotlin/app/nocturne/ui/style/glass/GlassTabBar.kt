@@ -125,9 +125,11 @@ fun GlassBottomBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Mo
             val q = p.coerceIn(-0.05f, 1.05f)
             val circle = lerp(62.dp, 56.dp, q)
             val barH = lerp(62.dp, 56.dp, q)
-            val tabsFull = minOf(200.dp, w - m * 2 - circle - g)
+            val capTabs = app.nocturne.ui.NavPrefs.arrange(listOf(Screen.Home, Screen.Library)) { it }
+            val showSearch = app.nocturne.ui.NavPrefs.key(Screen.Search) !in app.nocturne.ui.NavPrefs.hidden
+            val tabsFull = minOf(if (capTabs.size > 1) 200.dp else 110.dp, w - m * 2 - (if (showSearch) circle + g else 0.dp))
             val tabsW = lerp(tabsFull, 56.dp, q.coerceIn(0f, 1f))
-            val selected = when (nav.currentTab) { Screen.Library -> 1; Screen.Home -> 0; else -> -1 }
+            val selected = capTabs.indexOf(nav.currentTab)
             val searchOn = nav.currentTab == Screen.Search
 
             // Tabs capsule (shrinks into the selected tab's circle).
@@ -139,7 +141,7 @@ fun GlassBottomBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Mo
             ) {
                 val sel by animateFloatAsState(selected.coerceAtLeast(0).toFloat(), spring(dampingRatio = 0.72f, stiffness = 420f), label = "sel")
                 val hl = if (dark) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.06f)
-                val itemW = (tabsFull - 8.dp) / 2
+                val itemW = (tabsFull - 8.dp) / capTabs.size
                 Row(
                     Modifier.fillMaxSize().padding(4.dp).drawBehind {
                         // Liquid selection lens sliding between tabs; hidden once minimized.
@@ -153,17 +155,19 @@ fun GlassBottomBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Mo
                 ) {
                     if (q > 0.5f) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(if (selected == 1) Icons.Rounded.LibraryMusic else Icons.Rounded.Home, null, Modifier.size(24.dp), tint = cs.primary)
+                            Icon(if (capTabs.getOrNull(selected) == Screen.Library) Icons.Rounded.LibraryMusic else Icons.Rounded.Home, null, Modifier.size(24.dp), tint = cs.primary)
                         }
                     } else {
-                        TabItem(Icons.Rounded.Home, "Home", selected == 0 && !searchOn, Modifier.width(itemW).graphicsLayer { alpha = 1f - q * 2f }) { nav.selectTab(Screen.Home) }
-                        TabItem(Icons.Rounded.LibraryMusic, "Library", selected == 1 && !searchOn, Modifier.width(itemW).graphicsLayer { alpha = 1f - q * 2f }) { nav.selectTab(Screen.Library) }
+                        capTabs.forEachIndexed { i, sc ->
+                            val lib = sc == Screen.Library
+                            TabItem(if (lib) Icons.Rounded.LibraryMusic else Icons.Rounded.Home, if (lib) "Library" else "Home", selected == i && !searchOn, Modifier.width(itemW).graphicsLayer { alpha = 1f - q * 2f }) { nav.selectTab(sc) }
+                        }
                     }
                 }
             }
 
             // Search: its own circle (iOS 26 search tab).
-            GlassSurface(
+            if (showSearch) GlassSurface(
                 Modifier.align(Alignment.BottomEnd).offset(x = -m).size(circle),
                 CircleShape,
                 onClick = { nav.selectTab(Screen.Search) },

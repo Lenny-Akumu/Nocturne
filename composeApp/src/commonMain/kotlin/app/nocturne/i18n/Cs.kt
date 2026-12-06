@@ -48,6 +48,7 @@ internal object Cs {
         "Connect accounts" to "Připojit účty",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "Připojte své hudební účty a přeneste oblíbené skladby, playlisty, alba a interprety do Nocturne.",
         "Content & sources" to "Obsah a zdroje",
+        "Home & recommendations" to "Domů a doporučení",
         "Content country" to "Země obsahu",
         "Content language" to "Jazyk obsahu",
         "Continue to SoundCloud" to "Pokračovat na SoundCloud",

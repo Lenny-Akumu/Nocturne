@@ -48,6 +48,7 @@ internal object Es {
         "Connect accounts" to "Conectar cuentas",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "Conecta tus cuentas de música para traer a Nocturne tus canciones favoritas, playlists, álbumes y artistas.",
         "Content & sources" to "Contenido y fuentes",
+        "Home & recommendations" to "Inicio y recomendaciones",
         "Content country" to "País del contenido",
         "Content language" to "Idioma del contenido",
         "Continue to SoundCloud" to "Continuar a SoundCloud",

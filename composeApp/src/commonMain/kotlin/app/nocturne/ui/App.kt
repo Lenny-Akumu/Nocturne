@@ -124,17 +124,45 @@ expect fun PairingCard()
 
 internal data class Tab(val screen: Screen, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
-internal val tabs = listOf(
+private val baseTabs = listOf(
     Tab(Screen.Home, "Home", Icons.Outlined.Home, Icons.Rounded.Home),
     Tab(Screen.Search, "Search", Icons.Outlined.Search, Icons.Rounded.Search),
     Tab(Screen.Library, "Library", Icons.Outlined.LibraryMusic, Icons.Rounded.LibraryMusic),
 )
 
-/** Desktop side menus also carry podcasts and radio. */
-internal val sideTabs: List<Tab> get() = if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) tabs + listOf(
+private val extraTabs = listOf(
     Tab(Screen.Podcasts, "Podcasts", Icons.Rounded.Podcasts, Icons.Rounded.Podcasts),
     Tab(Screen.Radio, "Radio", Icons.Rounded.Radio, Icons.Rounded.Radio),
-) else tabs
+)
+
+/** The user's menu order and hidden items, mirrored from Settings so every bar recomposes on change. */
+object NavPrefs {
+    var order by androidx.compose.runtime.mutableStateOf<List<String>>(emptyList())
+    var hidden by androidx.compose.runtime.mutableStateOf<Set<String>>(emptySet())
+
+    fun key(s: Screen) = s.toString()
+
+    /** Home can't be taken out: it's where the app opens. */
+    fun <T> arrange(items: List<T>, screen: (T) -> Screen): List<T> {
+        val o = order
+        return items.filter { screen(it) == Screen.Home || key(screen(it)) !in hidden }
+            .sortedBy { o.indexOf(key(screen(it))).let { i -> if (i < 0) 100 + items.indexOf(it) else i } }
+    }
+
+    /** Everything the menu can hold here, in the user's order (hidden ones included), for the settings list. */
+    val all: List<Screen> get() {
+        val base = (baseTabs + if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) extraTabs else emptyList()).map { it.screen }
+        return base.sortedBy { order.indexOf(key(it)).let { i -> if (i < 0) 100 + base.indexOf(it) else i } }
+    }
+
+    fun label(s: Screen) = (baseTabs + extraTabs).firstOrNull { it.screen == s }?.label ?: s.toString()
+    fun icon(s: Screen) = (baseTabs + extraTabs).firstOrNull { it.screen == s }?.selectedIcon
+}
+
+internal val tabs: List<Tab> get() = NavPrefs.arrange(baseTabs) { it.screen }
+
+/** Desktop side menus also carry podcasts and radio. */
+internal val sideTabs: List<Tab> get() = if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) NavPrefs.arrange(baseTabs + extraTabs) { it.screen } else tabs
 
 internal val settingsTab = Tab(Screen.Settings, "Settings", Icons.Outlined.Settings, Icons.Rounded.Settings)
 
@@ -150,6 +178,7 @@ object WindowChrome {
 fun App(backdrop: Boolean = false) {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
+    androidx.compose.runtime.SideEffect { NavPrefs.order = settings.navOrder; NavPrefs.hidden = settings.navHidden }
     val wallpaper by app.nocturne.data.AppBackground.state.collectAsState()
     // a custom background makes the chrome translucent the same way a window backdrop does
     NocturneTheme(settings, seedOverride = app.nocturne.ui.style.material.rememberMaterialSeed(settings), backdrop = backdrop || wallpaper != null) {

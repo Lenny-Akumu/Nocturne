@@ -48,6 +48,7 @@ internal object Zh {
         "Connect accounts" to "连接账号",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "连接你的音乐账号，将喜欢的歌曲、歌单、专辑和艺人导入 Nocturne。",
         "Content & sources" to "内容和来源",
+        "Home & recommendations" to "首页和推荐",
         "Content country" to "内容国家/地区",
         "Content language" to "内容语言",
         "Continue to SoundCloud" to "继续前往 SoundCloud",

@@ -67,6 +67,9 @@ data class Settings(
     val playerActionsHeight: Float = 1f,
     // Glass home: mixes as a cover-flow deck, or the plain row of cards
     val mixDeck: Boolean = true,
+    // side menu (PC) / bottom bar (phone): order by Screen name, and the ones taken out
+    val navOrder: List<String> = emptyList(),
+    val navHidden: Set<String> = emptySet(),
     // Settings → Features: name → on; missing = the feature's default
     val features: Map<String, Boolean> = emptyMap(),
     val playerPanelOpacity: Float = 1f,

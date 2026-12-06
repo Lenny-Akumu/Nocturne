@@ -48,6 +48,7 @@ internal object Tr {
         "Connect accounts" to "Hesapları bağla",
         "Connect your music accounts to bring your liked songs, playlists, albums and artists into Nocturne." to "Beğenilen şarkılarınızı, çalma listelerinizi, albümlerinizi ve sanatçılarınızı Nocturne'e getirmek için müzik hesaplarınızı bağlayın.",
         "Content & sources" to "İçerik ve kaynaklar",
+        "Home & recommendations" to "Ana sayfa ve öneriler",
         "Content country" to "İçerik ülkesi",
         "Content language" to "İçerik dili",
         "Continue to SoundCloud" to "SoundCloud ile devam et",

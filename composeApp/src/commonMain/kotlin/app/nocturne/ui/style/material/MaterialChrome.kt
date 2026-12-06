@@ -112,7 +112,7 @@ fun MaterialNavBar(nav: Navigator) {
     val cs = MaterialTheme.colorScheme
     val backdrop = LocalBackdrop.current
     NavigationBar(containerColor = cs.surfaceContainer.copy(alpha = if (backdrop) 0.7f else 0.97f)) {
-        navTabs.forEach { tab ->
+        app.nocturne.ui.NavPrefs.arrange(navTabs) { it.screen }.forEach { tab ->
             val selected = nav.currentTab == tab.screen
             val pop = remember { Animatable(1f) }
             LaunchedEffect(selected) {

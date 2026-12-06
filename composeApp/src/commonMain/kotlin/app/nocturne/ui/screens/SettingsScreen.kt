@@ -164,7 +164,7 @@ expect fun ShortcutSettings()
 
 enum class SettingsCategory(val title: String, val summary: String, val icon: ImageVector) {
     ACCOUNTS("Accounts", "YouTube Music, Spotify, SoundCloud sign-in", Icons.Rounded.AccountCircle),
-    CONTENT("Content & sources", "YouTube Music, Spotify, SoundCloud, region", Icons.Rounded.Public),
+    CONTENT("Home & recommendations", "Menu, sources, region, what Home shows", Icons.Rounded.Public),
     DEVICES("Devices & sync", "Your phone, PC and iPhone in sync", Icons.Rounded.Devices),
     APPEARANCE("Appearance", "Theme, colors, player style", Icons.Rounded.Palette),
     PLAYER_LOOK("Player screen", "Background, seek bar, buttons", Icons.Rounded.Wallpaper),
@@ -458,6 +458,17 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             set { it.copy(sourceOrder = v) }
                             app.nocturne.ui.screens.invalidateHomeCache()
                         }
+                        Header(if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) "Side menu" else "Bottom bar")
+                        OrderList(app.nocturne.ui.NavPrefs.all, { t(app.nocturne.ui.NavPrefs.label(it)) }, { sc ->
+                            app.nocturne.ui.NavPrefs.icon(sc)?.let { Icon(it, null, Modifier.size(22.dp)) }
+                        }) { v -> set { it.copy(navOrder = v.map(app.nocturne.ui.NavPrefs::key)) } }
+                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home }.forEach { sc ->
+                            val k = app.nocturne.ui.NavPrefs.key(sc)
+                            Toggle(t("Show %s", t(app.nocturne.ui.NavPrefs.label(sc))), null, app.nocturne.ui.NavPrefs.icon(sc), k !in s.navHidden) { v ->
+                                set { it.copy(navHidden = if (v) it.navHidden - k else it.navHidden + k) }
+                            }
+                        }
+                        Note(t("Home always stays. Hidden pages are still a search or a shortcut away."))
                         Header("On Home")
                         s.enabledSources.sortedBy { app.nocturne.data.orderedSources(s.sourceOrder).indexOf(it) }.forEach { src ->
                             val k = app.nocturne.data.HomeBlocks.sourceKey(src)
