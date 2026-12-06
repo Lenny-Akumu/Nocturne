@@ -217,7 +217,8 @@ class PlayerController(
 
     fun play(tracks: List<Track>, startIndex: Int = 0, title: String? = null, shuffle: Boolean = false) {
         if (tracks.isEmpty()) return
-        val filtered = filterExplicit(tracks)
+        // own copy: callers may keep changing the list they passed
+        val filtered = filterExplicit(tracks).toList()
         if (filtered.isEmpty()) return
         val tapped = tracks.getOrNull(startIndex)
         // a song listed twice: start the copy that was tapped, not the first one
@@ -245,7 +246,8 @@ class PlayerController(
     }
 
     // Device handoff: loads [tracks] at [index], starting at [startMs].
-    fun playQueue(tracks: List<Track>, index: Int, startMs: Long, playWhenReady: Boolean, title: String? = null) {
+    fun playQueue(given: List<Track>, index: Int, startMs: Long, playWhenReady: Boolean, title: String? = null) {
+        val tracks = given.toList()
         if (tracks.isEmpty()) return
         originalOrder = tracks
         synced = false
@@ -1184,7 +1186,7 @@ class PlayerController(
         if (!settings.value.persistQueue) return
         val saved = FileStore.read(QUEUE_FILE)?.let { runCatching { json.decodeFromString(SavedQueue.serializer(), it) }.getOrNull() } ?: return
         if (saved.queue.isEmpty()) return
-        _state.update { it.copy(queue = saved.queue, index = saved.index.coerceIn(0, saved.queue.lastIndex), positionMs = saved.positionMs, queueTitle = saved.title) }
+        _state.update { it.copy(queue = saved.queue.toList(), index = saved.index.coerceIn(0, saved.queue.lastIndex), positionMs = saved.positionMs, queueTitle = saved.title) }
         originalOrder = saved.queue
         if (settings.value.resumeOnStart) loadCurrent(saved.positionMs, true)
         // resolve the song that's up first right away, in the background, so pressing play is instant

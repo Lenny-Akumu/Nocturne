@@ -271,7 +271,7 @@ private fun Queue() {
     LaunchedEffect(player.index) { if (player.index > 2) list.scrollToItem(player.index - 2) }
     BarLazyColumn(state = list) {
         items(player.queue.size) { i ->
-            val t = player.queue[i]
+            val t = player.queue.getOrNull(i) ?: return@items
             val on = i == player.index
             Row(Modifier.fillMaxWidth().queueRow(t, i).padding(end = 12.dp).padding(vertical = 1.dp)) {
                 Text((if (on) "▸ " else "  ") + (i + 1).toString().padStart(2, '0') + "  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

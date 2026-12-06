@@ -578,7 +578,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                         LaunchedEffect(Unit) { if (state.index > 2) list.scrollToItem(state.index - 2) }
                         BarLazyColumn(state = list) {
                             items(state.queue.size) { i ->
-                                val q = state.queue[i]
+                                val q = state.queue.getOrNull(i) ?: return@items
                                 val on = i == state.index
                                 Row(Modifier.fillMaxWidth().background(if (on) cs.surfaceContainerHigh else Color.Transparent).queueRow(q, i).padding(end = 12.dp).padding(vertical = 1.dp)) {
                                     Text((if (on) "▶ " else "  ") + (i + 1).toString().padStart(2, '0') + "  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -823,7 +823,7 @@ private fun TermQueue() {
     LaunchedEffect(Unit) { if (state.index > 1) list.scrollToItem(state.index - 1) }
     BarLazyColumn(state = list) {
         items(state.queue.size) { i ->
-            val q = state.queue[i]
+            val q = state.queue.getOrNull(i) ?: return@items
             val on = i == state.index
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (on) cs.surfaceContainerHigh else Color.Transparent).queueRow(q, i).padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),

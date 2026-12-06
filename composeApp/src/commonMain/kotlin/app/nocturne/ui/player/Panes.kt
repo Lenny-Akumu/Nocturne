@@ -223,10 +223,11 @@ fun QueueView() {
             IconButton(onClick = graph.player::clearQueue) { Icon(Icons.Rounded.ClearAll, "Clear queue") }
         }
         val settings by graph.settings.state.collectAsState()
-        val keys = remember(state.queue) { app.nocturne.ui.components.occurrenceKeys(state.queue) }
+        val queue = remember(state.queue) { state.queue.toList() }
+        val keys = remember(queue) { app.nocturne.ui.components.occurrenceKeys(queue) }
         app.nocturne.ui.components.JumpBox(listState, state.index) {
         BarLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(state.queue, key = { i, _ -> keys[i] }) { i, qt ->
+            itemsIndexed(queue, key = { i, qt -> keys.getOrNull(i) ?: "late:${qt.key}@$i" }) { i, qt ->
                 val dim by androidx.compose.animation.core.animateFloatAsState(if (i < state.index) 0.5f else 1f, label = "played")
                 androidx.compose.foundation.layout.Box(rowMotion().alpha(dim)) {
                     TrackRow(
