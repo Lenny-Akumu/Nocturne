@@ -296,10 +296,11 @@ private fun launchApp() {
             androidx.compose.runtime.DisposableEffect(Unit) {
                 val listener = java.awt.event.AWTEventListener { ev ->
                     val me = ev as? java.awt.event.MouseEvent ?: return@AWTEventListener
-                    if (me.id != java.awt.event.MouseEvent.MOUSE_PRESSED) return@AWTEventListener
-                    when (me.button) {
-                        4 -> javax.swing.SwingUtilities.invokeLater { graph.navigator.back() }
-                        5 -> javax.swing.SwingUtilities.invokeLater { graph.navigator.forward() }
+                    if (me.id != java.awt.event.MouseEvent.MOUSE_PRESSED || me is java.awt.event.MouseWheelEvent) return@AWTEventListener
+                    when (MouseNav.of(me.button)) {
+                        MouseNav.Nav.BACK -> javax.swing.SwingUtilities.invokeLater { graph.navigator.back() }
+                        MouseNav.Nav.FORWARD -> javax.swing.SwingUtilities.invokeLater { graph.navigator.forward() }
+                        null -> {}
                     }
                 }
                 java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(listener, java.awt.AWTEvent.MOUSE_EVENT_MASK)
