@@ -266,6 +266,7 @@ fun pickedSeekStyle(): SeekBarStyle? = AppGraph.instance.settings.state.collectA
 /** Picked seek bar for players that work in milliseconds. */
 @Composable
 fun PickedSeekBar(pos: Long, dur: Long, modifier: Modifier = Modifier, onSeek: (Long) -> Unit) {
+    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(pos, dur)
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = drag ?: if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
     MaterialSeekBar(frac, { drag = it }, { drag?.let { if (dur > 0) onSeek((it * dur).toLong()) }; drag = null }, modifier)

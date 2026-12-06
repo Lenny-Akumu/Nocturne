@@ -230,6 +230,7 @@ internal fun spinnerFrame(): String {
 /** ████░░░ progress line with time stamps; click or drag to seek. */
 @Composable
 internal fun BlockBar(pos: Long, dur: Long, playing: Boolean, onToggle: () -> Unit, buffering: Boolean = false, picked: Boolean = false, onSeek: (Long) -> Unit) {
+    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(pos, dur)
     val cs = MaterialTheme.colorScheme
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = (drag ?: if (dur > 0) pos.toFloat() / dur else 0f).coerceIn(0f, 1f)

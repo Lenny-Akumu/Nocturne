@@ -782,7 +782,7 @@ private fun TermStream() {
     Column {
         MeterRow(t("volume"), "${(settings.volume * 100).toInt()}%") { BlockMeter(settings.volume, ::setVolume, TGreen, off, it, cells = 24) }
         MeterRow(t("speed"), "${settings.playbackSpeed}x", onClick = { if (app.nocturne.data.Feature.EQUALIZER.enabled) overlays.audio = true }) { BlockMeter(((settings.playbackSpeed - 0.5f) / 1.5f).coerceIn(0f, 1f), { if (app.nocturne.data.Feature.EQUALIZER.enabled) overlays.audio = true }, TPeach, off, it, cells = 24) }
-        val frac = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
+        val frac = glide(state.positionMs, state.durationMs).let { if (state.durationMs > 0) it.toFloat() / state.durationMs else 0f }
         MeterRow(t("track"), "${(frac * 100).toInt()}%") { BlockMeter(frac, { f -> if (state.durationMs > 0) p.seekTo((f * state.durationMs).toLong()) }, TMauve, off, it, cells = 24) }
         val q = if (state.queue.size > 1) state.index.toFloat() / (state.queue.size - 1) else 1f
         MeterRow(t("queue"), "${state.index + 1}/${state.queue.size}") { BlockMeter(q, { f -> val i = (f * (state.queue.size - 1)).roundToInt(); if (i != state.index) p.skipTo(i) }, TBlue, off, it, cells = 24) }

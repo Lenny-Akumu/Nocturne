@@ -98,6 +98,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
     val density = LocalDensity.current
     val swipe = with(density) { 90.dp.toPx() }
     // PC bar in Material / Glass: controls in the middle, the bar itself fills up with the song
+    val gf = rememberGlideFraction(state.positionMs, state.durationMs)
     val centered = wide && app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP &&
         (glass || app.nocturne.ui.kit.LocalDesignStyle.current.materialLike)
 
@@ -126,7 +127,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
                 val outline = shape.createOutline(size, layoutDirection, this)
                 val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }
                 clipPath(path) {
-                    drawRect(cs.primary.copy(alpha = if (cs.surface.luminance() > 0.5f) 0.18f else if (glass) 0.32f else 0.24f), size = size.copy(width = size.width * state.progress.coerceIn(0f, 1f)))
+                    drawRect(cs.primary.copy(alpha = if (cs.surface.luminance() > 0.5f) 0.18f else if (glass) 0.32f else 0.24f), size = size.copy(width = size.width * gf()))
                 }
                 drawContent()
             } else Modifier)
@@ -202,7 +203,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
             }
         }
         LinearProgressIndicator(
-            progress = { state.progress },
+            progress = { gf() },
             modifier = Modifier.fillMaxWidth().height(3.dp).padding(horizontal = 14.dp),
             strokeCap = StrokeCap.Round,
             drawStopIndicator = {},

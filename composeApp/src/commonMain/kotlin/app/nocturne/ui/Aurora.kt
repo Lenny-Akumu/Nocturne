@@ -264,8 +264,9 @@ internal fun AuroraIsland(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                         if (state.repeat != Repeat.OFF) cs.primary else cs.onSurfaceVariant, 18.dp) { graph.player.cycleRepeat() }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val at = app.nocturne.ui.player.glide(state.positionMs, state.durationMs)
                     Text(state.positionMs.formatDuration(), fontSize = 11.sp, color = cs.onSurfaceVariant, modifier = Modifier.width(40.dp))
-                    GlowBar(state.progress, Modifier.weight(1f)) { f -> if (state.durationMs > 0) graph.player.seekTo((f * state.durationMs).toLong()) }
+                    GlowBar(if (state.durationMs > 0) (at.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f, Modifier.weight(1f)) { f -> if (state.durationMs > 0) graph.player.seekTo((f * state.durationMs).toLong()) }
                     Text(state.durationMs.formatDuration(), fontSize = 11.sp, color = cs.onSurfaceVariant, modifier = Modifier.width(40.dp).padding(start = 8.dp))
                 }
             }
@@ -322,7 +323,8 @@ internal fun AuroraPhoneBar(nav: Navigator, onExpand: () -> Unit, modifier: Modi
                     BigPlay(state.isPlaying, 40.dp, state.isBuffering) { graph.player.toggle() }
                 }
                 Box(Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(2.dp).clip(CircleShape).background(cs.onSurface.copy(alpha = 0.12f))) {
-                    Box(Modifier.fillMaxWidth(state.progress).fillMaxHeight().background(cs.primary))
+                    val gf = app.nocturne.ui.player.rememberGlideFraction(state.positionMs, state.durationMs)
+                    Box(Modifier.fillMaxSize().drawBehind { drawRect(cs.primary, size = size.copy(width = size.width * gf())) })
                 }
                 Spacer(Modifier.height(8.dp))
             }

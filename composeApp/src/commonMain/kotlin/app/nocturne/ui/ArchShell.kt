@@ -231,6 +231,7 @@ private fun ArchPlayback() {
 
 @Composable
 internal fun SeekLine(pos: Long, dur: Long, modifier: Modifier, onSeek: (Long) -> Unit) {
+    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(pos, dur)
     val cs = MaterialTheme.colorScheme
     val frac = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
     var drag by remember { mutableStateOf<Float?>(null) }

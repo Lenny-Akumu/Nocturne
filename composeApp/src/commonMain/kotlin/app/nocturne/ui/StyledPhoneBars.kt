@@ -146,11 +146,11 @@ internal fun LinuxBar(onExpand: () -> Unit, showTabs: Boolean = true) {
     val glow = Brush.linearGradient(listOf(Color(0xFF33CCFF), Color(0xFFEE66FF), Color(0xFFFF8A65)))
     val shape = RoundedCornerShape(18.dp)
     player.current?.let { track ->
-        val frac = if (player.durationMs > 0) (player.positionMs.toFloat() / player.durationMs).coerceIn(0f, 1f) else 0f
+        val frac = app.nocturne.ui.player.rememberGlideFraction(player.positionMs, player.durationMs)
         Row(
             Modifier.fillMaxWidth().clip(shape).background(Color(0xF612101E)).border(2.dp, glow, shape)
                 .drawBehind {
-                    drawLine(Brush.horizontalGradient(listOf(Color(0xFF33CCFF), Color(0xFFEE66FF))), Offset(0f, size.height - 1.5.dp.toPx()), Offset(size.width * frac, size.height - 1.5.dp.toPx()), 3.dp.toPx())
+                    drawLine(Brush.horizontalGradient(listOf(Color(0xFF33CCFF), Color(0xFFEE66FF))), Offset(0f, size.height - 1.5.dp.toPx()), Offset(size.width * frac(), size.height - 1.5.dp.toPx()), 3.dp.toPx())
                 }
                 .barGestures(track, onExpand).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,

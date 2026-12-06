@@ -300,6 +300,7 @@ private fun VolumeRow() {
 /** Seek bar drawn as a waveform (stable per track): played part in the gradient. */
 @Composable
 internal fun Wave(key: String, pos: Long, dur: Long, onSeek: (Long) -> Unit) {
+    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(pos, dur)
     val bars = remember(key) { val r = kotlin.random.Random(key.hashCode()); List(64) { 0.18f + r.nextFloat() * 0.82f } }
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = (drag ?: if (dur > 0) pos.toFloat() / dur else 0f).coerceIn(0f, 1f)

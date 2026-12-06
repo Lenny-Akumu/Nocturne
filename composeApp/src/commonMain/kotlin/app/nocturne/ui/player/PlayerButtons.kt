@@ -402,6 +402,8 @@ private fun remaining(pos: Long, dur: Long): String = if (dur <= 0) "--:--" else
 // Seek slider plus elapsed / total (Glass: elapsed / -remaining) labels.
 @Composable
 fun PlayerSeekBar(positionMs: Long, durationMs: Long, progress: Float, onSeek: (Long) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    @Suppress("NAME_SHADOWING") val positionMs = glide(positionMs, durationMs)
+    @Suppress("NAME_SHADOWING") val progress = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else progress
     val cs = MaterialTheme.colorScheme
     val style = LocalDesignStyle.current
     var seeking by remember { mutableStateOf<Float?>(null) }

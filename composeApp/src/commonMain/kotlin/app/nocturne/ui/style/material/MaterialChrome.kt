@@ -228,13 +228,14 @@ fun MaterialMiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
             Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                 val ring = cs.primary
                 val track2 = cs.onPrimaryContainer.copy(alpha = 0.18f)
+                val gf = app.nocturne.ui.player.rememberGlideFraction(state.positionMs, state.durationMs)
                 Canvas(Modifier.fillMaxSize()) {
                     val w = 3.dp.toPx()
                     val d = size.minDimension - w
                     val tl = androidx.compose.ui.geometry.Offset((size.width - d) / 2, (size.height - d) / 2)
                     val s = androidx.compose.ui.geometry.Size(d, d)
                     drawArc(track2, 0f, 360f, false, tl, s, style = Stroke(w))
-                    drawArc(ring, -90f, 360f * state.progress, false, tl, s, style = Stroke(w, cap = StrokeCap.Round))
+                    drawArc(ring, -90f, 360f * gf(), false, tl, s, style = Stroke(w, cap = StrokeCap.Round))
                 }
                 ExpressiveIconButton(onClick = graph.player::toggle, size = 40.dp, container = cs.primary) {
                     if (state.isBuffering) LoadingIndicator(Modifier.size(24.dp), cs.onPrimary)
