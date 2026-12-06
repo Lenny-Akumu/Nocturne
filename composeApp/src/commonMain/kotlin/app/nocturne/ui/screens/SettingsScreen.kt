@@ -613,6 +613,9 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                                     .fold({ if (it == null) "You're on the latest version" else t("Version %s is available", it.version) }, { t("Check failed: %s", it.message) })
                             }
                         }
+                        var history by remember { mutableStateOf(false) }
+                        Action("Update history", "What changed in the last 5 versions", Icons.Rounded.History) { history = true }
+                        if (history) app.nocturne.ui.ChangelogDialog { history = false }
                         Toggle("Check for updates automatically", null, Icons.Rounded.Restore, s.autoCheckUpdates) { v -> set { it.copy(autoCheckUpdates = v) } }
                         Header("Community")
                         Action("Telegram channel", "t.me/nocturne_mus", Icons.AutoMirrored.Rounded.Send) { uri.openUri("https://t.me/nocturne_mus") }

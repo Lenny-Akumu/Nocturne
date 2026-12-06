@@ -123,18 +123,8 @@ fun AuroraGlow(modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun AuroraDock(nav: Navigator, top: Dp, modifier: Modifier = Modifier) {
-    Column(
-        modifier.padding(start = 12.dp, top = top, bottom = 12.dp).width(82.dp).fillMaxHeight()
-            .clip(dockShape).background(paneFill()).border(1.dp, paneRim(), dockShape)
-            .padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        NocturneLogo(Modifier.padding(bottom = 14.dp).size(42.dp).clip(RoundedCornerShape(12.dp)).clickable { LogoTaps.tap() })
-        sideTabs.forEach { DockItem(it, nav) }
-        Spacer(Modifier.weight(1f))
-        DockItem(settingsTab, nav)
-    }
+internal fun AuroraDock(nav: Navigator, wide: Boolean, top: Dp) {
+    WindowsSide(nav, wide, top, paneFill(), paneRim(), dockShape) { DockItem(it, nav) }
 }
 
 @Composable

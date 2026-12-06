@@ -94,7 +94,9 @@ internal fun LinuxShell(top: Dp, onExpand: () -> Unit) {
         Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = top + 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    GlassPane(Modifier.width(if (compact) 190.dp else 220.dp).fillMaxHeight()) { NavPane() }
+                    val sideWide = graph.settings.state.collectAsState().value.sideMenuWide
+                    if (sideWide) GlassPane(Modifier.width(if (compact) 210.dp else 240.dp).fillMaxHeight(), pad = false) { NavPane() }
+                    else GlassPane(Modifier.width(64.dp).fillMaxHeight(), pad = false) { NavStrip() }
                     GlassPane(Modifier.weight(1f).fillMaxHeight(), focused = true, pad = false) {
                         ScreenHost(PaddingValues(top = 8.dp, bottom = 12.dp))
                     }
@@ -129,37 +131,75 @@ internal fun GlassPane(modifier: Modifier, focused: Boolean = false, pad: Boolea
 
 @Composable
 private fun NavPane() {
-    val graph = AppGraph.instance
-    val nav = graph.navigator
+    val nav = AppGraph.instance.navigator
     val cs = MaterialTheme.colorScheme
-    val library by graph.library.state.collectAsState()
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 14.dp)) {
+        Row(Modifier.padding(start = 10.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             NocturneLogo(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).clickable { LogoTaps.tap() })
-            Spacer(Modifier.width(8.dp))
-            Text("nocturne", style = Mono.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold, brush = Brush.linearGradient(listOf(Cyan, Pink))))
+            Spacer(Modifier.width(10.dp))
+            Text("Nocturne", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Spacer(Modifier.height(18.dp))
-        (sideTabs + settingsTab).forEach { tab ->
-            val on = nav.currentTab == tab.screen
+        sideTabs.forEach { AdwRow(it, nav) }
+        FitRows(38.dp, header = {
+            Text(t("Playlists"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color(0xFF8F8BA8), modifier = Modifier.padding(start = 12.dp, top = 18.dp, bottom = 6.dp))
+        }) { r ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(if (on) Color.White.copy(alpha = 0.09f) else Color.Transparent)
-                    .clickable { nav.selectTab(tab.screen) }.padding(horizontal = 12.dp, vertical = 9.dp),
+                Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(9.dp)).clickable { openList(r) }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(t(tab.label), color = if (on) Color.White else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                if (tab.screen == Screen.Search) Text("/", style = Mono, color = Color(0xFF5F5B78))
+                Text(r.ref.title, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (r.count > 0) Text("${r.count}", style = Mono, color = Color(0xFF7D7997))
             }
         }
-        Text(t("Playlists").uppercase(), style = Mono.copy(fontSize = 11.sp, letterSpacing = 1.5.sp), color = Color(0xFF7D7997), modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp))
-        LazyColumn {
-            items(library.playlists, key = { it.id }) { pl ->
-                Text(
-                    pl.name, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).clickable { nav.push(Screen.Collection(pl.ref)) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
+        AdwRow(settingsTab, nav)
+        Box(
+            Modifier.padding(top = 2.dp).size(38.dp).clip(RoundedCornerShape(9.dp)).clickable { SideMenu.toggle() },
+            contentAlignment = Alignment.Center,
+        ) { SidebarGlyph(true, cs.onSurfaceVariant) }
+    }
+}
+
+@Composable
+private fun AdwRow(tab: Tab, nav: Navigator) {
+    val cs = MaterialTheme.colorScheme
+    val on = nav.currentTab == tab.screen
+    Row(
+        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(9.dp)).background(if (on) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+            .clickable { nav.selectTab(tab.screen) }.padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (on) tab.selectedIcon else tab.icon, null, Modifier.size(18.dp), tint = if (on) Color.White else cs.onSurfaceVariant)
+        Spacer(Modifier.width(12.dp))
+        Text(t(tab.label), color = if (on) Color.White else cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (tab.screen == Screen.Search) Text("/", style = Mono, color = Color(0xFF5F5B78))
+    }
+}
+
+// collapsed: a slim column of icons, the active one lit with the same gradient as the focused pane
+@Composable
+private fun NavStrip() {
+    val nav = AppGraph.instance.navigator
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        NocturneLogo(Modifier.padding(bottom = 14.dp).size(28.dp).clip(RoundedCornerShape(8.dp)).clickable { LogoTaps.tap() })
+        @Composable
+        fun item(tab: Tab) {
+            val on = nav.currentTab == tab.screen
+            Box(
+                Modifier.padding(vertical = 3.dp).size(44.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (on) Color.White.copy(alpha = 0.1f) else Color.Transparent)
+                    .then(if (on) Modifier.border(1.5.dp, Glow, RoundedCornerShape(10.dp)) else Modifier)
+                    .clickable { nav.selectTab(tab.screen) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (on) tab.selectedIcon else tab.icon, t(tab.label), Modifier.size(20.dp), tint = if (on) Color.White else cs.onSurfaceVariant) }
         }
+        sideTabs.forEach { item(it) }
+        Spacer(Modifier.weight(1f))
+        item(settingsTab)
+        Box(
+            Modifier.padding(top = 2.dp).size(44.dp).clip(RoundedCornerShape(10.dp)).clickable { SideMenu.toggle() },
+            contentAlignment = Alignment.Center,
+        ) { SidebarGlyph(false, cs.onSurfaceVariant) }
     }
 }
 

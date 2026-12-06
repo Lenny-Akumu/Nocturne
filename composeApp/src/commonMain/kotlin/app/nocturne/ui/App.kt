@@ -258,6 +258,7 @@ private fun AppScaffold() {
         val caption = if (WindowChrome.bar != null) WindowChrome.height else 0.dp
         val wide = maxWidth >= 720.dp
         val hasPlayer = player.current != null
+        val sideWide = AppGraph.instance.settings.state.collectAsState().value.sideMenuWide
         if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.ARCH) {
             ArchShell(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption, onExpand = { nav.playerExpanded = true })
         } else if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.TERMINAL) {
@@ -266,35 +267,30 @@ private fun AppScaffold() {
             LinuxShell(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption, onExpand = { nav.playerExpanded = true })
         } else if (wide && aurora) {
             GlassSource(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize()) {
-                AuroraDock(nav, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (caption > 0.dp) caption + 2.dp else 12.dp)
+                AuroraDock(nav, sideWide, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (caption > 0.dp) caption + 2.dp else 12.dp)
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     ScreenHost(PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption + 8.dp, bottom = if (hasPlayer) 112.dp else 16.dp))
                 }
             } }
-            AuroraIsland(onExpand = { nav.playerExpanded = true }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 102.dp, end = 12.dp, bottom = 12.dp))
-            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = 102.dp, bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
+            AuroraIsland(onExpand = { nav.playerExpanded = true }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = SideMenu.width(app.nocturne.data.DesignStyle.WINDOWS, sideWide), end = 12.dp, bottom = 12.dp))
+            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = SideMenu.width(app.nocturne.data.DesignStyle.WINDOWS, sideWide), bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
         } else if (wide) {
             GlassSource(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize()) {
-                NavigationRail(
-                    containerColor = if (backdrop) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxHeight().statusBarsPadding(),
-                    header = {
-                        NocturneLogo(Modifier.padding(top = 12.dp + caption, bottom = 16.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { LogoTaps.tap() })
-                    },
-                ) {
-                    sideTabs.forEach { RailItem(it, nav) }
-                    Spacer(Modifier.weight(1f))
-                    RailItem(settingsTab, nav)
-                    Spacer(Modifier.height(16.dp))
+                val sideTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption
+                when (LocalDesignStyle.current) {
+                    app.nocturne.data.DesignStyle.GLASS -> GlassSide(nav, sideWide, sideTop)
+                    app.nocturne.data.DesignStyle.PIXEL -> PixelSide(nav, sideWide, sideTop, backdrop)
+                    else -> MaterialSide(nav, sideWide, sideTop, backdrop)
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     val pad = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption + 8.dp, bottom = if (hasPlayer) 100.dp else 16.dp)
                     ScreenHost(pad)
                 }
             } }
-            MiniPlayer(onExpand = { nav.playerExpanded = true }, wide = true, modifier = Modifier.align(Alignment.BottomCenter).padding(start = 80.dp).navigationBarsPadding())
+            val sideW = SideMenu.width(LocalDesignStyle.current, sideWide)
+            MiniPlayer(onExpand = { nav.playerExpanded = true }, wide = true, modifier = Modifier.align(Alignment.BottomCenter).padding(start = sideW).navigationBarsPadding())
             // Only while nothing plays here, so it never overlaps the mini player.
-            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = 80.dp, bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
+            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = sideW, bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
         } else {
             val glass = LocalGlass.current != null
             val bottomPad = if (styledStyle != null) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + styledBarHeight(hasPlayer)

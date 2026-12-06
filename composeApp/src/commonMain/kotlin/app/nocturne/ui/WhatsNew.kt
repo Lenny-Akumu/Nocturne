@@ -53,22 +53,37 @@ fun WhatsNewDialog() {
     AlertDialog(
         onDismissRequest = close,
         title = { Text(t("What's new in %s", BuildInfo.VERSION)) },
-        text = {
-            Column(Modifier.heightIn(max = 420.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                entries.forEach { e ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (entries.size > 1) Text(e.version, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        (if (uk) e.uk else e.en).forEach { line ->
-                            Row {
-                                Text("•", color = MaterialTheme.colorScheme.primary)
-                                Spacer(Modifier.width(10.dp))
-                                Text(line, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
+        text = { ChangelogList(entries, uk) },
+        confirmButton = { TextButton(onClick = close) { Text(t("Got it")) } },
+    )
+}
+
+@Composable
+private fun ChangelogList(entries: List<app.nocturne.data.ChangelogEntry>, uk: Boolean, always: Boolean = false) {
+    Column(Modifier.heightIn(max = 420.dp).scrollWithBar(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        entries.forEach { e ->
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (always || entries.size > 1) Text(e.version, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                (if (uk) e.uk else e.en).forEach { line ->
+                    Row {
+                        Text("•", color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text(line, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = close) { Text(t("Got it")) } },
+        }
+    }
+}
+
+/** Settings → About: what changed in the last few versions, any time. */
+@Composable
+fun ChangelogDialog(onDismiss: () -> Unit) {
+    val entries = androidx.compose.runtime.remember { Changelog.filter { !versionNewer(it.version, BuildInfo.VERSION) }.take(5) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Update history")) },
+        text = { ChangelogList(entries, I18n.lang == "uk", always = true) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(t("Close")) } },
     )
 }

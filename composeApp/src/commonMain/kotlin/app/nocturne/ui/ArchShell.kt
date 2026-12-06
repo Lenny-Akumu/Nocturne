@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.RectangleShape
@@ -64,26 +65,9 @@ internal fun ArchShell(top: Dp, onExpand: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = top + 10.dp, bottom = 12.dp)) {
         ArchHeader()
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.width(if (compact) 190.dp else 230.dp).fillMaxHeight()) {
-                TuiBox("[1] ${t("browse")}") {
-                    Column {
-                        (sideTabs + settingsTab).forEach { tab ->
-                            val on = nav.currentTab == tab.screen
-                            val key = when (tab.screen) { Screen.Search -> "/"; else -> "" }
-                            TuiRow(t(tab.label), on, key) { nav.selectTab(tab.screen) }
-                        }
-                    }
-                }
-                val library by graph.library.state.collectAsState()
-                TuiBox("[2] ${t("playlists")}", Modifier.weight(1f).fillMaxWidth()) {
-                    LazyColumn {
-                        items(library.playlists, key = { it.id }) { pl ->
-                            TuiRow(pl.name, false) { nav.push(Screen.Collection(pl.ref)) }
-                        }
-                        item { TuiRow("+ " + t("new"), false, dim = true) { nav.selectTab(Screen.Library) } }
-                    }
-                }
-            }
+            val sideWide = graph.settings.state.collectAsState().value.sideMenuWide
+            if (sideWide) TuiBox("[1] tree", Modifier.width(if (compact) 220.dp else 260.dp).fillMaxHeight()) { TreeNav() }
+            else TuiBox("[1]", Modifier.width(58.dp).fillMaxHeight(), pad = false) { KeyStrip() }
             val title = (sideTabs + settingsTab).firstOrNull { it.screen == nav.currentTab }?.label ?: "Nocturne"
             TuiBox("[3] ${t(title).lowercase()}", Modifier.weight(1f).fillMaxHeight(), focused = true, pad = false) {
                 ScreenHost(PaddingValues(top = 4.dp, bottom = 12.dp))
@@ -268,4 +252,70 @@ internal fun SeekLine(pos: Long, dur: Long, modifier: Modifier, onSeek: (Long) -
 private fun mmss(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     return "${(s / 60).toString().padStart(2, '0')}:${(s % 60).toString().padStart(2, '0')}"
+}
+
+// expanded: the menu as a `tree` listing, recent playlists inside the library folder
+@Composable
+private fun TreeNav() {
+    val nav = AppGraph.instance.navigator
+    val cs = MaterialTheme.colorScheme
+    val tabs = sideTabs + settingsTab
+    val lists = recentPlaylists()
+    val shown = remember { mutableStateOf(0) }
+    Column(Modifier.fillMaxHeight()) {
+        Text("~/nocturne", style = MaterialTheme.typography.bodyMedium, color = cs.secondary, modifier = Modifier.padding(bottom = 6.dp))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val room = ((maxHeight - 22.dp * (tabs.size + 2)) / 22.dp).toInt().coerceIn(0, 4).coerceAtMost(lists.size)
+            shown.value = room
+            Column {
+                tabs.forEachIndexed { i, tab ->
+                    val last = i == tabs.lastIndex
+                    val on = nav.currentTab == tab.screen
+                    TreeLine(if (last) "└── " else "├── ", t(tab.label).lowercase() + "/", on) { nav.selectTab(tab.screen) }
+                    if (tab.screen == Screen.Library) lists.take(room).forEachIndexed { j, r ->
+                        val name = r.ref.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').take(22) + ".m3u"
+                        TreeLine((if (last) "    " else "│   ") + (if (j == room - 1) "└── " else "├── "), name, false, count = r.count) { openList(r) }
+                    }
+                }
+                Text("${tabs.size} dirs, ${shown.value} files", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB8BB26), modifier = Modifier.padding(top = 10.dp))
+            }
+        }
+        Text("[«] " + t("Collapse menu").lowercase(), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().clickable { SideMenu.toggle() }.padding(vertical = 4.dp))
+    }
+}
+
+@Composable
+private fun TreeLine(branch: String, name: String, on: Boolean, count: Int = 0, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().height(22.dp).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Text(branch, style = MaterialTheme.typography.bodyMedium, color = cs.outline, maxLines = 1, softWrap = false)
+        Text(
+            name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (on) cs.background else cs.onSurface,
+            modifier = Modifier.weight(1f, fill = false).background(if (on) cs.primary else Color.Transparent).padding(horizontal = 2.dp),
+        )
+        if (count > 0) Text(" $count", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+// collapsed: one key per row, the active one in reverse video
+@Composable
+private fun KeyStrip() {
+    val nav = AppGraph.instance.navigator
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        @Composable
+        fun key(tab: Tab) {
+            val on = nav.currentTab == tab.screen
+            Box(
+                Modifier.padding(vertical = 2.dp).size(40.dp, 34.dp).background(if (on) cs.primary else Color.Transparent).clickable { nav.selectTab(tab.screen) },
+                contentAlignment = Alignment.Center,
+            ) { app.nocturne.ui.kit.Icon(if (on) tab.selectedIcon else tab.icon, t(tab.label), Modifier.size(18.dp), tint = if (on) cs.background else cs.onSurface) }
+        }
+        sideTabs.forEach { key(it) }
+        Spacer(Modifier.weight(1f))
+        key(settingsTab)
+        Text("[»]", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.clickable { SideMenu.toggle() }.padding(6.dp))
+    }
 }

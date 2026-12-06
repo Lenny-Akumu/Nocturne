@@ -70,6 +70,8 @@ data class Settings(
     // side menu (PC) / bottom bar (phone): order by Screen name, and the ones taken out
     val navOrder: List<String> = emptyList(),
     val navHidden: Set<String> = emptySet(),
+    // PC side menu opened wide: labels and recent playlists
+    val sideMenuWide: Boolean = true,
     // Settings → Features: name → on; missing = the feature's default
     val features: Map<String, Boolean> = emptyMap(),
     val playerPanelOpacity: Float = 1f,
