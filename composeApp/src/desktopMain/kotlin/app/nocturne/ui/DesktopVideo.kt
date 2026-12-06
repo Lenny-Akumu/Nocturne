@@ -117,6 +117,8 @@ private object Decoder {
         if (f.epoch != epoch) { f.image.close(); return }
         val old = image
         image = f.image
+        val r = f.image.width.toFloat() / f.image.height
+        if (VideoAspect.ratio?.let { abs(it - r) > 0.01f } != false) VideoAspect.ratio = r
         old?.close() // native pixels go now, not whenever the GC gets to them
     }
 
@@ -133,6 +135,7 @@ private object Decoder {
         refs = 1
         val e = ++epoch
         clear()
+        VideoAspect.ratio = null
         val opts = listOfNotNull(
             ":no-audio", ":input-repeat=0", ":network-caching=400",
             ":http-user-agent=${app.nocturne.source.InnerTube.USER_AGENT}",

@@ -322,18 +322,20 @@ internal fun ArtworkView(track: app.nocturne.model.Track, playing: Boolean, side
     val shift by animateFloatAsState(dx, label = "shift")
     val video by produceState<String?>(null, track.key, settings.showVideo) {
         value = null // drop the previous track's video right away, or its frames linger over the new track
+        VideoAspect.ratio = null
         value = if (settings.showVideo) runCatching { graph.provider(track.source).videoStream(track) }.getOrNull() else null
     }
     // Render (and keep a decoder) only while the expanded player is on screen with no sheet over it.
     val overlays = LocalOverlays.current
     val onScreen = graph.navigator.playerExpanded && !overlays.any && !trackMenuOpen
     val full = video != null && settings.videoFullWidth
-    val ratio by animateFloatAsState(if (full) 16f / 9f else 1f, label = "ratio")
+    // full mode takes the video's own shape: tall clips stand up, wide ones lie down, no bars either way
+    val ratio by animateFloatAsState(if (full) (VideoAspect.ratio ?: 16f / 9f).coerceIn(0.4f, 2.6f) else 1f, label = "ratio")
     fun setFull(v: Boolean) { if (v != settings.videoFullWidth) graph.settings.update { it.copy(videoFullWidth = v) } }
     val artShape = if (LocalDesignStyle.current == DesignStyle.PIXEL) MaterialTheme.shapes.extraLarge else pxRound(if (LocalDesignStyle.current.materialLike) 30.dp else 24.dp)
     Box(
         Modifier
-            .widthIn(max = (if (full) 760.dp else 520.dp).let { cap -> if (side.isSpecified) minOf(cap, side * ratio) else cap })
+            .widthIn(max = (if (full) (if (ratio < 1f) 620.dp * ratio else 760.dp) else 520.dp).let { cap -> if (side.isSpecified) minOf(cap, side * ratio) else cap })
             .fillMaxWidth()
             .aspectRatio(ratio)
             .pointerInput(video != null) {

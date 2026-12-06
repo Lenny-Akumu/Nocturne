@@ -134,10 +134,14 @@ private fun VideoTexture(player: ExoPlayer, modifier: Modifier, fit: Boolean, co
                 val aspect = AspectRatioFrameLayout(ctx).apply {
                     addView(texture, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                 }
-                player.videoSize.takeIf { it.height > 0 }?.let { aspect.setAspectRatio(it.width * it.pixelWidthHeightRatio / it.height) }
+                player.videoSize.takeIf { it.height > 0 }?.let { aspect.setAspectRatio(it.width * it.pixelWidthHeightRatio / it.height); app.nocturne.ui.player.VideoAspect.ratio = it.width * it.pixelWidthHeightRatio / it.height }
                 val sizes = object : Player.Listener {
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
-                        if (videoSize.height > 0) aspect.setAspectRatio(videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height)
+                        if (videoSize.height > 0) {
+                            val r = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                            aspect.setAspectRatio(r)
+                            app.nocturne.ui.player.VideoAspect.ratio = r
+                        }
                     }
                 }
                 player.addListener(sizes)
