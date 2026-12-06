@@ -534,11 +534,12 @@ private fun ListTools(key: String, mode: String, canReorder: Boolean, reorder: B
     val graph = AppGraph.instance
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box {
+        // the sort label gives way first, Select always stays
+        Box(Modifier.weight(1f, fill = false)) {
             TextButton(onClick = { open = true }) {
                 Icon(Icons.AutoMirrored.Rounded.Sort, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(t(sortLabel(mode)))
+                Text(t(sortLabel(mode)), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }) {
                 SORTS.forEach { m ->
@@ -554,11 +555,11 @@ private fun ListTools(key: String, mode: String, canReorder: Boolean, reorder: B
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(0.001f))
         if (canReorder) TextButton(onClick = { onReorder(!reorder) }) {
             Icon(if (reorder) Icons.Rounded.Check else Icons.Rounded.DragHandle, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(t(if (reorder) "Done" else "Edit order"))
+            Text(t(if (reorder) "Done" else "Edit order"), maxLines = 1, softWrap = false)
         }
         IconButton(onClick = onSelect) { Icon(Icons.Rounded.Checklist, t("Select")) }
     }

@@ -503,7 +503,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
                 Text("nocturne", color = GGreen, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text(" :: player  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) else Text("  ", style = MaterialTheme.typography.bodyMedium)
-                Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ playing" else "‖ paused", color = GOrange, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (wide) Modifier else Modifier.weight(1f, fill = false))
+                Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ " + t("playing") else "‖ " + t("paused"), color = GOrange, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text("   src ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text(track.source.label.lowercase(), color = GOrange, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -648,7 +648,8 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("⌄ ", color = cs.onSurface, style = MaterialTheme.typography.titleLarge, modifier = Modifier.clickable(onClick = onCollapse))
-                Text("lenny@nocturne", color = TSky, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                val who = settings.nickname.trim().lowercase().replace(' ', '_').ifBlank { "user" }
+                Text("$who@nocturne", color = TSky, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text(" ~ ❯ play ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text((state.queueTitle ?: track.album ?: "") + (statusNote(state)?.let { "  · $it" } ?: ""), color = TMauve, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 else Spacer(Modifier.weight(0.01f))

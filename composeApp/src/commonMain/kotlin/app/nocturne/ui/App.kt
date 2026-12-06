@@ -339,8 +339,10 @@ private fun AppScaffold() {
             Snackbar(
                 modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp),
                 action = {
-                    if (undo?.first == msg) TextButton(onClick = graph::runUndo) { Text(t("Undo")) }
-                    else TextButton(onClick = graph.player::dismissError) { Text(t("OK")) }
+                    // the slot's color (inversePrimary on Material's dark snackbar), not the button's primary
+                    val ac = androidx.compose.material3.LocalContentColor.current
+                    if (undo?.first == msg) TextButton(onClick = graph::runUndo) { Text(t("Undo"), color = ac) }
+                    else TextButton(onClick = graph.player::dismissError) { Text(t("OK"), color = ac) }
                 },
             ) { Text(msg, maxLines = 2) }
         }

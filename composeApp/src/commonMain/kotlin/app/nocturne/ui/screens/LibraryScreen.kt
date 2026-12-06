@@ -106,7 +106,8 @@ fun LibraryScreen(contentPadding: PaddingValues) {
     val library by graph.library.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
     val tabs = libraryTabs(settings.libraryTabs)
-    var tab by rememberSaveable { mutableStateOf(tabs.first()) }
+    // nothing signed in: open on what's already here instead of an empty Accounts page
+    var tab by rememberSaveable { mutableStateOf(tabs.first().let { f -> if (f == LibraryTab.ONLINE && graph.enabledProviders().none { it.isSignedIn }) tabs.firstOrNull { it != LibraryTab.ONLINE } ?: f else f }) }
     var creating by remember { mutableStateOf(false) }
     var blending by remember { mutableStateOf(false) }
     if (blending) BlendDialog { blending = false }

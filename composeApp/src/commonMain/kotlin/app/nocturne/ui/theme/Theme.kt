@@ -118,7 +118,8 @@ private fun archColorScheme(base: ColorScheme, dark: Boolean, accent: Color?): C
         outline = Color(0xFF928374), outlineVariant = bg3, scrim = Color.Black,
         surfaceBright = bg2, surfaceDim = bg,
         surfaceContainerLowest = bg, surfaceContainerLow = bg1, surfaceContainer = bg1,
-        surfaceContainerHigh = bg2, surfaceContainerHighest = bg3,
+        // one shade off bg2, so contentColorFor gives cards fg instead of the accent
+        surfaceContainerHigh = if (dark) Color(0xFF3C3837) else Color(0xFFEBDBB3), surfaceContainerHighest = bg3,
     )
 }
 
@@ -138,7 +139,7 @@ private fun linuxColorScheme(base: ColorScheme, accent: Color?): ColorScheme {
         outline = Color(0xFF3A3450), outlineVariant = Color(0xFF26213A), scrim = Color.Black,
         surfaceBright = Color(0xFF2A243B), surfaceDim = bg,
         surfaceContainerLowest = bg, surfaceContainerLow = Color(0xFF14111F), surfaceContainer = Color(0xFF1A1626),
-        surfaceContainerHigh = Color(0xFF221D31), surfaceContainerHighest = Color(0xFF2A243B),
+        surfaceContainerHigh = Color(0xFF221D32), surfaceContainerHighest = Color(0xFF2A243B),
     )
 }
 
@@ -158,7 +159,7 @@ private fun terminalColorScheme(base: ColorScheme, accent: Color?): ColorScheme 
         outline = Color(0xFF45475A), outlineVariant = Color(0xFF313244), scrim = Color.Black,
         surfaceBright = Color(0xFF45475A), surfaceDim = Color(0xFF181825),
         surfaceContainerLowest = Color(0xFF11111B), surfaceContainerLow = Color(0xFF181825), surfaceContainer = Color(0xFF1E1E2E),
-        surfaceContainerHigh = Color(0xFF313244), surfaceContainerHighest = Color(0xFF45475A),
+        surfaceContainerHigh = Color(0xFF313245), surfaceContainerHighest = Color(0xFF45475A),
     )
 }
 

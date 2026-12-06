@@ -931,8 +931,10 @@ private fun AccentPicker(selected: Long, onSelect: (Long) -> Unit) {
     FlowRow(rowModifier(false).padding(horizontal = 16.dp, vertical = if (ios) 14.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AccentPresets.forEach { c ->
             Box(
-                Modifier.size(44.dp).clip(pxCircle).background(Color(c))
-                    .border(if (c == selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, pxCircle)
+                // ring as a filled circle behind, not a border: borders stripe the pixel circle
+                Modifier.size(44.dp).clip(pxCircle)
+                    .then(if (c == selected) Modifier.background(MaterialTheme.colorScheme.onSurface).padding(3.dp).clip(pxCircle) else Modifier)
+                    .background(Color(c))
                     .clickable { onSelect(c) },
                 contentAlignment = Alignment.Center,
             ) { if (c == selected) Icon(Icons.Rounded.Check, null, tint = Color.White) }

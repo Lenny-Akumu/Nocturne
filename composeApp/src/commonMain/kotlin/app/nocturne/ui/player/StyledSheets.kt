@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import androidx.compose.foundation.layout.widthIn
 import app.nocturne.ui.wheelRoot
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speaker
@@ -732,7 +733,7 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
 @Composable
 private fun TermMeter(label: String, value: Float, text: String, color: Color, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(64.dp))
+        Text(label, color = Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = 64.dp).padding(end = 6.dp))
         BlockMeter(value, onChange, color, TSurface, Modifier.weight(1f), cells = 22)
         Text(text, color = Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp).padding(start = 8.dp))
     }
