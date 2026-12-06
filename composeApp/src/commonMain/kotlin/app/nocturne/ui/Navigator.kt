@@ -36,7 +36,12 @@ class Navigator {
     val currentTab: Screen get() = stack.lastOrNull { it in tabs || it == Screen.Settings } ?: Screen.Home
     val canGoBack: Boolean get() = playerExpanded || stack.size > 1
 
+    /** Which way the last move went, for the page transition: 1 deeper, -1 back, 0 a tab switch. */
+    var lastMove = 0
+        private set
+
     fun push(screen: Screen) {
+        lastMove = 1
         playerExpanded = false
         ahead.clear()
         if (stack.last() != screen) stack.add(screen)
@@ -47,6 +52,7 @@ class Navigator {
             if (tab == Screen.Home) homeRefresh++
             return
         }
+        lastMove = 0
         ahead.clear()
         stack.clear()
         if (tab != Screen.Home) stack.add(Screen.Home)
@@ -63,12 +69,14 @@ class Navigator {
             return true
         }
         if (stack.size <= 1) return false
+        lastMove = -1
         ahead.add(stack.removeAt(stack.lastIndex))
         return true
     }
 
     fun forward(): Boolean {
         val next = ahead.removeLastOrNull() ?: return false
+        lastMove = 1
         playerExpanded = false
         stack.add(next)
         return true

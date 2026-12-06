@@ -763,6 +763,7 @@ internal object Uk {
         "Color source" to "Джерело кольорів",
         "System (Material You)" to "Система (Material You)",
         "System accent" to "Акцент системи",
+        "Accent color" to "Колір акценту",
         "Playing song" to "Пісня, що грає",
         "Colors from the playing song" to "Кольори з пісні, що грає",
         "Player button size" to "Розмір кнопок плеєра",

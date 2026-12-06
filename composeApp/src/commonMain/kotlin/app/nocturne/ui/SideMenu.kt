@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -61,6 +62,24 @@ import app.nocturne.ui.components.Artwork
 import app.nocturne.ui.kit.Icon
 import app.nocturne.ui.style.glass.glassPane
 import app.nocturne.ui.theme.LocalDarkTheme
+
+/** Narrow ⇄ wide with the width easing over and the contents cross-fading; instant in lite mode. */
+@Composable
+fun SideSwitch(wide: Boolean, content: @Composable (Boolean) -> Unit) {
+    if (lightEffects()) return content(wide)
+    androidx.compose.animation.AnimatedContent(
+        targetState = wide,
+        transitionSpec = {
+            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 110)) +
+                androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(340, easing = ease)) { -it / 12 }) togetherWith
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)) using
+                androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.tween(340, easing = ease) }
+        },
+        contentAlignment = Alignment.TopStart,
+        label = "side",
+    ) { content(it) }
+}
 
 object SideMenu {
     /** False while the window is too narrow for the wide menu: the expand button would do nothing. */

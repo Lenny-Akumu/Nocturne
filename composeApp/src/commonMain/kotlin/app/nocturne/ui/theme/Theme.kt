@@ -34,6 +34,8 @@ import com.materialkolor.rememberDynamicColorScheme
 
 val LocalDarkTheme = staticCompositionLocalOf { true }
 val LocalBackdrop = staticCompositionLocalOf { false }
+// the playing song's accent, so nested themes (player, mini player) keep it
+val LocalSongAccent = staticCompositionLocalOf<Color?> { null }
 
 val AccentPresets = listOf(
     0xFF7C5CFF, 0xFF4F7BFF, 0xFF00A6A6, 0xFF2E9E5B, 0xFFE0A100,
@@ -289,8 +291,8 @@ private fun fluentColorScheme(base: ColorScheme, dark: Boolean, accent: Color, b
 // Apple system colors over the generated scheme.
 private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent0: Color): ColorScheme {
     // a dark picked color is lifted for dark mode, like Apple's tints, so accent text stays readable on glass
-    val accent = if (dark) liftFor(accent0, Color(0xFF2C2C2E)) else accent0
-    val onAccent = if (accent != accent0 && contrast(Color.White, accent) < 3f) Color.Black else Color.White
+    val accent = liftFor(accent0, if (dark) Color(0xFF2C2C2E) else Color.White)
+    val onAccent = if (contrast(Color.White, accent) >= 3f || contrast(Color.White, accent) >= contrast(Color.Black, accent)) Color.White else Color.Black
     val bg = if (dark) Color.Black else Color(0xFFF2F2F7)
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val card2 = if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
@@ -320,10 +322,12 @@ private fun contrast(a: Color, b: Color): Float {
     return if (x > y) x / y else y / x
 }
 
+// moves an accent toward white on dark backgrounds and toward black on light ones until text in it reads
 private fun liftFor(c: Color, bg: Color, min: Float = 4.5f): Color {
+    val to = if (bg.luminance() < 0.4f) Color.White else Color.Black
     var k = 0f
     var out = c
-    while (contrast(out, bg) < min && k < 0.9f) { k += 0.05f; out = lerp(c, Color.White, k) }
+    while (contrast(out, bg) < min && k < 0.9f) { k += 0.05f; out = lerp(c, to, k) }
     return out
 }
 
@@ -348,6 +352,7 @@ fun isDark(settings: Settings): Boolean = if (settings.christianUnlocked && sett
 fun NocturneTheme(
     settings: Settings,
     seedOverride: Color? = null,
+    songAccent: Color? = LocalSongAccent.current,
     forceDark: Boolean? = null,
     backdrop: Boolean = false,
     content: @Composable () -> Unit,
@@ -385,15 +390,15 @@ fun NocturneTheme(
     val style = settings.designStyle
     if (style != DesignStyle.MATERIAL && seedOverride == null) {
         // Keep a user-picked accent, default to the icon violet.
-        val picked = systemAccent ?: if (settings.accentColor != DefaultAccent) Color(settings.accentColor) else if (dark) IconVioletDark else IconViolet
+        val picked = songAccent ?: systemAccent ?: if (settings.accentColor != DefaultAccent) Color(settings.accentColor) else if (dark) IconVioletDark else IconViolet
         val pickedScheme = rememberDynamicColorScheme(seedColor = picked, isDark = dark, isAmoled = settings.pureBlack, style = userStyle)
         val styled = pickedScheme.primary
         val accent = if (userStyle == PaletteStyle.TonalSpot) picked else styled
-        val custom = accent.takeIf { systemAccent != null || settings.accentColor != DefaultAccent || userStyle != PaletteStyle.TonalSpot }
+        val custom = accent.takeIf { songAccent != null || systemAccent != null || settings.accentColor != DefaultAccent || userStyle != PaletteStyle.TonalSpot }
         scheme = when (style) {
             DesignStyle.GLASS -> iosColorScheme(scheme, dark, accent)
             // a dark picked color would vanish on these dark panes: lift it like Glass does
-            DesignStyle.ARCH -> archColorScheme(scheme, dark, custom?.let { if (dark) liftFor(it, Color(0xFF282828)) else it })
+            DesignStyle.ARCH -> archColorScheme(scheme, dark, custom?.let { liftFor(it, if (dark) Color(0xFF282828) else Color(0xFFFBF1C7)) })
             DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom?.let { liftFor(it, Color(0xFF1E1E2E)) })
             DesignStyle.LINUX -> linuxColorScheme(scheme, custom?.let { liftFor(it, Color(0xFF1A1220)) })
             // own Sweetie palette until the user picks colors (wallpaper, accent, palette style), then M3 in pixels
@@ -402,7 +407,7 @@ fun NocturneTheme(
                 else app.nocturne.ui.style.pixel.pixelColorScheme(scheme, app.nocturne.ui.style.pixel.pixelVariant(dark)).let {
                     if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceDim = Color.Black) else it
                 }
-            else -> fluentColorScheme(scheme, dark, accent, dark && settings.pureBlack)
+            else -> fluentColorScheme(scheme, dark, liftFor(accent, if (dark) Color(0xFF2B2B2B) else Color(0xFFFBFBFB), 3f), dark && settings.pureBlack)
         }
     }
     if (backdrop) {
@@ -435,7 +440,7 @@ fun NocturneTheme(
         else -> NocturneShapes
     }
     CompositionLocalProvider(
-        LocalDarkTheme provides dark, LocalBackdrop provides backdrop, LocalDesignStyle provides style,
+        LocalDarkTheme provides dark, LocalBackdrop provides backdrop, LocalDesignStyle provides style, LocalSongAccent provides songAccent,
         LocalPixelIcons provides (settings.fontStyle == "minecraft" || style == DesignStyle.PIXEL),
         app.nocturne.ui.kit.LocalFluentIcons provides settings.fluentIcons,
         app.nocturne.ui.style.pixel.LocalPixelArt provides (if (style == DesignStyle.PIXEL) app.nocturne.ui.style.pixel.pixelVariant(dark) else null),

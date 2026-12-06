@@ -366,21 +366,12 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Header("Colors")
                         // Apple has no system accent we can read: the toggle would only hide the picker
                         val dynSupported = remember { app.nocturne.platformKind == app.nocturne.PlatformKind.ANDROID || app.nocturne.ui.theme.platformAccentColor() != null }
-                        if (dynSupported) Toggle(
-                            if (desktop) "Use Windows accent color" else "Dynamic color (Material You)",
-                            if (desktop) "Follow your system accent" else "Colors from your wallpaper (Android 12+)",
-                            Icons.Rounded.Wallpaper, s.dynamicColor,
-                        ) { v -> set { it.copy(dynamicColor = v) } }
-                        if (dynSupported && s.dynamicColor && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL) {
-                            Choice("Color source", Icons.Rounded.Palette, s.colorSource, listOf("system", "artwork"), {
-                                when (it) { "system" -> if (desktop) "System accent" else "System (Material You)"; else -> "Playing song" }
-                            }) { v -> set { it.copy(colorSource = v) } }
-                        }
-                        if (!dynSupported && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL)
-                            Toggle("Colors from the playing song", null, Icons.Rounded.Palette, s.dynamicColor && s.colorSource == "artwork") { v ->
-                                set { it.copy(dynamicColor = v, colorSource = if (v) "artwork" else it.colorSource) }
-                            }
-                        if (!s.dynamicColor || !dynSupported) AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
+                        // the song's colors by default in every design; system accent where the OS has one; or a picked color
+                        val source = if (!s.dynamicColor) "custom" else if (s.colorSource == "system" && dynSupported) "system" else "artwork"
+                        Choice("Accent color", Icons.Rounded.Palette, source, if (dynSupported) listOf("artwork", "system", "custom") else listOf("artwork", "custom"), {
+                            when (it) { "artwork" -> "Playing song"; "system" -> if (desktop) "System accent" else "System (Material You)"; else -> "Custom" }
+                        }) { v -> set { when (v) { "custom" -> it.copy(dynamicColor = false); else -> it.copy(dynamicColor = true, colorSource = v) } } }
+                        if (source == "custom") AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
                         }) { v -> set { it.copy(colorStyle = v) } }

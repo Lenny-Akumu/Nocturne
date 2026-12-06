@@ -181,7 +181,9 @@ fun App(backdrop: Boolean = false) {
     androidx.compose.runtime.SideEffect { NavPrefs.order = settings.navOrder; NavPrefs.hidden = settings.navHidden }
     val wallpaper by app.nocturne.data.AppBackground.state.collectAsState()
     // a custom background makes the chrome translucent the same way a window backdrop does
-    NocturneTheme(settings, seedOverride = app.nocturne.ui.style.material.rememberMaterialSeed(settings), backdrop = backdrop || wallpaper != null) {
+    val songSeed = app.nocturne.ui.style.material.rememberMaterialSeed(settings)
+    val materialApp = settings.designStyle == app.nocturne.data.DesignStyle.MATERIAL
+    NocturneTheme(settings, seedOverride = songSeed.takeIf { materialApp }, songAccent = songSeed.takeUnless { materialApp }, backdrop = backdrop || wallpaper != null) {
         app.nocturne.ui.screens.ErrorReportHost()
         ConfirmHost()
         BoxWithConstraints(Modifier.fillMaxSize().wheelRoot()) {
@@ -270,27 +272,32 @@ private fun AppScaffold() {
             LinuxShell(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption, onExpand = { nav.playerExpanded = true })
         } else if (wide && aurora) {
             GlassSource(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize()) {
-                AuroraDock(nav, sideWide, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (caption > 0.dp) caption + 2.dp else 12.dp)
+                val dockTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + if (caption > 0.dp) caption + 2.dp else 12.dp
+                SideSwitch(sideWide) { w -> AuroraDock(nav, w, top = dockTop) }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     ScreenHost(PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption + 8.dp, bottom = if (hasPlayer) 112.dp else 16.dp))
                 }
             } }
-            AuroraIsland(onExpand = { nav.playerExpanded = true }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = SideMenu.width(app.nocturne.data.DesignStyle.WINDOWS, sideWide), end = 12.dp, bottom = 12.dp))
-            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = SideMenu.width(app.nocturne.data.DesignStyle.WINDOWS, sideWide), bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
+            val dockW by androidx.compose.animation.core.animateDpAsState(SideMenu.width(app.nocturne.data.DesignStyle.WINDOWS, sideWide), androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "dockW")
+            AuroraIsland(onExpand = { nav.playerExpanded = true }, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = dockW, end = 12.dp, bottom = 12.dp))
+            RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = dockW, bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
         } else if (wide) {
             GlassSource(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize()) {
                 val sideTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption
-                when (LocalDesignStyle.current) {
-                    app.nocturne.data.DesignStyle.GLASS -> GlassSide(nav, sideWide, sideTop)
-                    app.nocturne.data.DesignStyle.PIXEL -> PixelSide(nav, sideWide, sideTop, backdrop)
-                    else -> MaterialSide(nav, sideWide, sideTop, backdrop)
+                val sideStyle = LocalDesignStyle.current
+                SideSwitch(sideWide) { w ->
+                    when (sideStyle) {
+                        app.nocturne.data.DesignStyle.GLASS -> GlassSide(nav, w, sideTop)
+                        app.nocturne.data.DesignStyle.PIXEL -> PixelSide(nav, w, sideTop, backdrop)
+                        else -> MaterialSide(nav, w, sideTop, backdrop)
+                    }
                 }
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     val pad = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption + 8.dp, bottom = if (hasPlayer) 100.dp else 16.dp)
                     ScreenHost(pad)
                 }
             } }
-            val sideW = SideMenu.width(LocalDesignStyle.current, sideWide)
+            val sideW by androidx.compose.animation.core.animateDpAsState(SideMenu.width(LocalDesignStyle.current, sideWide), androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), label = "sideW")
             MiniPlayer(onExpand = { nav.playerExpanded = true }, wide = true, modifier = Modifier.align(Alignment.BottomCenter).padding(start = sideW).navigationBarsPadding())
             // Only while nothing plays here, so it never overlaps the mini player.
             RemoteStrip(Modifier.align(Alignment.BottomCenter).padding(start = sideW, bottom = 12.dp).navigationBarsPadding().widthIn(max = 560.dp))
@@ -402,9 +409,25 @@ private fun RailItem(tab: Tab, nav: Navigator) {
 @Composable
 internal fun ScreenHost(padding: PaddingValues) {
     val nav = AppGraph.instance.navigator
+    val calm = lightEffects()
     AnimatedContent(
         targetState = nav.current,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        transitionSpec = {
+            val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+            val move = nav.lastMove
+            when {
+                calm -> fadeIn(androidx.compose.animation.core.tween(140)) togetherWith fadeOut(androidx.compose.animation.core.tween(90))
+                // deeper: the new page slides in a little from the right, the old one drifts left and fades
+                move != 0 -> (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(320, easing = ease)) { w -> move * w / 10 } +
+                    fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 40))) togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(320, easing = ease)) { w -> -move * w / 18 } +
+                        fadeOut(androidx.compose.animation.core.tween(150)))
+                // tabs: a soft zoom-through
+                else -> (fadeIn(androidx.compose.animation.core.tween(220, delayMillis = 60)) +
+                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(280, easing = ease), initialScale = 0.97f)) togetherWith
+                    fadeOut(androidx.compose.animation.core.tween(110))
+            }
+        },
         label = "screen",
     ) { screen ->
         Box(Modifier.fillMaxSize()) {

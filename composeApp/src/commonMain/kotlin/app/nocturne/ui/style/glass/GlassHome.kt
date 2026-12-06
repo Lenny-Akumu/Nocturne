@@ -1,5 +1,7 @@
 package app.nocturne.ui.style.glass
 
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.coroutineScope
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import kotlinx.coroutines.launch
 import androidx.compose.ui.zIndex
@@ -268,6 +270,32 @@ private fun MixCarousel(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
 }
 
 // cover-flow deck: the middle card faces you, neighbours turn away and shrink; turn = 0 is a flat pager
+// PC: the wheel over the deck flips mixes (one per notch); past the first/last one, or started elsewhere, it scrolls the page
+private fun Modifier.wheelPages(pager: androidx.compose.foundation.pager.PagerState): Modifier = pointerInput(pager) {
+    val own = LongArray(1) { -1L }
+    var acc = 0f
+    coroutineScope {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent()
+                if (e.type != androidx.compose.ui.input.pointer.PointerEventType.Scroll) continue
+                val c = e.changes.firstOrNull() ?: continue
+                val d = c.scrollDelta.y + c.scrollDelta.x
+                if (d == 0f || !app.nocturne.ui.WheelGuard.owns(e, own)) continue
+                val dir = if (d > 0) 1 else -1
+                val target = pager.currentPage + dir
+                if (target !in 0 until pager.pageCount) { acc = 0f; continue }
+                c.consume()
+                acc += d
+                if (kotlin.math.abs(acc) >= 1f && !pager.isScrollInProgress) {
+                    acc = 0f
+                    launch { pager.animateScrollToPage(target) }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.compose.ui.unit.Dp, cardH: androidx.compose.ui.unit.Dp, overlap: androidx.compose.ui.unit.Dp, turn: Float) {
     val pager = rememberPagerState(pageCount = { mixes.size })
@@ -279,7 +307,7 @@ private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.com
             Box {
                 HorizontalPager(
                     state = pager,
-                    modifier = Modifier.fillMaxWidth().height(cardH),
+                    modifier = Modifier.fillMaxWidth().height(cardH).then(if (desktop) Modifier.wheelPages(pager) else Modifier),
                     contentPadding = PaddingValues(horizontal = side),
                     pageSpacing = -overlap,
                     beyondViewportPageCount = 2,

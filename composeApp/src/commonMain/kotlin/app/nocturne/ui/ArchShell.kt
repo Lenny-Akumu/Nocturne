@@ -67,8 +67,10 @@ internal fun ArchShell(top: Dp, onExpand: () -> Unit) {
         ArchHeader()
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val sideWide = graph.settings.state.collectAsState().value.sideMenuWide
-            if (sideWide) TuiBox("[1] tree", Modifier.width(if (compact) 220.dp else 260.dp).fillMaxHeight()) { TreeNav() }
-            else TuiBox("[1]", Modifier.width(58.dp).fillMaxHeight(), pad = false) { KeyStrip() }
+            SideSwitch(sideWide) { w ->
+                if (w) TuiBox("[1] tree", Modifier.width(if (compact) 220.dp else 260.dp).fillMaxHeight()) { TreeNav() }
+                else TuiBox("[1]", Modifier.width(58.dp).fillMaxHeight(), pad = false) { KeyStrip() }
+            }
             val title = (sideTabs + settingsTab).firstOrNull { it.screen == nav.currentTab }?.label ?: "Nocturne"
             TuiBox("[3] ${t(title).lowercase()}", Modifier.weight(1f).fillMaxHeight(), focused = true, pad = false) {
                 ScreenHost(PaddingValues(top = 4.dp, bottom = 12.dp))

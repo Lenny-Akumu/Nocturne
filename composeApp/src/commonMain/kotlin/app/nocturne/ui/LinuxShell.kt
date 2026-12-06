@@ -96,8 +96,10 @@ internal fun LinuxShell(top: Dp, onExpand: () -> Unit) {
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     val sideWide = graph.settings.state.collectAsState().value.sideMenuWide
-                    if (sideWide) GlassPane(Modifier.width(if (compact) 210.dp else 240.dp).fillMaxHeight(), pad = false) { NavPane() }
-                    else GlassPane(Modifier.width(64.dp).fillMaxHeight(), pad = false) { NavStrip() }
+                    SideSwitch(sideWide) { w ->
+                        if (w) GlassPane(Modifier.width(if (compact) 210.dp else 240.dp).fillMaxHeight(), pad = false) { NavPane() }
+                        else GlassPane(Modifier.width(64.dp).fillMaxHeight(), pad = false) { NavStrip() }
+                    }
                     GlassPane(Modifier.weight(1f).fillMaxHeight(), focused = true, pad = false) {
                         ScreenHost(PaddingValues(top = 8.dp, bottom = 12.dp))
                     }
