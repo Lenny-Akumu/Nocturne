@@ -297,7 +297,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             set { it.copy(floatingPlayer = true) }
                             FloatingEdit.editing = true
                         }
-                        Action("Reset position", "Top center of the screen", Icons.Rounded.Restore) { set { it.copy(floatingX = -1, floatingY = -1) } }
+                        Action("Reset position", "Top center of the screen", Icons.Rounded.Restore) { set { it.copy(floatingX = Int.MIN_VALUE, floatingY = Int.MIN_VALUE) } }
                         Header("Buttons")
                         listOf(
                             Triple("prev", "Previous", Icons.Rounded.SkipPrevious),
@@ -721,7 +721,7 @@ private fun AppBackgroundRow(s: Settings, set: ((Settings) -> Settings) -> Unit)
 
 private val credits = listOf(
     "Developer" to listOf("Lenny" to "581182871969071115"),
-    "Ideas & tests" to listOf("birtoy" to "1221049274222252085", "redmonkeyyyyy" to "449816910733901834", "markoone" to "714838194918785054"),
+    "Ideas & tests" to listOf("birtoy" to "1221049274222252085", "redmonkeyyyyy" to "449816910733901834", "markoone" to "714838194918785054", "hotik58ar" to "687439325528457254"),
 )
 
 @Composable
