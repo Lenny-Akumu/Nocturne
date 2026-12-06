@@ -260,6 +260,8 @@ private fun AppScaffold() {
         val hasPlayer = player.current != null
         // small windows keep the slim menu so the content and player keep their room
         val sideWide = AppGraph.instance.settings.state.collectAsState().value.sideMenuWide && maxWidth >= 1000.dp
+        val roomy = maxWidth >= 1000.dp
+        androidx.compose.runtime.SideEffect { SideMenu.canWide = roomy }
         if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.ARCH) {
             ArchShell(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption, onExpand = { nav.playerExpanded = true })
         } else if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.TERMINAL) {

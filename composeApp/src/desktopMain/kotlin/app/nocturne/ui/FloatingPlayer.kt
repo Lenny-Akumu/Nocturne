@@ -299,7 +299,7 @@ fun FloatingPlayerWindow() {
                                     scope.launch {
                                         val pill = WindowMorph.pill ?: window.bounds
                                         val screen = Screens.of(pill, window).also { hideScreen = it }
-                                        edge = nearestEdge(pill, screen, Screens.others(screen))
+                                        edge = nearestEdge(pill, screen, Screens.others(screen), Screens.full(screen))
                                         slide.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                                         hidden = true
                                         val t = tabRect(edge, pill, screen)
@@ -388,15 +388,18 @@ private fun Pill(interactive: Boolean, window: java.awt.Window?, canOpen: Boolea
                         if (e.type != PointerEventType.Press || !e.buttons.isTertiaryPressed) continue
                         val start = java.awt.MouseInfo.getPointerInfo()?.location ?: continue
                         val origin = w.location
-                        do {
-                            val m = awaitPointerEvent()
-                            val p = java.awt.MouseInfo.getPointerInfo()?.location ?: break
-                            w.setLocation(origin.x + p.x - start.x, origin.y + p.y - start.y)
-                        } while (m.buttons.isTertiaryPressed)
-                        val r = w.bounds
-                        val anchorNow = AppGraph.instance.settings.value.floatingAnchor
-                        val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
-                        AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
+                        FloatingDrag.active = true
+                        try {
+                            do {
+                                val m = awaitPointerEvent()
+                                val p = java.awt.MouseInfo.getPointerInfo()?.location ?: break
+                                w.setLocation(origin.x + p.x - start.x, origin.y + p.y - start.y)
+                            } while (m.buttons.isTertiaryPressed)
+                            val r = w.bounds
+                            val anchorNow = AppGraph.instance.settings.value.floatingAnchor
+                            val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
+                            AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
+                        } finally { FloatingDrag.release() }
                     }
                 }
             },
@@ -582,15 +585,18 @@ private fun VerticalPill(
                         if (e.type != PointerEventType.Press || !e.buttons.isTertiaryPressed) continue
                         val start = java.awt.MouseInfo.getPointerInfo()?.location ?: continue
                         val origin = w.location
-                        do {
-                            val m = awaitPointerEvent()
-                            val p = java.awt.MouseInfo.getPointerInfo()?.location ?: break
-                            w.setLocation(origin.x + p.x - start.x, origin.y + p.y - start.y)
-                        } while (m.buttons.isTertiaryPressed)
-                        val r = w.bounds
-                        val anchorNow = AppGraph.instance.settings.value.floatingAnchor
-                        val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
-                        AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
+                        FloatingDrag.active = true
+                        try {
+                            do {
+                                val m = awaitPointerEvent()
+                                val p = java.awt.MouseInfo.getPointerInfo()?.location ?: break
+                                w.setLocation(origin.x + p.x - start.x, origin.y + p.y - start.y)
+                            } while (m.buttons.isTertiaryPressed)
+                            val r = w.bounds
+                            val anchorNow = AppGraph.instance.settings.value.floatingAnchor
+                            val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
+                            AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
+                        } finally { FloatingDrag.release() }
                     }
                 }
             },
@@ -773,7 +779,7 @@ internal enum class Edge { TOP, BOTTOM, LEFT, RIGHT }
 private const val TAB_LONG = 72
 private const val TAB_SHORT = 20
 
-internal fun nearestEdge(r: java.awt.Rectangle, screen: java.awt.Rectangle, others: List<java.awt.Rectangle> = emptyList()): Edge {
+internal fun nearestEdge(r: java.awt.Rectangle, screen: java.awt.Rectangle, others: List<java.awt.Rectangle> = emptyList(), full: java.awt.Rectangle = screen): Edge {
     val d = mapOf(
         Edge.TOP to r.y - screen.y,
         Edge.BOTTOM to screen.y + screen.height - (r.y + r.height),
@@ -783,16 +789,20 @@ internal fun nearestEdge(r: java.awt.Rectangle, screen: java.awt.Rectangle, othe
     // an edge shared with another monitor isn't a way out
     fun open(e: Edge) = others.none {
         it.intersects(when (e) {
-            Edge.TOP -> java.awt.Rectangle(r.x, screen.y - 2, r.width, 1)
-            Edge.BOTTOM -> java.awt.Rectangle(r.x, screen.y + screen.height + 1, r.width, 1)
-            Edge.LEFT -> java.awt.Rectangle(screen.x - 2, r.y, 1, r.height)
-            Edge.RIGHT -> java.awt.Rectangle(screen.x + screen.width + 1, r.y, 1, r.height)
+            Edge.TOP -> java.awt.Rectangle(r.x, full.y - 2, r.width, 1)
+            Edge.BOTTOM -> java.awt.Rectangle(r.x, full.y + full.height + 1, r.width, 1)
+            Edge.LEFT -> java.awt.Rectangle(full.x - 2, r.y, 1, r.height)
+            Edge.RIGHT -> java.awt.Rectangle(full.x + full.width + 1, r.y, 1, r.height)
         })
     }
     return d.filterKeys(::open).ifEmpty { d }.minBy { it.value }.key
 }
 
-internal object FloatingDrag { @Volatile var active = false }
+internal object FloatingDrag {
+    @Volatile var active = false
+    // a beat later, so a place() still holding the old spot can't pull the window back
+    fun release() = javax.swing.Timer(250) { active = false }.apply { isRepeats = false }.start()
+}
 
 // How far the window travels (at progress p) to leave the screen through [edge].
 private fun slideOffset(edge: Edge, p: Float, r: java.awt.Rectangle, screen: java.awt.Rectangle): Pair<Int, Int> {
@@ -840,16 +850,16 @@ private fun HideHandle(w: java.awt.Window, onHide: () -> Unit) {
                         }
                         e.changes.forEach { it.consume() }
                         if (e.changes.none { it.pressed }) break
-                    } } catch (c: Throwable) { FloatingDrag.active = false; moving = false; throw c }
+                    } } catch (c: Throwable) { FloatingDrag.release(); moving = false; throw c }
                     moving = false
                     if (!dragged) { onHide(); return@awaitEachGesture }
                     val end = java.awt.MouseInfo.getPointerInfo()?.location
                     if (end != null) w.setLocation(origin.x + end.x - start.x, origin.y + end.y - start.y)
                     val r = w.bounds
-                    FloatingDrag.active = false
                     val anchorNow = AppGraph.instance.settings.value.floatingAnchor
                     val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
                     AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
+                    FloatingDrag.release()
                 }
             },
         contentAlignment = Alignment.Center,
@@ -911,6 +921,9 @@ internal object Screens {
 
     /** Full bounds of every monitor except the one [screen] belongs to. */
     fun others(screen: java.awt.Rectangle) = all().map { it.defaultConfiguration.bounds }.filterNot { it.intersects(screen) }
+
+    /** The whole monitor (taskbar included) that [screen] is the usable part of. */
+    fun full(screen: java.awt.Rectangle) = all().map { it.defaultConfiguration.bounds }.firstOrNull { it.intersects(screen) } ?: screen
 
     fun containing(x: Int, y: Int): java.awt.Rectangle? = all().map { it.defaultConfiguration.bounds }.firstOrNull { it.contains(x, y) }
 }

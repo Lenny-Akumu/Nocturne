@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,9 @@ import app.nocturne.ui.style.glass.glassPane
 import app.nocturne.ui.theme.LocalDarkTheme
 
 object SideMenu {
+    /** False while the window is too narrow for the wide menu: the expand button would do nothing. */
+    var canWide by androidx.compose.runtime.mutableStateOf(true)
+
     fun toggle() = AppGraph.instance.settings.update { it.copy(sideMenuWide = !it.sideMenuWide) }
 
     /** Room the menu takes on the left, so the mini player and island start after it. */
@@ -126,6 +130,7 @@ private fun hoverFill(src: MutableInteractionSource, color: Color): Color {
 
 @Composable
 private fun ToggleButton(wide: Boolean, size: Dp, shape: Shape, tint: Color, square: Boolean = false, modifier: Modifier = Modifier) {
+    if (!wide && !SideMenu.canWide) return
     val src = remember { MutableInteractionSource() }
     Box(
         modifier.size(size).clip(shape).background(hoverFill(src, tint.copy(alpha = 0.1f)))

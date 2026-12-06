@@ -376,6 +376,10 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                                 when (it) { "system" -> if (desktop) "System accent" else "System (Material You)"; else -> "Playing song" }
                             }) { v -> set { it.copy(colorSource = v) } }
                         }
+                        if (!dynSupported && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL)
+                            Toggle("Colors from the playing song", null, Icons.Rounded.Palette, s.dynamicColor && s.colorSource == "artwork") { v ->
+                                set { it.copy(dynamicColor = v, colorSource = if (v) "artwork" else it.colorSource) }
+                            }
                         if (!s.dynamicColor || !dynSupported) AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
@@ -467,7 +471,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         // phones: Library has no other door, and Search only lives on Home in Material/Pixel/Glass
                         val pc = app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP
                         val searchOnHome = s.designStyle == DesignStyle.MATERIAL || s.designStyle == DesignStyle.PIXEL || s.designStyle == DesignStyle.GLASS
-                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home && (pc || it != app.nocturne.ui.Screen.Library) && (pc || searchOnHome || it != app.nocturne.ui.Screen.Search) }.forEach { sc ->
+                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home && (pc || it != app.nocturne.ui.Screen.Library) && (pc || searchOnHome || it != app.nocturne.ui.Screen.Search || app.nocturne.ui.NavPrefs.key(it) in s.navHidden) }.forEach { sc ->
                             val k = app.nocturne.ui.NavPrefs.key(sc)
                             Toggle(t("Show %s", t(app.nocturne.ui.NavPrefs.label(sc))), null, app.nocturne.ui.NavPrefs.icon(sc), k !in s.navHidden) { v ->
                                 set { it.copy(navHidden = if (v) it.navHidden - k else it.navHidden + k) }

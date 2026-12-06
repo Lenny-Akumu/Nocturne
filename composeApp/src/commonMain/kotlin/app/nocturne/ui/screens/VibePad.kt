@@ -181,15 +181,16 @@ private fun Pad(dot: Vibe?, trail: List<Vibe>, modifier: Modifier, onMove: (Vibe
                     val down = awaitFirstDown()
                     var last = at(down.position)
                     onMove(last)
-                    while (true) {
-                        val e = awaitPointerEvent()
-                        val c = e.changes.firstOrNull() ?: break
-                        if (!c.pressed) break
-                        last = at(c.position)
-                        onMove(last)
-                        c.consume()
-                    }
-                    onUp(last)
+                    try {
+                        while (true) {
+                            val e = awaitPointerEvent()
+                            val c = e.changes.firstOrNull() ?: break
+                            if (!c.pressed) break
+                            last = at(c.position)
+                            onMove(last)
+                            c.consume()
+                        }
+                    } finally { onUp(last) }
                 }
             },
         ) {

@@ -5,6 +5,7 @@ import app.nocturne.ui.style.pixel.pxCircle
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -166,17 +167,17 @@ private fun MoodPill(m: Mood, busy: String?, go: () -> Unit) {
 private fun PadPill() {
     val cs = MaterialTheme.colorScheme
     val breathe = app.nocturne.ui.ambientMotion()
-    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "pad").animateFloat(
+    // read only while drawing: no recomposition per frame, and no frames at all in lite mode
+    val pulse = if (breathe) androidx.compose.animation.core.rememberInfiniteTransition(label = "pad").animateFloat(
         initialValue = 0.25f, targetValue = 0.7f,
-        animationSpec = 
-androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse),
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "glow",
-    )
-    val glow = if (breathe) pulse else 0.5f
+    ) else null
     val shape = pxCircle
     Row(
         Modifier.height(52.dp)
             .drawBehind {
+                val glow = pulse?.value ?: 0.5f
                 val spread = 5.dp.toPx()
                 drawRoundRect(
                     cs.primary.copy(alpha = glow * 0.35f),
@@ -186,7 +187,17 @@ androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.co
                 )
             }
             .clip(shape).background(cs.surfaceContainerHigh)
-            .border(1.5.dp, cs.primary.copy(alpha = 0.35f + glow * 0.5f), shape)
+            .drawWithContent {
+                drawContent()
+                val sw = 1.5.dp.toPx()
+                drawRoundRect(
+                    cs.primary.copy(alpha = 0.35f + (pulse?.value ?: 0.5f) * 0.5f),
+                    topLeft = androidx.compose.ui.geometry.Offset(sw / 2, sw / 2),
+                    size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius((size.height - sw) / 2),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(sw),
+                )
+            }
             .clickable { AppGraph.instance.navigator.push(app.nocturne.ui.Screen.VibePad) }
             .padding(start = 6.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically,

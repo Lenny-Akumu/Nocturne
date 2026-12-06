@@ -289,6 +289,7 @@ private fun fluentColorScheme(base: ColorScheme, dark: Boolean, accent: Color, b
 private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent0: Color): ColorScheme {
     // a dark picked color is lifted for dark mode, like Apple's tints, so accent text stays readable on glass
     val accent = if (dark) liftFor(accent0, Color(0xFF2C2C2E)) else accent0
+    val onAccent = if (accent != accent0 && contrast(Color.White, accent) < 3f) Color.Black else Color.White
     val bg = if (dark) Color.Black else Color(0xFFF2F2F7)
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val card2 = if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
@@ -298,8 +299,8 @@ private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent0: Color): Co
     val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF007AFF)
     val tint = lerp(card, accent, if (dark) 0.22f else 0.14f)
     return base.copy(
-        primary = accent, onPrimary = Color.White, primaryContainer = tint, onPrimaryContainer = accent, inversePrimary = accent,
-        secondary = accent, onSecondary = Color.White, secondaryContainer = tint, onSecondaryContainer = accent,
+        primary = accent, onPrimary = onAccent, primaryContainer = tint, onPrimaryContainer = accent, inversePrimary = accent,
+        secondary = accent, onSecondary = onAccent, secondaryContainer = tint, onSecondaryContainer = accent,
         tertiary = blue, onTertiary = Color.White, tertiaryContainer = lerp(card, blue, 0.2f), onTertiaryContainer = blue,
         background = bg, onBackground = label, surface = bg, onSurface = label,
         surfaceVariant = card2, onSurfaceVariant = Color(0xFF8E8E93), surfaceTint = accent,

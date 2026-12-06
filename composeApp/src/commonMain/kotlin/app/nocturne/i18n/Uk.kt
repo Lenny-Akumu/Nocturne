@@ -764,6 +764,7 @@ internal object Uk {
         "System (Material You)" to "Система (Material You)",
         "System accent" to "Акцент системи",
         "Playing song" to "Пісня, що грає",
+        "Colors from the playing song" to "Кольори з пісні, що грає",
         "Player button size" to "Розмір кнопок плеєра",
         "Panel under the buttons" to "Фон під кнопками",
         "Remove background" to "Прибрати фон",
