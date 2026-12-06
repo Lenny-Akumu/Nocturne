@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.0.1",
+        en = listOf("Accent color from the playing song", "New animations", "Crash and readability fixes"),
+        uk = listOf("Акцент за треком", "Нові анімації", "Виправлення крашів і читабельності"),
+    ),
+    ChangelogEntry(
         "2.0.0",
         en = listOf("Redesigned look and interface", "Side menus that open wide", "New Pixel design", "PC mini player", "Multi-monitor support", "Vibe", "Mixes carousel", "Reorder and hide menu items", "Update history", "Artist page", "Seek bars and spectrum", "Linux and Discord fixes", "Performance updates and optimisations", "Bug fixes"),
         uk = listOf("Переписаний дизайн та інтерфейс", "Розкривні бокові меню", "Новий Pixel", "Мініплеєр на ПК", "Підтримка кількох моніторів", "Вайб", "Мікси-карусель", "Порядок і приховування меню", "Історія оновлень", "Сторінка виконавця", "Повзунки й спектр", "Виправлення для Linux і Discord", "Оновлення та оптимізація швидкодії", "Виправлення помилок"),
