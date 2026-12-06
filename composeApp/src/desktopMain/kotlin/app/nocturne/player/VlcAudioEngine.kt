@@ -107,7 +107,7 @@ class VlcAudioEngine : AudioEngine {
             playing = true
             mediaPlayer.submit {
                 if (!dspActive) { sentVlc = volume; sentAt = System.currentTimeMillis(); mediaPlayer.audio().setVolume(volume) }
-                if (vlcRate != 1f) mediaPlayer.controls().setRate(vlcRate)
+                if (speed != 1f) mediaPlayer.controls().setRate(speed)
             }
             listener?.onPlayingChanged(true)
             listener?.onBufferingChanged(false)
@@ -230,8 +230,6 @@ class VlcAudioEngine : AudioEngine {
                 }
                 runCatching { tap(mono, m) }
             }
-            // VLC never flushed for the committed rate: assume it switched seamlessly
-            if (current && pendingRate && System.nanoTime() - rateAt > 600_000_000L) rateSwitched()
             val frames = vari.process(floats, sampleCount)
             val out = vari.out
             dsp.process(out, frames)
@@ -255,8 +253,7 @@ class VlcAudioEngine : AudioEngine {
 
         override fun pause(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.stop() } }
         override fun resume(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.start() } }
-        // A flush right after a committed rate change marks where VLC's new-rate PCM starts: keep the line playing.
-        override fun flush(mediaPlayer: MediaPlayer, pts: Long) = if (current && pendingRate) rateSwitched() else flush()
+        override fun flush(mediaPlayer: MediaPlayer, pts: Long) = flush()
         override fun drain(mediaPlayer: MediaPlayer) { runCatching { line?.drain() } }
         override fun setVolume(volume: Float, mute: Boolean) = Unit // gain is applied by dsp
 
@@ -309,10 +306,7 @@ class VlcAudioEngine : AudioEngine {
         val my = ++seq
         time = startPositionMs
         length = track.durationMs
-        commitJob?.cancel(false)
-        pendingRate = false
         val rate = speed
-        vlcRate = rate
         d.sink.vari.target = 1.0
         d.sink.flush()
         val options = buildList {
@@ -389,42 +383,16 @@ class VlcAudioEngine : AudioEngine {
     }
 
     @Volatile private var speed = 1f
-    // VLC's own rate: changing it flushes its decoders (an audible skip), so ramps run in our VariSpeed
-    // and VLC follows once, after the ramp settles.
-    @Volatile private var vlcRate = 1f
-    @Volatile private var pendingRate = false
-    @Volatile private var rateAt = 0L
-    @Volatile private var commitJob: java.util.concurrent.ScheduledFuture<*>? = null
-    private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "vlc-rate").apply { isDaemon = true } }
+    // VLC 3 takes small rate steps without flushing or dropping audio, so the controller's ramp goes straight to it.
+    // Only the latest step waits in line: a slow libvlc call never lets the ramp pile up.
+    private val rateQueued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     override fun setPlaybackSpeed(speed: Float) {
         val s = speed.coerceIn(0.5f, 2f)
-        if (s == this.speed && !pendingRate && s == vlcRate) return
+        if (s == this.speed) return
         this.speed = s
-        if (dspActive && !pendingRate) sink.vari.target = (s / vlcRate).toDouble()
-        commitJob?.cancel(false)
-        commitJob = timer.schedule({ commitRate() }, 350, java.util.concurrent.TimeUnit.MILLISECONDS)
-    }
-
-    private fun commitRate() {
-        val s = speed
-        if (s == vlcRate || pendingRate) return
-        if (dspActive) {
-            rateAt = System.nanoTime()
-            pendingRate = true
-        }
-        vlcRate = s
-        async { controls().setRate(s) }
-    }
-
-    private fun rateSwitched() {
-        pendingRate = false
-        sink.vari.snap((speed / vlcRate).toDouble())
-        // speed moved again while the switch was pending
-        if (speed != vlcRate) {
-            commitJob?.cancel(false)
-            commitJob = timer.schedule({ commitRate() }, 350, java.util.concurrent.TimeUnit.MILLISECONDS)
-        }
+        if (!rateQueued.compareAndSet(false, true)) return
+        async { rateQueued.set(false); controls().setRate(this@VlcAudioEngine.speed) }
     }
 
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {
@@ -501,7 +469,6 @@ class VlcAudioEngine : AudioEngine {
 
     override fun release() {
         boot.shutdownNow()
-        timer.shutdownNow()
         decks.forEach { runCatching { it.p.release() }; it.sink.close() }
         factory?.release()
     }
