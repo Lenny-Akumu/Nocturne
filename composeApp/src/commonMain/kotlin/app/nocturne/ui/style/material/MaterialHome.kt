@@ -363,11 +363,13 @@ private fun MixesRow(onPlay: (List<Track>, String) -> Unit) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val arts = tracks.mapNotNull { it.artworkUrl }.distinct().take(4)
-                    Box(Modifier.size(84.dp).clip(pxCircle).background(cs.surfaceContainerHighest)) {
-                        if (arts.size >= 4) Column {
-                            Row { Artwork(arts[0], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[1], Modifier.size(42.dp), pxRound(0.dp)) }
-                            Row { Artwork(arts[2], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[3], Modifier.size(42.dp), pxRound(0.dp)) }
-                        } else Artwork(arts.firstOrNull(), Modifier.fillMaxSize(), pxCircle)
+                    Box(Modifier.size(84.dp)) {
+                        Box(Modifier.fillMaxSize().clip(pxCircle).background(cs.surfaceContainerHighest)) {
+                            if (arts.size >= 4) Column {
+                                Row { Artwork(arts[0], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[1], Modifier.size(42.dp), pxRound(0.dp)) }
+                                Row { Artwork(arts[2], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[3], Modifier.size(42.dp), pxRound(0.dp)) }
+                            } else Artwork(arts.firstOrNull(), Modifier.fillMaxSize(), pxCircle)
+                        }
                         Box(
                             Modifier.align(Alignment.BottomEnd).size(30.dp).clip(pxCircle).background(cs.primary)
                                 .combinedClickable(onClick = { onPlay(tracks, t(title)) }),

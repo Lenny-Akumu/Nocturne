@@ -47,6 +47,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nocturne.AppGraph
+import app.nocturne.ui.components.displayTitle
 import app.nocturne.BuildInfo
 import app.nocturne.i18n.t
 import app.nocturne.player.RepeatMode
@@ -85,15 +86,17 @@ internal fun ArchShell(top: Dp, onExpand: () -> Unit) {
 @Composable
 private fun ArchHeader() {
     val cs = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)) {
+    val wall = app.nocturne.data.AppBackground.state.collectAsState().value != null
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+        .then(if (wall) Modifier.background(cs.background.copy(alpha = 0.82f)).padding(horizontal = 6.dp) else Modifier)) {
         Text("▞▚ nocturne", style = MaterialTheme.typography.titleLarge, color = cs.primary)
         Spacer(Modifier.width(16.dp))
         Text("${BuildInfo.VERSION} · tui", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
         Text(
             buildAnnotatedString {
-                withStyle(SpanStyle(color = Color(0xFFB8BB26))) { append("● youtube  ") }
-                withStyle(SpanStyle(color = Color(0xFF8EC07C))) { append("● spotify  ") }
+                withStyle(SpanStyle(color = archGreen())) { append("● youtube  ") }
+                withStyle(SpanStyle(color = cs.tertiary)) { append("● spotify  ") }
                 withStyle(SpanStyle(color = cs.secondary)) { append("● soundcloud") }
             },
             style = MaterialTheme.typography.bodySmall,
@@ -196,7 +199,7 @@ private fun ArchPlayback() {
     TuiBox("[${t("playback")}]", Modifier.fillMaxWidth().clickable(enabled = player.current != null) { graph.navigator.playerExpanded = true }) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "❚❚" else "▶", color = Color(0xFFB8BB26), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))
+                Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "❚❚" else "▶", color = archGreen(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))
                 Text("⏮", color = cs.onSurface, modifier = Modifier.clickable { p.previous() }.padding(horizontal = 4.dp))
                 Text("⏭", color = cs.onSurface, modifier = Modifier.clickable { p.next() }.padding(horizontal = 4.dp))
                 Text(" " + mmss(player.positionMs) + " ", style = MaterialTheme.typography.bodyMedium)
@@ -261,23 +264,22 @@ private fun TreeNav() {
     val cs = MaterialTheme.colorScheme
     val tabs = sideTabs + settingsTab
     val lists = recentPlaylists()
-    val shown = remember { mutableStateOf(0) }
     Column(Modifier.fillMaxHeight()) {
         Text("~/nocturne", style = MaterialTheme.typography.bodyMedium, color = cs.secondary, modifier = Modifier.padding(bottom = 6.dp))
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val room = ((maxHeight - 22.dp * (tabs.size + 2)) / 22.dp).toInt().coerceIn(0, 4).coerceAtMost(lists.size)
-            shown.value = room
+            val room = if (tabs.none { it.screen == Screen.Library }) 0
+                else ((maxHeight - 22.dp * (tabs.size + 2)) / 22.dp).toInt().coerceIn(0, 4).coerceAtMost(lists.size)
             Column {
                 tabs.forEachIndexed { i, tab ->
                     val last = i == tabs.lastIndex
                     val on = nav.currentTab == tab.screen
                     TreeLine(if (last) "└── " else "├── ", t(tab.label).lowercase() + "/", on) { nav.selectTab(tab.screen) }
                     if (tab.screen == Screen.Library) lists.take(room).forEachIndexed { j, r ->
-                        val name = r.ref.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').take(22) + ".m3u"
+                        val name = r.ref.displayTitle().lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').take(22) + ".m3u"
                         TreeLine((if (last) "    " else "│   ") + (if (j == room - 1) "└── " else "├── "), name, false, count = r.count) { openList(r) }
                     }
                 }
-                Text("${tabs.size} dirs, ${shown.value} files", style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB8BB26), modifier = Modifier.padding(top = 10.dp))
+                Text("${tabs.size} dirs, $room files", style = MaterialTheme.typography.bodyMedium, color = archGreen(), modifier = Modifier.padding(top = 10.dp))
             }
         }
         Text("[«] " + t("Collapse menu").lowercase(), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
@@ -319,3 +321,7 @@ private fun KeyStrip() {
         Text("[»]", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.clickable { SideMenu.toggle() }.padding(6.dp))
     }
 }
+
+// gruvbox green that stays readable on the light cream background too
+@Composable
+internal fun archGreen(): Color = if (app.nocturne.ui.theme.LocalDarkTheme.current) Color(0xFFB8BB26) else Color(0xFF79740E)

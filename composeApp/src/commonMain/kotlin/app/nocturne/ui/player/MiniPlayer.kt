@@ -214,6 +214,10 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
 private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.player.PlayerState, settings: app.nocturne.data.Settings, liked: Boolean) {
     val graph = AppGraph.instance
     val cs = MaterialTheme.colorScheme
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // narrow windows: the clock goes first, then the slider, so the title keeps some room
+    val showTime = maxWidth >= 760.dp
+    val showSlider = maxWidth >= 600.dp
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Artwork(track.artworkUrl, Modifier.size(52.dp), pxRound(10.dp))
@@ -228,7 +232,7 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
             Spacer(Modifier.width(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.width(48.dp))
+            if (showTime) Spacer(Modifier.width(48.dp))
             TransportButton(Icons.Rounded.SkipPrevious, "Previous", graph.player::previous, glassIcon = Icons.Rounded.FastRewind)
             PlayPauseButton(state.isPlaying, graph.player::toggle, buffering = state.isBuffering)
             TransportButton(Icons.Rounded.SkipNext, "Next", graph.player::next, glassIcon = Icons.Rounded.FastForward)
@@ -238,16 +242,21 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
             )
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "${fmtTime(state.positionMs)} / ${fmtTime(state.durationMs)}",
-                style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1,
-            )
-            Spacer(Modifier.width(14.dp))
-            Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
-            var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
-            PlayerVolumeSlider(vol, { vol = it; graph.player.setVolume(it) }, Modifier.widthIn(max = 140.dp).width(120.dp))
-            Spacer(Modifier.width(8.dp))
+            if (showTime) {
+                Text(
+                    "${fmtTime(state.positionMs)} / ${fmtTime(state.durationMs)}",
+                    style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1,
+                )
+                Spacer(Modifier.width(14.dp))
+            }
+            if (showSlider) {
+                Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
+                var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
+                PlayerVolumeSlider(vol, { vol = it; graph.player.setVolume(it) }, Modifier.widthIn(max = 140.dp).width(120.dp))
+                Spacer(Modifier.width(8.dp))
+            }
         }
+    }
     }
 }
 

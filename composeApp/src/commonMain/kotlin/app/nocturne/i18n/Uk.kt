@@ -1107,6 +1107,7 @@ internal object Uk {
         "Podcasts for you" to "Подкасти для тебе",
         "To the top" to "На початок",
         "Update history" to "Історія оновлень",
+        "Forward" to "Вперед",
         "Soft tonal colors, the Android look" to "М'які тонові кольори, як на Android",
         "See-through glass over color, the iPhone look" to "Прозоре скло поверх кольору, як на iPhone",
         "Fluent dock and a floating player island" to "Fluent-док і плаваючий острівець плеєра",

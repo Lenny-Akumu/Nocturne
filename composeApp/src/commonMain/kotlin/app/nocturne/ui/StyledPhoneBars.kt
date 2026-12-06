@@ -87,7 +87,7 @@ private fun TextTabs(active: Color, idle: Color, bracket: Boolean, modifier: Mod
             val label = t(tab.label).lowercase()
             val long = all.any { t(it.label).length > 9 }
             Text(
-                if (bracket && on) "[$label]" else label, color = if (on) active else idle,
+                if (bracket && on && !long) "[$label]" else label, color = if (on) active else idle,
                 style = if (long) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else null,
                 maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).clickable { nav.selectTab(tab.screen) }.padding(horizontal = 2.dp, vertical = 12.dp),

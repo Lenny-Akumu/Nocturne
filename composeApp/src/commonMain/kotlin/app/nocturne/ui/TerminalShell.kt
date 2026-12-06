@@ -73,15 +73,18 @@ internal fun TerminalShell(top: Dp, onExpand: () -> Unit) {
     val nav = AppGraph.instance.navigator
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
     val compact = maxWidth < 1000.dp
+    val roomy = maxWidth >= 860.dp
     Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 22.dp, top = top + 16.dp, bottom = 12.dp)) {
-        Hero(onExpand, if (compact) 130.dp else 190.dp)
+        val wall = app.nocturne.data.AppBackground.state.collectAsState().value != null
+        val backing = if (wall) Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.82f), RoundedCornerShape(10.dp)).padding(8.dp) else Modifier
+        Box(backing) { Hero(onExpand, if (compact) 130.dp else 190.dp) }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val title = (sideTabs + settingsTab).firstOrNull { it.screen == nav.currentTab }?.label ?: "Nocturne"
             TermBox("¹ " + t(title).lowercase(), PeachC, Modifier.weight(1.7f).fillMaxHeight(), pad = false, header = { TabKeys() }) {
                 ScreenHost(PaddingValues(top = 4.dp, bottom = 10.dp))
             }
-            TermBox("² " + t("queue"), PinkC, Modifier.weight(1f).fillMaxHeight()) { Queue() }
+            if (!compact || roomy) TermBox("² " + t("queue"), PinkC, Modifier.weight(1f).fillMaxHeight()) { Queue() }
             if (!compact) Column(Modifier.weight(0.9f).fillMaxHeight()) {
                 TermBox("³ " + t("lyrics"), MauveC, Modifier.weight(1f).fillMaxWidth()) { LyricLines() }
                 TermBox("⁴ " + t("session"), Teal, Modifier.fillMaxWidth()) { Session() }
@@ -94,7 +97,7 @@ internal fun TerminalShell(top: Dp, onExpand: () -> Unit) {
                     append(t(v) + "   ")
                 }
             },
-            style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
+            style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).then(backing),
         )
     }
     }

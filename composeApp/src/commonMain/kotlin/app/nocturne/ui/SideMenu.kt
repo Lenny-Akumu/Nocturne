@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nocturne.AppGraph
+import app.nocturne.ui.components.displayTitle
 import app.nocturne.data.DesignStyle
 import app.nocturne.data.RecentList
 import app.nocturne.data.RecentLists
@@ -92,7 +93,7 @@ internal fun recentPlaylists(): List<RecentList> {
 internal fun ColumnScope.FitRows(rowHeight: Dp, max: Int = 4, header: (@Composable () -> Unit)? = null, row: @Composable (RecentList) -> Unit) {
     val items = recentPlaylists()
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val head = if (header != null) 40.dp else 0.dp
+        val head = if (header != null) 48.dp else 0.dp
         val n = ((maxHeight - head) / rowHeight).toInt().coerceIn(0, max).coerceAtMost(items.size)
         if (n > 0) Column {
             header?.invoke()
@@ -175,7 +176,7 @@ internal fun MaterialSide(nav: Navigator, wide: Boolean, top: Dp, transparent: B
             ) {
                 Artwork(r.ref.artworkUrl, Modifier.size(44.dp), RoundedCornerShape(12.dp))
                 Spacer(Modifier.width(14.dp))
-                Text(r.ref.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.ref.displayTitle(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         DrawerItem(settingsTab, nav)
@@ -251,7 +252,7 @@ internal fun GlassSide(nav: Navigator, wide: Boolean, top: Dp) {
             ) {
                 Artwork(r.ref.artworkUrl, Modifier.size(32.dp), RoundedCornerShape(8.dp))
                 Spacer(Modifier.width(12.dp))
-                Text(r.ref.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.ref.displayTitle(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         GlassRow(settingsTab, nav)
@@ -296,7 +297,7 @@ private fun GlassRow(tab: Tab, nav: Navigator) {
 @Composable
 internal fun PixelSide(nav: Navigator, wide: Boolean, top: Dp, transparent: Boolean) {
     val cs = MaterialTheme.colorScheme
-    val panel = Modifier.fillMaxHeight().background(if (transparent) Color.Transparent else cs.surfaceContainer)
+    val panel = Modifier.fillMaxHeight().background(if (transparent) cs.surfaceContainer.copy(alpha = 0.75f) else cs.surfaceContainer)
         .drawBehind { drawRect(cs.outline, Offset(size.width - 2.dp.toPx(), 0f), Size(2.dp.toPx(), size.height)) }
     if (!wide) {
         Column(panel.width(84.dp).padding(top = top + 14.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -322,7 +323,7 @@ internal fun PixelSide(nav: Navigator, wide: Boolean, top: Dp, transparent: Bool
             ) {
                 Artwork(r.ref.artworkUrl, Modifier.size(32.dp), RectangleShape)
                 Spacer(Modifier.width(10.dp))
-                Text(r.ref.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(r.ref.displayTitle(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         CursorItem(settingsTab, nav)
@@ -433,7 +434,7 @@ internal fun WindowsSide(nav: Navigator, wide: Boolean, top: Dp, fill: Color, ri
                 Artwork(r.ref.artworkUrl, Modifier.size(50.dp), RoundedCornerShape(6.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text(r.ref.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(r.ref.displayTitle(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val sub = if (r.count > 0) t("Playlist · %s songs", r.count) else r.ref.source.label
                     Text(sub, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1)
                 }

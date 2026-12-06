@@ -529,7 +529,7 @@ internal fun ConfigSettings(contentPadding: PaddingValues) {
                                 Text(qk.label.lowercase(), color = cs.primary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                                 Text(" = ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 val v = qk.toggle?.let { if (it) "[x] true" else "[ ] false" } ?: "\"${qk.value}\""
-                                Text(v, color = if (qk.toggle == true) cs.secondary else if (qk.toggle == false) GRedish else cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(v, color = if (qk.toggle == true) cs.secondary else if (qk.toggle == false) cs.error else cs.onSurface, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -546,4 +546,3 @@ internal fun ConfigSettings(contentPadding: PaddingValues) {
     }
 }
 
-private val GRedish = Color(0xFFFB4934)

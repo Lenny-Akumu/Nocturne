@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nocturne.AppGraph
+import app.nocturne.ui.components.displayTitle
 import app.nocturne.i18n.t
 import app.nocturne.player.RepeatMode
 import app.nocturne.source.Lyrics
@@ -89,7 +90,7 @@ internal fun LinuxShell(top: Dp, onExpand: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         // tablets: the now-playing column narrows, then folds into a player bar
-        val compact = maxWidth < 980.dp
+        val compact = maxWidth < 1100.dp
         val nowWidth = if (maxWidth < 1200.dp) 300.dp else 360.dp
         Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = top + 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -147,8 +148,8 @@ private fun NavPane() {
                 Modifier.fillMaxWidth().height(38.dp).clip(RoundedCornerShape(9.dp)).clickable { openList(r) }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(r.ref.title, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                if (r.count > 0) Text("${r.count}", style = Mono, color = Color(0xFF7D7997))
+                Text(r.ref.displayTitle(), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (r.count > 0) Text("${r.count}", style = Mono, color = Color(0xFF7D7997), modifier = Modifier.padding(start = 8.dp))
             }
         }
         AdwRow(settingsTab, nav)

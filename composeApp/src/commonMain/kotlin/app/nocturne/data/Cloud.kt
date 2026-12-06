@@ -581,6 +581,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             "trayHintShown", "lastSeenVersion", "skippedVersion", "deviceName", "connectedDevice", "stayConnected", "remoteControl",
             "auddToken", "lastfmKey", "lastfmSecret", "lastfmUser", "onboarded", "episodePositions", "alarmOn", "alarmMinute",
             "lyricsWidgetCorner", "lyricsWidgetOnTop", "discordAppId", "halloweenIcon", "winterIcon",
+            "navOrder", "navHidden", "sideMenuWide",
         )
 
         private fun b64(bytes: ByteArray) = Base64.UrlSafe.encode(bytes).trimEnd('=')

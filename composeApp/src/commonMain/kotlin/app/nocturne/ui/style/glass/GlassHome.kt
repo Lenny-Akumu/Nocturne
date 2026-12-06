@@ -359,7 +359,7 @@ private fun MixCard(mix: Mix, onPlay: (Mix) -> Unit) {
         )
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(mix.title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 26.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(mix.title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) 24.sp else 20.sp, lineHeight = 24.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (artists.isNotBlank()) Text(artists, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(10.dp))

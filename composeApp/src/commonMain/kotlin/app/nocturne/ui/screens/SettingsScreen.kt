@@ -364,17 +364,19 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Pure black", "AMOLED-friendly dark theme", Icons.Rounded.Contrast, s.pureBlack) { v -> set { it.copy(pureBlack = v) } }
                         Choice("Theme", Icons.Rounded.DarkMode, s.themeMode, ThemeMode.entries, { it.label }) { v -> set { it.copy(themeMode = v) } }
                         Header("Colors")
-                        Toggle(
+                        // Apple has no system accent we can read: the toggle would only hide the picker
+                        val dynSupported = remember { app.nocturne.platformKind == app.nocturne.PlatformKind.ANDROID || app.nocturne.ui.theme.platformAccentColor() != null }
+                        if (dynSupported) Toggle(
                             if (desktop) "Use Windows accent color" else "Dynamic color (Material You)",
                             if (desktop) "Follow your system accent" else "Colors from your wallpaper (Android 12+)",
                             Icons.Rounded.Wallpaper, s.dynamicColor,
                         ) { v -> set { it.copy(dynamicColor = v) } }
-                        if (s.dynamicColor && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL) {
+                        if (dynSupported && s.dynamicColor && s.designStyle == app.nocturne.data.DesignStyle.MATERIAL) {
                             Choice("Color source", Icons.Rounded.Palette, s.colorSource, listOf("system", "artwork"), {
                                 when (it) { "system" -> if (desktop) "System accent" else "System (Material You)"; else -> "Playing song" }
                             }) { v -> set { it.copy(colorSource = v) } }
                         }
-                        if (!s.dynamicColor) AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
+                        if (!s.dynamicColor || !dynSupported) AccentPicker(s.accentColor) { v -> set { it.copy(accentColor = v) } }
                         Choice("Color style", Icons.Rounded.Palette, s.colorStyle, listOf("TonalSpot", "Vibrant", "Expressive", "Fidelity", "Content", "Rainbow", "FruitSalad", "Neutral", "Monochrome"), {
                             when (it) { "TonalSpot" -> "Balanced"; "FruitSalad" -> "Fruit salad"; else -> it }
                         }) { v -> set { it.copy(colorStyle = v) } }
@@ -462,7 +464,10 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         OrderList(app.nocturne.ui.NavPrefs.all, { t(app.nocturne.ui.NavPrefs.label(it)) }, { sc ->
                             app.nocturne.ui.NavPrefs.icon(sc)?.let { Icon(it, null, Modifier.size(22.dp)) }
                         }) { v -> set { it.copy(navOrder = v.map(app.nocturne.ui.NavPrefs::key)) } }
-                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home }.forEach { sc ->
+                        // phones: Library has no other door, and Search only lives on Home in Material/Pixel/Glass
+                        val pc = app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP
+                        val searchOnHome = s.designStyle == DesignStyle.MATERIAL || s.designStyle == DesignStyle.PIXEL || s.designStyle == DesignStyle.GLASS
+                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home && (pc || it != app.nocturne.ui.Screen.Library) && (pc || searchOnHome || it != app.nocturne.ui.Screen.Search) }.forEach { sc ->
                             val k = app.nocturne.ui.NavPrefs.key(sc)
                             Toggle(t("Show %s", t(app.nocturne.ui.NavPrefs.label(sc))), null, app.nocturne.ui.NavPrefs.icon(sc), k !in s.navHidden) { v ->
                                 set { it.copy(navHidden = if (v) it.navHidden - k else it.navHidden + k) }

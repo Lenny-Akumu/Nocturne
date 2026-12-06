@@ -271,8 +271,10 @@ class PlayerController(
 
     /** Keeps what already played and the current song, swaps everything after it for [tracks]; plays them if nothing is on. */
     fun replaceUpcoming(tracks: List<Track>, title: String? = null) {
+        if (synced) return
         val cur = _state.value.current ?: return play(tracks, 0, title)
-        val add = filterExplicit(tracks).filter { it.key != cur.key }.distinctBy { it.key }
+        val heard = _state.value.queue.take(_state.value.index + 1).mapTo(HashSet()) { it.key }
+        val add = filterExplicit(tracks).filter { it.key !in heard }.distinctBy { it.key }
         if (add.isEmpty()) return
         radioJob?.cancel()
         _state.update { s -> s.copy(queue = s.queue.take(s.index + 1) + add, shuffle = false, smartShuffle = false, smartPicks = emptySet(), queueTitle = title ?: s.queueTitle) }

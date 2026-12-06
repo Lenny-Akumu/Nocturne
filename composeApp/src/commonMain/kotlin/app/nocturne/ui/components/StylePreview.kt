@@ -219,7 +219,7 @@ fun DesignGallery(selected: DesignStyle?, styles: List<DesignStyle?>, label: (De
                         ) { Icon(Icons.Rounded.Check, null, Modifier.size(15.dp), tint = cs.onPrimary) }
                     }
                     Text(label(st), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
-                    Text(hint(st), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, minLines = 2, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
+                    Text(hint(st), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 3, minLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 4.dp, bottom = 2.dp))
                 }
             }
         }

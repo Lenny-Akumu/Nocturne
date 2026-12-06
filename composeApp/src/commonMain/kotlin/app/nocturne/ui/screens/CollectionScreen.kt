@@ -161,7 +161,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val playing by graph.player.state.collectAsState()
     val active = p?.let { pg -> playing.current?.key?.let { k -> pg.tracks.indexOfFirst { it.key == k } } }?.takeIf { it >= 0 }
         ?.plus(if (header.type == CollectionType.ARTIST) 3 else 2)
-    LaunchedEffect(playing.queueTitle, active != null, p?.tracks?.size) {
+    LaunchedEffect(header.key, playing.queueTitle, active != null, p?.tracks?.size) {
         if (p != null && active != null && playing.queueTitle == header.displayTitle()) app.nocturne.data.RecentLists.played(header, p.tracks.size)
     }
     val topBar: @Composable () -> Unit = {

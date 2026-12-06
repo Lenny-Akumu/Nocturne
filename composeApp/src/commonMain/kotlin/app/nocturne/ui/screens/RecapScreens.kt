@@ -272,7 +272,9 @@ private fun PlaylistButtons(name: String, tracks: List<Track>, showOpen: Boolean
         FilledTonalButton(onClick = { graph.player.play(tracks, 0, name, shuffle = true) }) {
             Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp))
         }
-        FilledTonalButton(onClick = {
+        var saved by androidx.compose.runtime.remember(name, tracks) { androidx.compose.runtime.mutableStateOf(false) }
+        FilledTonalButton(enabled = !saved, onClick = {
+            saved = true
             graph.library.createPlaylist(name, tracks)
             graph.toast(t("Saved to your playlists"))
         }) {

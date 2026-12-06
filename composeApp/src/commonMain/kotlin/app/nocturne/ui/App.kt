@@ -258,7 +258,8 @@ private fun AppScaffold() {
         val caption = if (WindowChrome.bar != null) WindowChrome.height else 0.dp
         val wide = maxWidth >= 720.dp
         val hasPlayer = player.current != null
-        val sideWide = AppGraph.instance.settings.state.collectAsState().value.sideMenuWide
+        // small windows keep the slim menu so the content and player keep their room
+        val sideWide = AppGraph.instance.settings.state.collectAsState().value.sideMenuWide && maxWidth >= 1000.dp
         if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.ARCH) {
             ArchShell(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + caption, onExpand = { nav.playerExpanded = true })
         } else if (wide && LocalDesignStyle.current == app.nocturne.data.DesignStyle.TERMINAL) {

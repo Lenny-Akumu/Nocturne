@@ -106,12 +106,15 @@ fun VibePadScreen(padding: PaddingValues) {
         job = scope.launch {
             busy = true
             val q = queryFor(v)
-            val mix = runCatching {
+            val mix = try {
                 if (VibeState.fresh) {
                     val heard = graph.library.state.value.playCounts.keys
-                    buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, "", listOf(q, "$q 2026", "$q new"))).filter { it.key !in heard }
+                    buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, "", listOf(q, "$q ${1970 + app.nocturne.nowMillis() / 31_556_952_000L}", "$q new"))).filter { it.key !in heard }
                 } else buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, q))
-            }.getOrDefault(emptyList())
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                emptyList()
+            }
             busy = false
             if (mix.isEmpty()) { graph.toast(t("Couldn't build this mix right now")); return@launch }
             VibeState.tracks = mix
@@ -160,7 +163,7 @@ fun VibePadScreen(padding: PaddingValues) {
             ) { Icon(Icons.Rounded.PlayArrow, t("Play"), Modifier.size(24.dp), tint = cs.onPrimary) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
-            val side = min(maxWidth, 360.dp)
+            val side = min(min(maxWidth, 360.dp), maxHeight * 0.55f)
             Pad(shown, VibeState.trail, Modifier.align(Alignment.Center).width(maxWidth).height(side), onMove = { drag = it }, onUp = { drag = null; commit(it) })
         }
     }

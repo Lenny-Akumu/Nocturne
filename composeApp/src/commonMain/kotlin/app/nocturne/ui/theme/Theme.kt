@@ -369,7 +369,8 @@ fun NocturneTheme(
     if (style != DesignStyle.MATERIAL && seedOverride == null) {
         // Keep a user-picked accent, default to the icon violet.
         val picked = systemAccent ?: if (settings.accentColor != DefaultAccent) Color(settings.accentColor) else if (dark) IconVioletDark else IconViolet
-        val styled = rememberDynamicColorScheme(seedColor = picked, isDark = dark, isAmoled = settings.pureBlack, style = userStyle).primary
+        val pickedScheme = rememberDynamicColorScheme(seedColor = picked, isDark = dark, isAmoled = settings.pureBlack, style = userStyle)
+        val styled = pickedScheme.primary
         val accent = if (userStyle == PaletteStyle.TonalSpot) picked else styled
         val custom = accent.takeIf { systemAccent != null || settings.accentColor != DefaultAccent || userStyle != PaletteStyle.TonalSpot }
         scheme = when (style) {
@@ -378,7 +379,8 @@ fun NocturneTheme(
             DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom)
             DesignStyle.LINUX -> linuxColorScheme(scheme, custom)
             // own Sweetie palette until the user picks colors (wallpaper, accent, palette style), then M3 in pixels
-            DesignStyle.PIXEL -> if (custom != null) app.nocturne.ui.style.pixel.pixelFromScheme(scheme, dark)
+            DesignStyle.PIXEL -> if (platformScheme != null) app.nocturne.ui.style.pixel.pixelFromScheme(scheme, dark)
+                else if (custom != null) app.nocturne.ui.style.pixel.pixelFromScheme(pickedScheme, dark)
                 else app.nocturne.ui.style.pixel.pixelColorScheme(scheme, app.nocturne.ui.style.pixel.pixelVariant(dark)).let {
                     if (dark && settings.pureBlack) it.copy(background = Color.Black, surface = Color.Black, surfaceContainerLowest = Color.Black, surfaceDim = Color.Black) else it
                 }

@@ -94,7 +94,7 @@ suspend fun buildMoodMix(mood: Mood): List<Track> = coroutineScope {
             async { runCatching { yt.search(q, SearchFilter.SONGS).mapNotNull { (it as? MediaEntry.Song)?.track }.take(6) }.getOrDefault(emptyList()) }
         }.awaitAll()
         val mixed = buildList { for (i in 0 until 6) hits.forEach { l -> l.getOrNull(i)?.let(::add) } }
-        return@coroutineScope mixed.distinctBy { it.key }
+        return@coroutineScope mixed.filterNot { g.library.isBlocked(it) }.distinctBy { it.key }
     }
     val artists = g.library.state.value.plays.flatMap { it.a.split(", ") }.filter { it.isNotBlank() }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3).map { it.key }
@@ -127,7 +127,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
                     val go = {
                         busy = m.title
                         scope.launch {
-                            val mix = runCatching { buildMoodMix(m) }.getOrDefault(emptyList())
+                            val mix = try { buildMoodMix(m) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; emptyList() }
                             busy = null
                             if (mix.isNotEmpty()) player.play(mix, 0, t(m.title)) else AppGraph.instance.toast(t("Couldn't build this mix right now"))
                         }
@@ -165,12 +165,14 @@ private fun MoodPill(m: Mood, busy: String?, go: () -> Unit) {
 @Composable
 private fun PadPill() {
     val cs = MaterialTheme.colorScheme
-    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "pad").animateFloat(
+    val breathe = app.nocturne.ui.ambientMotion()
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "pad").animateFloat(
         initialValue = 0.25f, targetValue = 0.7f,
         animationSpec = 
 androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse),
         label = "glow",
     )
+    val glow = if (breathe) pulse else 0.5f
     val shape = pxCircle
     Row(
         Modifier.height(52.dp)

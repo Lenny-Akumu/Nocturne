@@ -22,7 +22,7 @@ object RecentLists {
     fun played(ref: CollectionRef, count: Int) {
         if (ref.type != CollectionType.PLAYLIST && ref.type != CollectionType.LOCAL) return
         val now = state.value
-        if (now.firstOrNull()?.ref?.key == ref.key && now.first().count == count) return
+        if (now.firstOrNull() == RecentList(ref, count)) return
         state.value = (listOf(RecentList(ref, count)) + now.filter { it.ref.key != ref.key }).take(12)
         saver.schedule()
     }
