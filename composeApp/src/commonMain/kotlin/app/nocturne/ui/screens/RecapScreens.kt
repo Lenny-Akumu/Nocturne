@@ -243,8 +243,8 @@ fun RecapScreen(id: String, padding: PaddingValues) {
             items(r.tracks.take(50).size) { i ->
                 val (track, n) = r.tracks[i]
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TrackRow(track, onClick = { graph.player.play(tracks, i, name) }, modifier = Modifier.weight(1f).padding(start = 4.dp), index = i + 1)
-                    Text("×$n", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 18.dp))
+                    Box(Modifier.weight(1f).padding(start = 4.dp)) { TrackRow(track, onClick = { graph.player.play(tracks, i, name) }, index = i + 1) }
+                    Text("×$n", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 18.dp))
                 }
             }
         }

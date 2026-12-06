@@ -115,7 +115,8 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
                             }
                             Spacer(Modifier.height(6.dp))
                             Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(t("%s plays", count), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("$count", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(t("plays"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -127,8 +128,9 @@ fun StatsView(padding: PaddingValues, header: androidx.compose.foundation.lazy.L
                 topTracks.forEachIndexed { i, (track, n) ->
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TrackRow(track, onClick = { graph.player.play(topTracks.map { it.first }, i, t("Top tracks")) }, modifier = Modifier.weight(1f), index = i + 1)
-                            Text("×$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+                            // the row sits inside swipe actions, so the weight goes on a wrapper
+                            Box(Modifier.weight(1f)) { TrackRow(track, onClick = { graph.player.play(topTracks.map { it.first }, i, t("Top tracks")) }, index = i + 1) }
+                            Text("×$n", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
                         }
                         Box(Modifier.padding(start = 12.dp, end = 4.dp, bottom = 4.dp).fillMaxWidth().height(3.dp).clip(pxCircle).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))) {
                             Box(Modifier.fillMaxWidth(n / top).height(3.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)))
