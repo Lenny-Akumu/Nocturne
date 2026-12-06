@@ -83,6 +83,7 @@ class QaShots {
         val wanted = env("QA_SCREENS")
         val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800), "tall" to (1280 to 1500)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it != "tall") }
         for ((sizeName, wh) in sizes) {
+            System.getenv("QA_WALL")?.let { app.nocturne.data.AppBackground.set(java.io.File(it).readBytes()) }
             val scene = ImageComposeScene(wh.first, wh.second, Density(1f)) { App() }
             try {
                 for (style in styles) for (theme in themes) {

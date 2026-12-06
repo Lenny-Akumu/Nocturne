@@ -112,7 +112,7 @@ internal fun TuiBox(
 ) {
     val cs = MaterialTheme.colorScheme
     Box(modifier.padding(top = 10.dp)) {
-        Box(Modifier.matchParentSize().border(1.dp, if (focused) cs.primary.copy(alpha = 0.7f) else cs.outline))
+        Box(Modifier.matchParentSize().background(cs.background.copy(alpha = 0.82f)).border(1.dp, if (focused) cs.primary.copy(alpha = 0.7f) else cs.outline))
         Box(Modifier.fillMaxWidth().padding(if (pad) PaddingValues(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp) else PaddingValues(top = 12.dp, start = 1.dp, end = 1.dp, bottom = 1.dp)), content = content)
         Text(
             title, style = MaterialTheme.typography.labelLarge, color = cs.secondary,

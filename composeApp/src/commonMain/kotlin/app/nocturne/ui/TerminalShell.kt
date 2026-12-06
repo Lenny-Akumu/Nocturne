@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -102,11 +104,11 @@ internal fun TerminalShell(top: Dp, onExpand: () -> Unit) {
 private fun TabKeys() {
     val nav = AppGraph.instance.navigator
     val cs = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         (sideTabs + settingsTab).forEach { tab ->
             val on = nav.currentTab == tab.screen
             Text(
-                t(tab.label).lowercase(), style = MaterialTheme.typography.labelLarge,
+                t(tab.label).lowercase(), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false,
                 color = if (on) cs.primary else cs.onSurfaceVariant,
                 modifier = Modifier.clickable { nav.selectTab(tab.screen) }.padding(horizontal = 4.dp),
             )
@@ -125,7 +127,8 @@ internal fun TermBox(
 ) {
     val cs = MaterialTheme.colorScheme
     Box(modifier.padding(top = 11.dp)) {
-        Box(Modifier.matchParentSize().border(1.dp, cs.outline, RoundedCornerShape(10.dp)))
+        // solid enough to read over a wallpaper; invisible on the plain background
+        Box(Modifier.matchParentSize().clip(RoundedCornerShape(10.dp)).background(cs.background.copy(alpha = 0.82f)).border(1.dp, cs.outline, RoundedCornerShape(10.dp)))
         Box(Modifier.fillMaxWidth().padding(if (pad) PaddingValues(start = 14.dp, end = 14.dp, top = 16.dp, bottom = 10.dp) else PaddingValues(start = 2.dp, end = 2.dp, top = 14.dp, bottom = 2.dp)), content = content)
         Row(Modifier.fillMaxWidth().offset(y = (-11).dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = color, modifier = Modifier.background(cs.background).padding(horizontal = 6.dp))
