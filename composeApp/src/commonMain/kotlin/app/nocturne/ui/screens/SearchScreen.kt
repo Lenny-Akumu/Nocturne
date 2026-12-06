@@ -357,6 +357,9 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 }
             }
             s.error != null -> MessageBox(Icons.Rounded.SearchOff, "Something went wrong", s.error)
+            // Spotify's catalog only answers a connected account
+            s.results.isNullOrEmpty() && s.source == app.nocturne.model.Source.SPOTIFY && !graph.spotify.isConfigured ->
+                MessageBox(Icons.Rounded.SearchOff, "Connect Spotify", "Connect Spotify in Settings → Accounts")
             s.results.isNullOrEmpty() -> MessageBox(Icons.Rounded.SearchOff, "No results", "Try another source or filter.")
             else -> {
                 val results = s.results.orEmpty()
