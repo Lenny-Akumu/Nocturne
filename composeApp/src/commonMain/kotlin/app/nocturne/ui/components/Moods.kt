@@ -4,6 +4,8 @@ import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -119,7 +121,8 @@ fun MoodRow(modifier: Modifier = Modifier) {
         Text(t("Moods"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 8.dp))
         val state = rememberLazyListState()
         Box {
-            LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyRow(state = state, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (!app.nocturne.ui.christian.Christian.active) item(key = "pad") { PadPill() }
                 items(if (app.nocturne.ui.christian.Christian.active) listOf(Repentance) + Moods else Moods, key = { it.title }) { m ->
                     val go = {
                         busy = m.title
@@ -155,5 +158,42 @@ private fun MoodPill(m: Mood, busy: String?, go: () -> Unit) {
         }
         Spacer(Modifier.width(10.dp))
         Text(t(m.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
+    }
+}
+
+// opens the vibe pad; a soft glow around it breathes in and out
+@Composable
+private fun PadPill() {
+    val cs = MaterialTheme.colorScheme
+    val glow by androidx.compose.animation.core.rememberInfiniteTransition(label = "pad").animateFloat(
+        initialValue = 0.25f, targetValue = 0.7f,
+        animationSpec = 
+androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "glow",
+    )
+    val shape = pxCircle
+    Row(
+        Modifier.height(52.dp)
+            .drawBehind {
+                val spread = 5.dp.toPx()
+                drawRoundRect(
+                    cs.primary.copy(alpha = glow * 0.35f),
+                    topLeft = androidx.compose.ui.geometry.Offset(-spread, -spread),
+                    size = androidx.compose.ui.geometry.Size(size.width + spread * 2, size.height + spread * 2),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2 + spread),
+                )
+            }
+            .clip(shape).background(cs.surfaceContainerHigh)
+            .border(1.5.dp, cs.primary.copy(alpha = 0.35f + glow * 0.5f), shape)
+            .clickable { AppGraph.instance.navigator.push(app.nocturne.ui.Screen.VibePad) }
+            .padding(start = 6.dp, end = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(pxCircle).background(Brush.sweepGradient(listOf(Color(0xFF2B6CFF), Color(0xFFFF3D7F), Color(0xFFFFB02E), Color(0xFF1AA39A), Color(0xFF2B6CFF)))),
+            contentAlignment = Alignment.Center,
+        ) { Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White)) }
+        Spacer(Modifier.width(10.dp))
+        Text(t("Vibe pad"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
     }
 }

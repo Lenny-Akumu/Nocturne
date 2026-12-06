@@ -64,6 +64,7 @@ class QaShots {
             add(Shot("set-" + c.name.lowercase()) { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Settings); it.navigator.push(Screen.SettingsPage(c)) })
         }
         add(Shot("history") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.History) })
+        add(Shot("vibe") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.VibePad) })
     }
 
     @Test

@@ -19,6 +19,7 @@ sealed interface Screen {
     data object Recaps : Screen
     data object History : Screen
     data class Recap(val id: String) : Screen
+    data object VibePad : Screen
     data class Tracks(val title: String, val subtitle: String, val tracks: List<app.nocturne.model.Track>) : Screen
 }
 

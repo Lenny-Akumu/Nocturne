@@ -269,6 +269,17 @@ class PlayerController(
         fetchRadio(track, replace = true)
     }
 
+    /** Keeps what already played and the current song, swaps everything after it for [tracks]; plays them if nothing is on. */
+    fun replaceUpcoming(tracks: List<Track>, title: String? = null) {
+        val cur = _state.value.current ?: return play(tracks, 0, title)
+        val add = filterExplicit(tracks).filter { it.key != cur.key }.distinctBy { it.key }
+        if (add.isEmpty()) return
+        radioJob?.cancel()
+        _state.update { s -> s.copy(queue = s.queue.take(s.index + 1) + add, shuffle = false, smartShuffle = false, smartPicks = emptySet(), queueTitle = title ?: s.queueTitle) }
+        originalOrder = _state.value.queue
+        queueChanged()
+    }
+
     /** Inserts right after the current track (moving copies already queued); starts playback on an empty queue. False if nothing changed. */
     fun playNext(tracks: List<Track>): Boolean = enqueue(tracks, next = true)
 

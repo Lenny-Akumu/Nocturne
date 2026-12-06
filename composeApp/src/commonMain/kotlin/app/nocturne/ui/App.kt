@@ -406,6 +406,7 @@ internal fun ScreenHost(padding: PaddingValues) {
                     Screen.History -> app.nocturne.ui.screens.HistoryScreen(inner)
                     is Screen.Recap -> app.nocturne.ui.screens.RecapScreen(screen.id, inner)
                     is Screen.Tracks -> app.nocturne.ui.screens.TracksScreen(screen, inner)
+                    Screen.VibePad -> app.nocturne.ui.screens.VibePadScreen(inner)
                 }
             }
         }
