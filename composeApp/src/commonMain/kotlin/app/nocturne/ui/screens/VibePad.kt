@@ -78,6 +78,15 @@ private fun queryFor(v: Vibe): String {
 }
 
 /** Remembered across visits so coming back shows the same point and list. */
+private val compilation = Regex(
+    "\\b(full album|playlist|compilation|non-?stop|jukebox|megamix|top \\d+ songs|\\d+ (songs|tracks|hours?|hrs?)|1 ?hr)\\b|\\d+\\s*-\\s*\\d+\\s*min",
+    RegexOption.IGNORE_CASE,
+)
+
+/** No hour-long uploads or song bundles: at most 7 minutes, and nothing titled like a compilation. */
+private fun singleSong(t: Track): Boolean =
+    t.durationMs <= 7 * 60_000L && !compilation.containsMatchIn(t.title)
+
 private object VibeState {
     var vibe by mutableStateOf<Vibe?>(null)
     val trail = mutableStateListOf<Vibe>()
@@ -115,6 +124,7 @@ fun VibePadScreen(padding: PaddingValues) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 emptyList()
             }
+            .filter(::singleSong)
             busy = false
             if (mix.isEmpty()) { graph.toast(t("Couldn't build this mix right now")); return@launch }
             VibeState.tracks = mix
