@@ -391,9 +391,10 @@ fun NocturneTheme(
         val custom = accent.takeIf { systemAccent != null || settings.accentColor != DefaultAccent || userStyle != PaletteStyle.TonalSpot }
         scheme = when (style) {
             DesignStyle.GLASS -> iosColorScheme(scheme, dark, accent)
-            DesignStyle.ARCH -> archColorScheme(scheme, dark, custom)
-            DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom)
-            DesignStyle.LINUX -> linuxColorScheme(scheme, custom)
+            // a dark picked color would vanish on these dark panes: lift it like Glass does
+            DesignStyle.ARCH -> archColorScheme(scheme, dark, custom?.let { if (dark) liftFor(it, Color(0xFF282828)) else it })
+            DesignStyle.TERMINAL -> terminalColorScheme(scheme, custom?.let { liftFor(it, Color(0xFF1E1E2E)) })
+            DesignStyle.LINUX -> linuxColorScheme(scheme, custom?.let { liftFor(it, Color(0xFF1A1220)) })
             // own Sweetie palette until the user picks colors (wallpaper, accent, palette style), then M3 in pixels
             DesignStyle.PIXEL -> if (platformScheme != null) app.nocturne.ui.style.pixel.pixelFromScheme(scheme, dark)
                 else if (custom != null) app.nocturne.ui.style.pixel.pixelFromScheme(pickedScheme, dark)

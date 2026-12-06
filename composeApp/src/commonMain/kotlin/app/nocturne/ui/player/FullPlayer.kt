@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import androidx.compose.foundation.layout.heightIn
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -581,7 +583,7 @@ private fun SleepTimerDialog(onDismiss: () -> Unit) {
         icon = { Icon(Icons.Rounded.Bedtime, null) },
         title = { Text(t("Sleep timer")) },
         text = {
-            Column {
+            Column(Modifier.heightIn(max = 380.dp).scrollWithBar(androidx.compose.foundation.rememberScrollState())) {
                 listOf(5, 15, 30, 45, 60, 90).forEach { m ->
                     TextButton(onClick = { player.setSleepTimer(m); onDismiss() }, modifier = Modifier.fillMaxWidth()) { Text(t("%s minutes", m)) }
                 }

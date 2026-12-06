@@ -1,5 +1,7 @@
 package app.nocturne.ui.components
 
+import app.nocturne.ui.kit.windowHeightCap
+import app.nocturne.ui.components.scrollWithBar
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -134,7 +136,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
         val close: () -> Unit = { if (glass) { closing = true } else { target = null } }
         val anchor = remember(track, ctx) { GlassTouch.last }
         val body: @Composable () -> Unit = {
-            Column(if (glass || own) Modifier else Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(if (glass || own) Modifier else Modifier.windowHeightCap(0.9f).scrollWithBar(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 if (own) app.nocturne.ui.player.StyledMenuHeader(menuStyle, track)
                 else Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Artwork(track.artworkUrl, Modifier.size(56.dp), pxRound(10.dp))

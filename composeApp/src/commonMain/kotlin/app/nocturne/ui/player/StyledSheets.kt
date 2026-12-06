@@ -1,5 +1,6 @@
 package app.nocturne.ui.player
 
+import app.nocturne.ui.wheelRoot
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speaker
 import app.nocturne.data.enabled
@@ -95,7 +96,7 @@ private val TMuted = Color(0xFF7F849C)
 @Composable
 private fun Popup(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.padding(16.dp)) { content() }
+        Box(Modifier.wheelRoot().padding(16.dp)) { content() }
     }
 }
 

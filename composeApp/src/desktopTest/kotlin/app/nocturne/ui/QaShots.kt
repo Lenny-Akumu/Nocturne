@@ -65,6 +65,7 @@ class QaShots {
         }
         add(Shot("history") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.History) })
         add(Shot("audio") { app.nocturne.ui.PromoShot.open = System.getenv("QA_PROMO") ?: "eq"; it.navigator.selectTab(Screen.Home); it.navigator.playerExpanded = true })
+        add(Shot("recap") { g -> g.navigator.selectTab(Screen.Home); app.nocturne.data.Recaps.available(g.library).firstOrNull()?.let { p -> g.navigator.push(Screen.Recap(p.id)) } })
         add(Shot("vibe") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.VibePad) })
     }
 
