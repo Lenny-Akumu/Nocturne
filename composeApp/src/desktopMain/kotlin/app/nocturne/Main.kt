@@ -297,7 +297,8 @@ private fun launchApp() {
                 val listener = java.awt.event.AWTEventListener { ev ->
                     val me = ev as? java.awt.event.MouseEvent ?: return@AWTEventListener
                     if (me.id != java.awt.event.MouseEvent.MOUSE_PRESSED || me is java.awt.event.MouseWheelEvent) return@AWTEventListener
-                    if (javax.swing.SwingUtilities.getWindowAncestor(me.component) !== window && me.component !== window) return@AWTEventListener
+                    val src = me.component ?: return@AWTEventListener
+                    if (src !== window && javax.swing.SwingUtilities.getWindowAncestor(src) !== window) return@AWTEventListener
                     when (MouseNav.of(me.button)) {
                         MouseNav.Nav.BACK -> javax.swing.SwingUtilities.invokeLater { graph.navigator.back() }
                         MouseNav.Nav.FORWARD -> javax.swing.SwingUtilities.invokeLater { graph.navigator.forward() }
