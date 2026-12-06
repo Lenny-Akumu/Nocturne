@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.AssistChip
@@ -356,7 +357,9 @@ private fun MixesRow(onPlay: (List<Track>, String) -> Unit) {
         LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             items(mixes) { (title, tracks) ->
                 Column(
-                    Modifier.width(100.dp).clip(pxRound(20.dp)).combinedClickable(onClick = { onPlay(tracks, t(title)) }).padding(6.dp),
+                    Modifier.width(100.dp).clip(pxRound(20.dp))
+                        .combinedClickable(onClick = { app.nocturne.AppGraph.instance.navigator.push(app.nocturne.ui.Screen.Tracks(t(title), t("Your mixes"), tracks)) })
+                        .padding(6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     val arts = tracks.mapNotNull { it.artworkUrl }.distinct().take(4)
@@ -365,6 +368,11 @@ private fun MixesRow(onPlay: (List<Track>, String) -> Unit) {
                             Row { Artwork(arts[0], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[1], Modifier.size(42.dp), pxRound(0.dp)) }
                             Row { Artwork(arts[2], Modifier.size(42.dp), pxRound(0.dp)); Artwork(arts[3], Modifier.size(42.dp), pxRound(0.dp)) }
                         } else Artwork(arts.firstOrNull(), Modifier.fillMaxSize(), pxCircle)
+                        Box(
+                            Modifier.align(Alignment.BottomEnd).size(30.dp).clip(pxCircle).background(cs.primary)
+                                .combinedClickable(onClick = { onPlay(tracks, t(title)) }),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.PlayArrow, t("Play"), Modifier.size(18.dp), tint = cs.onPrimary) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(t(title), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

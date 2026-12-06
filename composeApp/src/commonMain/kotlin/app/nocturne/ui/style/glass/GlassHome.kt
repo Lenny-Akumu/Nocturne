@@ -1,5 +1,6 @@
 package app.nocturne.ui.style.glass
 
+import androidx.compose.ui.zIndex
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.seasonalStop
 import app.nocturne.ui.demo
@@ -263,20 +264,40 @@ private fun MixCarousel(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
 @Composable
 private fun MixPager(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
     val pager = rememberPagerState(pageCount = { mixes.size })
-    Column(Modifier.padding(top = 14.dp)) {
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxWidth().height(196.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            pageSpacing = 10.dp,
-            key = { mixes[it].title },
-        ) { page -> MixCard(mixes[page], onPlay) }
-        if (mixes.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
-            val cs = MaterialTheme.colorScheme
-            mixes.indices.forEach { i ->
-                val on = pager.currentPage == i
-                val w by animateDpAsState(if (on) 18.dp else 6.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "dot")
-                Box(Modifier.padding(horizontal = 3.dp).size(w, 6.dp).clip(CircleShape).background(if (on) cs.onSurface else cs.onSurface.copy(alpha = 0.25f)))
+    // cover-flow deck: the middle card faces you, neighbours turn away and shrink
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        val cardW = 230.dp
+        val side = ((maxWidth - cardW) / 2).coerceAtLeast(0.dp)
+        Column {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxWidth().height(300.dp),
+                contentPadding = PaddingValues(horizontal = side),
+                pageSpacing = (-34).dp,
+                beyondViewportPageCount = 2,
+                key = { mixes[it].title },
+            ) { page ->
+                Box(
+                    Modifier.fillMaxSize()
+                        .zIndex(-kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction))
+                        .graphicsLayer {
+                            val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-2f, 2f)
+                            val a = kotlin.math.abs(off).coerceAtMost(1f)
+                            rotationY = off * 38f
+                            cameraDistance = 14f * density
+                            val k = 1f - 0.16f * a
+                            scaleX = k; scaleY = k
+                            alpha = 1f - 0.35f * a
+                        },
+                ) { MixCard(mixes[page], onPlay) }
+            }
+            if (mixes.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
+                val cs = MaterialTheme.colorScheme
+                mixes.indices.forEach { i ->
+                    val on = pager.currentPage == i
+                    val w by animateDpAsState(if (on) 18.dp else 6.dp, spring(dampingRatio = 0.7f, stiffness = 500f), label = "dot")
+                    Box(Modifier.padding(horizontal = 3.dp).size(w, 6.dp).clip(CircleShape).background(if (on) cs.onSurface else cs.onSurface.copy(alpha = 0.25f)))
+                }
             }
         }
     }
@@ -293,7 +314,9 @@ private fun MixCard(mix: Mix, onPlay: (Mix) -> Unit) {
         Modifier.fillMaxSize()
             .graphicsLayer { val s = 1f - 0.03f * press.value; scaleX = s; scaleY = s }
             .clip(shape)
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClick = { onPlay(mix) }),
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClick = {
+                app.nocturne.AppGraph.instance.navigator.push(app.nocturne.ui.Screen.Tracks(mix.title, artists, mix.tracks))
+            }),
     ) {
         if (arts.size >= 4) Row(Modifier.fillMaxSize()) {
             arts.chunked(2).forEach { pair ->
@@ -310,7 +333,7 @@ private fun MixCard(mix: Mix, onPlay: (Mix) -> Unit) {
         )
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text(mix.title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(mix.title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, lineHeight = 26.sp), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (artists.isNotBlank()) Text(artists, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(10.dp))
