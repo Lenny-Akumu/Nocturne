@@ -52,6 +52,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.GraphicEq
+import app.nocturne.data.on
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -271,6 +273,11 @@ internal fun AuroraIsland(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                 val liked = library.liked.any { it.key == track.key }
                 Glyph(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like", if (liked) cs.primary else cs.onSurfaceVariant) { graph.toggleLike(track) }
                 if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) {
+                    if (app.nocturne.data.Feature.EQUALIZER.on()) {
+                        var eq by remember { mutableStateOf(false) }
+                        Glyph(Icons.Rounded.GraphicEq, "Equalizer and speed", if (settings.eqEnabled || settings.playbackSpeed != 1f) cs.primary else cs.onSurfaceVariant, 18.dp) { eq = true }
+                        if (eq) app.nocturne.ui.player.AudioPanel { eq = false }
+                    }
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.padding(start = 6.dp, end = 6.dp).size(18.dp), tint = cs.onSurfaceVariant)
                     var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
                     GlowBar(vol, Modifier.width(110.dp)) { vol = it; graph.player.setVolume(it) }

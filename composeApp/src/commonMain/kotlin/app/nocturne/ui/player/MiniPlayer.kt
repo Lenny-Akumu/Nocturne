@@ -59,6 +59,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import app.nocturne.data.on
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -190,6 +193,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
             PlayPauseButton(state.isPlaying, graph.player::toggle, buffering = state.isBuffering)
             TransportButton(Icons.Rounded.SkipNext, "Next", graph.player::next, glassIcon = Icons.Rounded.FastForward)
             if (wide && app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) {
+                EqBarButton(settings)
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
@@ -249,7 +253,9 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
                 )
                 Spacer(Modifier.width(14.dp))
             }
+            EqBarButton(settings)
             if (showSlider) {
+                Spacer(Modifier.width(6.dp))
                 Icon(Icons.AutoMirrored.Rounded.VolumeUp, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
                 var vol by remember(settings.volume) { mutableFloatStateOf(settings.volume) }
                 PlayerVolumeSlider(vol, { vol = it; graph.player.setVolume(it) }, Modifier.widthIn(max = 140.dp).width(120.dp))
@@ -258,6 +264,22 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
         }
     }
     }
+}
+
+@Composable
+private fun EqBarButton(settings: app.nocturne.data.Settings) {
+    if (!app.nocturne.data.Feature.EQUALIZER.on()) return
+    var open by remember { mutableStateOf(false) }
+    val on = settings.eqEnabled || settings.playbackSpeed != 1f
+    TransportButton(Icons.Rounded.GraphicEq, "Equalizer and speed", { open = true },
+        tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+    if (open) AudioPanel { open = false }
+}
+
+@Composable
+internal fun AudioPanel(onDismiss: () -> Unit) {
+    val style = app.nocturne.ui.kit.LocalDesignStyle.current
+    if (style.hasOwnPlayer()) StyledAudioPopup(style, onDismiss) else AudioSheet(onDismiss)
 }
 
 private fun fmtTime(ms: Long): String {
