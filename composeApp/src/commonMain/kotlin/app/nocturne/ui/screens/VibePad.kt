@@ -71,6 +71,38 @@ private val grid = listOf(
     listOf("sad slow songs", "calm ambient", "happy acoustic chill"),
 )
 
+// mood words per cell, to pair with the genres you like
+private val moodWords = listOf(
+    listOf("aggressive", "energetic", "upbeat"),
+    listOf("melancholic", "chill", "feel good"),
+    listOf("sad slow", "calm", "happy"),
+)
+
+private fun moodFor(v: Vibe): String {
+    val col = if (v.x < -0.33f) 0 else if (v.x > 0.33f) 2 else 1
+    val row = if (v.y > 0.33f) 0 else if (v.y < -0.33f) 2 else 1
+    return moodWords[row][col]
+}
+
+private val genreWords = listOf(
+    "phonk", "drift phonk", "hardstyle", "hardtekk", "hoodtrap", "trap", "drill", "funk", "brazilian funk", "montagem",
+    "hyperpop", "rage", "emo rap", "rap", "hip hop", "lofi", "lo-fi", "synthwave", "darkwave", "witch house", "nightcore",
+    "dubstep", "drum and bass", "dnb", "techno", "house", "edm", "metalcore", "metal", "rock", "punk", "indie", "pop",
+    "r&b", "jazz", "k-pop", "jpop", "anime", "breakcore", "jersey club", "reggaeton", "afrobeats", "country", "classical",
+)
+
+/** Genres that show up most in your liked songs (titles, albums), best first. */
+private fun likedGenres(liked: List<Track>): List<String> {
+    val counts = HashMap<String, Int>()
+    liked.takeLast(400).forEach { t ->
+        val text = (t.title + " " + (t.album ?: "")).lowercase()
+        genreWords.filter { g -> Regex("\\b" + Regex.escape(g) + "\\b").containsMatchIn(text) }
+            .let { hits -> hits.filterNot { h -> hits.any { it != h && it.contains(h) } } }
+            .forEach { counts[it] = (counts[it] ?: 0) + 1 }
+    }
+    return counts.entries.filter { it.value >= 2 }.sortedByDescending { it.value }.take(3).map { it.key }
+}
+
 private fun queryFor(v: Vibe): String {
     val col = if (v.x < -0.33f) 0 else if (v.x > 0.33f) 2 else 1
     val row = if (v.y > 0.33f) 0 else if (v.y < -0.33f) 2 else 1
@@ -115,11 +147,19 @@ fun VibePadScreen(padding: PaddingValues) {
         job = scope.launch {
             busy = true
             val q = queryFor(v)
+            val lib = graph.library.state.value
+            // your genres from liked songs, in the mood of the dot
+            val genres = likedGenres(lib.liked).map { "${moodFor(v)} $it" }
             val mix = try {
                 if (VibeState.fresh) {
-                    val heard = graph.library.state.value.playCounts.keys
-                    buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, "", listOf(q, "$q ${1970 + app.nocturne.nowMillis() / 31_556_952_000L}", "$q new"))).filter { it.key !in heard }
-                } else buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, q))
+                    val heard = lib.playCounts.keys
+                    buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, "", listOf(q, "$q ${1970 + app.nocturne.nowMillis() / 31_556_952_000L}", "$q new") + genres)).filter { it.key !in heard }
+                } else {
+                    val base = buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, q))
+                    val mine = if (genres.isEmpty()) emptyList() else buildMoodMix(Mood(title, Icons.Rounded.PlayArrow, 0, 0, "", genres))
+                    // half from your genres, half from the mood and your artists
+                    buildList { for (i in 0 until maxOf(base.size, mine.size)) { mine.getOrNull(i)?.let(::add); base.getOrNull(i)?.let(::add) } }.distinctBy { it.key }
+                }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 emptyList()
