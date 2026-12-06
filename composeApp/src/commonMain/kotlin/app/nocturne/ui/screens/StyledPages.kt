@@ -255,18 +255,8 @@ internal fun ArchHome(contentPadding: PaddingValues, listState: LazyListState, r
 
 @Composable
 private fun MixesBox(mixes: List<Pair<String, List<Track>>>, play: (List<Track>, Int, String?) -> Unit, modifier: Modifier = Modifier) {
-    val cs = MaterialTheme.colorScheme
     StyledBox(t("Your mixes"), modifier) {
-        mixes.forEach { (name, tracks) ->
-            Row(
-                Modifier.fillMaxWidth().clickable { app.nocturne.AppGraph.instance.navigator.push(app.nocturne.ui.Screen.Tracks(t(name), t("Your mixes"), tracks)) }.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("» " + t(name), color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text(t("%s songs", tracks.size), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                Text("[▶]", color = cs.primary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp).clickable { play(tracks, 0, t(name)) })
-            }
-        }
+        app.nocturne.ui.style.glass.SharedMixCarousel(mixes) { tracks, title -> play(tracks, 0, title) }
     }
 }
 

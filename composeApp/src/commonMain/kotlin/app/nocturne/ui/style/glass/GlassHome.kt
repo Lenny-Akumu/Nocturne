@@ -251,6 +251,15 @@ private fun rememberMixes(): List<Mix> {
     )
 }
 
+/** The same mix carousel for every design. */
+@Composable
+fun SharedMixCarousel(mixes: List<Pair<String, List<Track>>>, onPlay: (List<Track>, String) -> Unit) {
+    if (mixes.isEmpty()) return
+    val k = t("Your mixes")
+    val list = mixes.map { (title, tracks) -> Mix(t(title), k, tracks) }
+    MixCarousel(list) { m -> onPlay(m.tracks, m.title) }
+}
+
 @Composable
 private fun MixCarousel(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
     val deck = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.mixDeck
