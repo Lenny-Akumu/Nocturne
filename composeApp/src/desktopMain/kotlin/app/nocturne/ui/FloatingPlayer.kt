@@ -129,7 +129,10 @@ fun FloatingPlayerWindow() {
     val anchor = settings.floatingAnchor
     // a saved spot on a monitor that's gone now: back to the default on the main one
     // monitors left of or above the main one have negative coordinates, so "unset" is MIN_VALUE
-    val unset = settings.floatingX == Int.MIN_VALUE || Screens.containing(settings.floatingX, settings.floatingY) == null
+    val unset = settings.floatingX == Int.MIN_VALUE || !Screens.onAny(run {
+        val gw = (340 * scale).toInt()
+        java.awt.Rectangle(when (anchor) { 0 -> settings.floatingX; 2 -> settings.floatingX - gw; else -> settings.floatingX - gw / 2 }, settings.floatingY, gw, (64 * scale).toInt())
+    })
     val ax = if (unset) bounds.x + bounds.width / 2 + when (anchor) { 0 -> -180; 2 -> 180; else -> 0 } else settings.floatingX
     val ay = if (unset) bounds.y + 6 else settings.floatingY
     val state = rememberDialogState(position = WindowPosition((ax - 200).dp, ay.dp), size = DpSize(400.dp, 80.dp))
@@ -149,6 +152,7 @@ fun FloatingPlayerWindow() {
     val slide = remember { androidx.compose.animation.core.Animatable(0f) }
     val tabIn = remember { androidx.compose.animation.core.Animatable(0f) }
     var lastRect by remember { mutableStateOf(java.awt.Rectangle(0, 0, 0, 0)) }
+    var hideScreen by remember { mutableStateOf<java.awt.Rectangle?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // steps aside while the app window is in front, pops back in when it goes away (Alt+Tab, minimize)
     val show = editing || (app.nocturne.MainWindow.seen && !app.nocturne.MainWindow.active && (WindowMorph.spec == null || WindowMorph.handoff))
@@ -183,14 +187,19 @@ fun FloatingPlayerWindow() {
         LaunchedEffect(settings.iconBackground, settings.iconPalette, settings.halloweenIcon, settings.winterIcon) { app.nocturne.AppIcon.update(settings.iconBackground, settings.iconPalette, settings.halloweenIcon, settings.winterIcon).takeIf { it.isNotEmpty() }?.let { window.iconImages = it } }
         val base0 = if (settings.floatingVertical) BASE_VERTICAL else BASE
         LaunchedEffect(ax, ay, anchor, editing, scale, base0) {
-            val k = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
+            fun k() = window.graphicsConfiguration?.defaultTransform?.scaleX ?: 1.0
             val margin = 4
             fun place(w: Int, h: Int) {
-                if (hidden) return
-                val x = when (anchor) { 0 -> ax - margin; 2 -> ax - w + margin; else -> ax - w / 2 }
-                lastRect = java.awt.Rectangle(x, ay, w, h)
-                val (dx, dy) = slideOffset(edge, slide.value, lastRect, Screens.of(lastRect))
-                if (window.x != x + dx || window.y != ay + dy || window.width != w || window.height != h) window.setBounds(x + dx, ay + dy, w, h)
+                if (hidden || FloatingDrag.active) return
+                // its monitor got unplugged meanwhile: back to the default spot
+                val lost = !Screens.onAny(java.awt.Rectangle(ax - w / 2, ay, w, h))
+                val main = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+                val bx = if (lost) main.x + main.width / 2 + when (anchor) { 0 -> -180; 2 -> 180; else -> 0 } else ax
+                val by = if (lost) main.y + 6 else ay
+                val x = when (anchor) { 0 -> bx - margin; 2 -> bx - w + margin; else -> bx - w / 2 }
+                lastRect = java.awt.Rectangle(x, by, w, h)
+                val (dx, dy) = slideOffset(edge, slide.value, lastRect, hideScreen ?: Screens.of(lastRect, window))
+                if (window.x != x + dx || window.y != by + dy || window.width != w || window.height != h) window.setBounds(x + dx, by + dy, w, h)
             }
             launch { snapshotFlow { slide.value }.collect { if (!hidden && lastRect.width > 0) place(lastRect.width, lastRect.height) } }
             val fw = (base0.width.value * scale).toInt()
@@ -202,6 +211,7 @@ fun FloatingPlayerWindow() {
                 if (!shaped) return
                 runCatching {
                     window.shape = px?.let {
+                        val k = k()
                         val pw = it.width / k + margin * 2
                         val ph = it.height / k + margin * 2
                         val x = when (anchor) { 0 -> 0.0; 2 -> fw - pw; else -> (fw - pw) / 2 }
@@ -226,7 +236,7 @@ fun FloatingPlayerWindow() {
                     if (shaped) { full = true; return@collectLatest }
                 }
                 full = false
-                place((px.width / k).toInt() + margin * 2, (px.height / k).toInt() + margin * 2)
+                place((px.width / k()).toInt() + margin * 2, (px.height / k()).toInt() + margin * 2)
                 WindowMorph.pill = window.bounds
             }
         }
@@ -270,6 +280,7 @@ fun FloatingPlayerWindow() {
                                 slide.snapTo(1f)
                                 hidden = false
                                 slide.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 320f))
+                                hideScreen = null
                             }
                         }
                     } else {
@@ -286,11 +297,12 @@ fun FloatingPlayerWindow() {
                             SideBubble(settings.floatingVertical, anchor) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 HideHandle(window) {
                                     scope.launch {
-                                        val screen = Screens.of(window.bounds)
-                                        edge = nearestEdge(window.bounds, screen)
+                                        val pill = WindowMorph.pill ?: window.bounds
+                                        val screen = Screens.of(pill, window).also { hideScreen = it }
+                                        edge = nearestEdge(pill, screen, Screens.others(screen))
                                         slide.animateTo(1f, androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                                         hidden = true
-                                        val t = tabRect(edge, lastRect, screen)
+                                        val t = tabRect(edge, pill, screen)
                                         runCatching { window.shape = null }
                                         window.setBounds(t.x, t.y, t.width, t.height)
                                         tabIn.snapTo(0f)
@@ -761,15 +773,26 @@ internal enum class Edge { TOP, BOTTOM, LEFT, RIGHT }
 private const val TAB_LONG = 72
 private const val TAB_SHORT = 20
 
-private fun nearestEdge(r: java.awt.Rectangle, screen: java.awt.Rectangle): Edge {
+internal fun nearestEdge(r: java.awt.Rectangle, screen: java.awt.Rectangle, others: List<java.awt.Rectangle> = emptyList()): Edge {
     val d = mapOf(
         Edge.TOP to r.y - screen.y,
         Edge.BOTTOM to screen.y + screen.height - (r.y + r.height),
         Edge.LEFT to r.x - screen.x,
         Edge.RIGHT to screen.x + screen.width - (r.x + r.width),
     )
-    return d.minBy { it.value }.key
+    // an edge shared with another monitor isn't a way out
+    fun open(e: Edge) = others.none {
+        it.intersects(when (e) {
+            Edge.TOP -> java.awt.Rectangle(r.x, screen.y - 2, r.width, 1)
+            Edge.BOTTOM -> java.awt.Rectangle(r.x, screen.y + screen.height + 1, r.width, 1)
+            Edge.LEFT -> java.awt.Rectangle(screen.x - 2, r.y, 1, r.height)
+            Edge.RIGHT -> java.awt.Rectangle(screen.x + screen.width + 1, r.y, 1, r.height)
+        })
+    }
+    return d.filterKeys(::open).ifEmpty { d }.minBy { it.value }.key
 }
+
+internal object FloatingDrag { @Volatile var active = false }
 
 // How far the window travels (at progress p) to leave the screen through [edge].
 private fun slideOffset(edge: Edge, p: Float, r: java.awt.Rectangle, screen: java.awt.Rectangle): Pair<Int, Int> {
@@ -806,20 +829,24 @@ private fun HideHandle(w: java.awt.Window, onHide: () -> Unit) {
                     val start = java.awt.MouseInfo.getPointerInfo()?.location ?: return@awaitEachGesture
                     val origin = w.location
                     var dragged = false
-                    while (true) {
+                    try { while (true) {
                         val e = awaitPointerEvent()
                         val p = java.awt.MouseInfo.getPointerInfo()?.location
                         if (p != null && (dragged || kotlin.math.abs(p.x - start.x) + kotlin.math.abs(p.y - start.y) > 4)) {
                             dragged = true
                             moving = true
+                            FloatingDrag.active = true
                             w.setLocation(origin.x + p.x - start.x, origin.y + p.y - start.y)
                         }
                         e.changes.forEach { it.consume() }
                         if (e.changes.none { it.pressed }) break
-                    }
+                    } } catch (c: Throwable) { FloatingDrag.active = false; moving = false; throw c }
                     moving = false
                     if (!dragged) { onHide(); return@awaitEachGesture }
+                    val end = java.awt.MouseInfo.getPointerInfo()?.location
+                    if (end != null) w.setLocation(origin.x + end.x - start.x, origin.y + end.y - start.y)
                     val r = w.bounds
+                    FloatingDrag.active = false
                     val anchorNow = AppGraph.instance.settings.value.floatingAnchor
                     val nx = when (anchorNow) { 0 -> r.x + 4; 2 -> r.x + r.width - 4; else -> r.x + r.width / 2 }
                     AppGraph.instance.settings.update { it.copy(floatingX = nx, floatingY = r.y) }
@@ -859,7 +886,7 @@ private fun HiddenTab(edge: Edge, progress: Float, onShow: () -> Unit) {
 
 /** Monitors: which one a window is on, and its usable area (taskbar and docks left out). */
 internal object Screens {
-    private fun usable(d: java.awt.GraphicsDevice): java.awt.Rectangle {
+    internal fun usable(d: java.awt.GraphicsDevice): java.awt.Rectangle {
         val gc = d.defaultConfiguration
         val b = gc.bounds
         val i = runCatching { java.awt.Toolkit.getDefaultToolkit().getScreenInsets(gc) }.getOrNull() ?: return b
@@ -875,6 +902,15 @@ internal object Screens {
     fun pick(screens: List<java.awt.Rectangle>, r: java.awt.Rectangle): java.awt.Rectangle? =
         screens.maxByOrNull { it.intersection(r).let { x -> if (x.isEmpty) 0L else x.width.toLong() * x.height } }
             ?.takeIf { !it.intersection(r).isEmpty }
+
+    /** Like [of], but with mixed scaling (gaps between monitors) asks the OS where the window is. */
+    fun of(r: java.awt.Rectangle, w: java.awt.Window): java.awt.Rectangle =
+        pick(all().map(::usable), r) ?: w.graphicsConfiguration?.device?.let(::usable) ?: of(r)
+
+    fun onAny(r: java.awt.Rectangle) = pick(all().map { it.defaultConfiguration.bounds }, r) != null
+
+    /** Full bounds of every monitor except the one [screen] belongs to. */
+    fun others(screen: java.awt.Rectangle) = all().map { it.defaultConfiguration.bounds }.filterNot { it.intersects(screen) }
 
     fun containing(x: Int, y: Int): java.awt.Rectangle? = all().map { it.defaultConfiguration.bounds }.firstOrNull { it.contains(x, y) }
 }

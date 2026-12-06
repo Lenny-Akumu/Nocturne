@@ -54,8 +54,9 @@ fun LyricsWidgetWindow() {
     val h = 112
     // the corner of the monitor the main window is on
     val b = remember(settings.windowX, settings.windowY, settings.windowW, settings.windowH) {
-        if (settings.windowX == Int.MIN_VALUE) java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-        else Screens.of(java.awt.Rectangle(settings.windowX, settings.windowY, settings.windowW, settings.windowH))
+        app.nocturne.MainWindow.window?.graphicsConfiguration?.device?.let(Screens::usable)
+            ?: if (settings.windowX == Int.MIN_VALUE) java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+            else Screens.of(java.awt.Rectangle(settings.windowX, settings.windowY, settings.windowW, settings.windowH))
     }
     val m = 18
     val corner = settings.lyricsWidgetCorner

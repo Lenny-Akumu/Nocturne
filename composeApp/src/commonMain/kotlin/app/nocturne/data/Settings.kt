@@ -268,7 +268,9 @@ class SettingsStore {
             val s = json.decodeFromString<Settings>(text)
             val obj = json.parseToJsonElement(text).jsonObject
             // Migrate the old liquidGlass toggle.
-            if ("designStyle" !in obj && obj["liquidGlass"]?.jsonPrimitive?.booleanOrNull == true) s.copy(designStyle = DesignStyle.GLASS) else s
+            val m = if ("designStyle" !in obj && obj["liquidGlass"]?.jsonPrimitive?.booleanOrNull == true) s.copy(designStyle = DesignStyle.GLASS) else s
+            // -1/-1 used to mean "not placed yet"
+            if (m.floatingX == -1 && m.floatingY == -1) m.copy(floatingX = Int.MIN_VALUE, floatingY = Int.MIN_VALUE) else m
         }.getOrNull() ?: Settings()
     }
 
