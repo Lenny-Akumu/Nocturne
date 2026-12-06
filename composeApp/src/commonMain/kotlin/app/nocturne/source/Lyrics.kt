@@ -96,10 +96,14 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         val synced = accept(runCatching { lrclibGet(title, artist, track.album, durationSec) ?: track.album?.let { lrclibGet(title, artist, null, durationSec) } }.getOrNull())
             ?: accept(runCatching { lrclibSearch(title, artist, durationSec) }.getOrNull())
             ?: accept(runCatching { netease(title, artist, track.durationMs) }.getOrNull())
+            // sped up / slowed uploads: the same song with another length, timings stretched to fit
+            ?: accept(runCatching { lrclibStretched(title, artist, track.durationMs) }.getOrNull())
+            ?: accept(runCatching { netease(title, artist, track.durationMs, stretch = true) }.getOrNull())
+            ?: if (heardEnough(track)) Lyrics(heardLines(track), null, "Recognized") else null
         val result = synced ?: plainFallback
             ?: runCatching { youtube(track) }.getOrNull()?.takeIf { !it.isEmpty }
             ?: runCatching { genius(title, artist) }.getOrNull()?.takeIf { !it.isEmpty }
-            ?: if (heardEnough(track)) Lyrics(heardLines(track), null, "Recognized") else Lyrics(null, null)
+            ?: Lyrics(null, null)
         cache[track.key] = result
         return result
     }
@@ -162,7 +166,32 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         return null
     }
 
-    private suspend fun netease(title: String, artist: String, durationMs: Long): Lyrics? {
+    private fun sameSong(name: String, by: String, title: String, artist: String): Boolean {
+        val n = norm(name); val t = norm(title); val a = norm(artist); val b = norm(by)
+        return n.isNotEmpty() && (n == t || n.startsWith(t) || t.startsWith(n)) && a.isNotEmpty() && b.isNotEmpty() && (b.contains(a) || a.contains(b))
+    }
+
+    private fun fitTo(lines: List<LyricLine>, foundMs: Long, durationMs: Long): List<LyricLine>? {
+        if (foundMs <= 0 || durationMs <= 0) return null
+        val k = durationMs.toDouble() / foundMs
+        if (k !in 0.6..1.6) return null
+        return lines.map { it.copy(timeMs = (it.timeMs * k).toLong()) }
+    }
+
+    private suspend fun lrclibStretched(title: String, artist: String, durationMs: Long): Lyrics? {
+        if (durationMs <= 0) return null
+        val items = fetchJson("https://lrclib.net/api/search?track_name=${title.encodeURLParameter()}&artist_name=${artist.encodeURLParameter()}")?.arr.orEmpty()
+        for (e in items) {
+            if (!sameSong(e.path("trackName").str.orEmpty(), e.path("artistName").str.orEmpty(), title, artist)) continue
+            val lines = e.path("syncedLyrics").str?.let { parseLrc(it) }?.takeIf { it.isNotEmpty() } ?: continue
+            val dur = ((e.path("duration").num ?: 0L) * 1000)
+            fitTo(lines, dur, durationMs)?.let { return Lyrics(it, null, "LRCLIB") }
+        }
+        return null
+    }
+
+    private suspend fun netease(title: String, artist: String, durationMs: Long, stretch: Boolean = false): Lyrics? {
+        if (stretch && durationMs <= 0) return null
         val referer = "https://music.163.com/"
         val search = fetchJson("https://music.163.com/api/search/get/web?s=${"$title $artist".encodeURLParameter()}&type=1&limit=10", referer)
         val songs = search.path("result", "songs").arr.orEmpty()
@@ -170,7 +199,8 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         val na = norm(artist)
         val song = songs.filter { s ->
             val d = s.path("duration").num ?: 0
-            durationMs <= 0 || d <= 0 || abs(d - durationMs) <= 6000
+            if (stretch) d > 0 && sameSong(s.path("name").str.orEmpty(), s.path("artists").arr.orEmpty().joinToString(" ") { it.path("name").str.orEmpty() }, title, artist)
+            else durationMs <= 0 || d <= 0 || abs(d - durationMs) <= 6000
         }.maxByOrNull { s ->
             var score = 0
             val st = norm(s.path("name").str.orEmpty())
@@ -182,7 +212,9 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         val lrc = fetchJson("https://music.163.com/api/song/lyric?id=$id&lv=1&kv=1&tv=-1", referer).path("lrc", "lyric").str ?: return null
         if (lrc.contains("纯音乐")) return null
         val lines = parseLrc(lrc).filterNot { Regex("^(作词|作曲|编曲|制作人|混音|母带|录音|和声|吉他|贝斯|鼓|监制|出品|发行|OP|SP)\\s*[:：]").containsMatchIn(it.text) }
-        return if (lines.size < 3) null else Lyrics(lines, null, "NetEase")
+        if (lines.size < 3) return null
+        if (!stretch) return Lyrics(lines, null, "NetEase")
+        return fitTo(lines, song.path("duration").num ?: 0, durationMs)?.let { Lyrics(it, null, "NetEase") }
     }
 
     private suspend fun youtube(track: Track): Lyrics? {
