@@ -1,5 +1,7 @@
 package app.nocturne.ui.style.glass
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import kotlinx.coroutines.launch
 import androidx.compose.ui.zIndex
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.seasonalStop
@@ -249,47 +251,71 @@ private fun rememberMixes(): List<Mix> {
 
 @Composable
 private fun MixCarousel(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
+    val deck = app.nocturne.AppGraph.instance.settings.state.collectAsState().value.mixDeck
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth > 760.dp) Box(Modifier.padding(top = 14.dp)) {
-            // desktop: a row of fixed cards instead of one page stretched over the window
+        val wide = maxWidth > 760.dp
+        if (wide && !deck) Box(Modifier.padding(top = 14.dp)) {
+            // plain row of fixed cards
             val rowState = rememberLazyListState()
             LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(mixes.size, key = { mixes[it].title }) { i -> Box(Modifier.width(420.dp).height(196.dp)) { MixCard(mixes[i], onPlay) } }
             }
             EdgeArrows(rowState)
-        } else MixPager(mixes, onPlay)
+        } else if (wide) MixDeck(mixes, onPlay, cardW = 380.dp, cardH = 300.dp, overlap = 110.dp, turn = 42f)
+        else if (deck) MixDeck(mixes, onPlay, cardW = 230.dp, cardH = 300.dp, overlap = 34.dp, turn = 38f)
+        else MixDeck(mixes, onPlay, cardW = maxWidth - 40.dp, cardH = 196.dp, overlap = (-10).dp, turn = 0f)
     }
 }
 
+// cover-flow deck: the middle card faces you, neighbours turn away and shrink; turn = 0 is a flat pager
 @Composable
-private fun MixPager(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
+private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.compose.ui.unit.Dp, cardH: androidx.compose.ui.unit.Dp, overlap: androidx.compose.ui.unit.Dp, turn: Float) {
     val pager = rememberPagerState(pageCount = { mixes.size })
-    // cover-flow deck: the middle card faces you, neighbours turn away and shrink
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val desktop = app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        val cardW = 230.dp
         val side = ((maxWidth - cardW) / 2).coerceAtLeast(0.dp)
         Column {
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.fillMaxWidth().height(300.dp),
-                contentPadding = PaddingValues(horizontal = side),
-                pageSpacing = (-34).dp,
-                beyondViewportPageCount = 2,
-                key = { mixes[it].title },
-            ) { page ->
-                Box(
-                    Modifier.fillMaxSize()
-                        .zIndex(-kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction))
-                        .graphicsLayer {
-                            val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-2f, 2f)
-                            val a = kotlin.math.abs(off).coerceAtMost(1f)
-                            rotationY = off * 38f
-                            cameraDistance = 14f * density
-                            val k = 1f - 0.16f * a
-                            scaleX = k; scaleY = k
-                            alpha = 1f - 0.35f * a
-                        },
-                ) { MixCard(mixes[page], onPlay) }
+            Box {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxWidth().height(cardH),
+                    contentPadding = PaddingValues(horizontal = side),
+                    pageSpacing = -overlap,
+                    beyondViewportPageCount = 2,
+                    key = { mixes[it].title },
+                ) { page ->
+                    Box(
+                        Modifier.fillMaxSize()
+                            .zIndex(-kotlin.math.abs((pager.currentPage - page) + pager.currentPageOffsetFraction))
+                            .graphicsLayer {
+                                if (turn == 0f) return@graphicsLayer
+                                val off = ((pager.currentPage - page) + pager.currentPageOffsetFraction).coerceIn(-2f, 2f)
+                                val a = kotlin.math.abs(off).coerceAtMost(1.6f)
+                                rotationY = off.coerceIn(-1.3f, 1.3f) * turn
+                                cameraDistance = 14f * density
+                                val k = 1f - 0.14f * a
+                                scaleX = k; scaleY = k
+                                alpha = 1f - 0.3f * a
+                            },
+                    ) {
+                        MixCard(mixes[page], onPlay)
+                        // a side card first comes to the middle
+                        if (page != pager.currentPage) Box(
+                            Modifier.matchParentSize().combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                scope.launch { pager.animateScrollToPage(page) }
+                            },
+                        )
+                    }
+                }
+                if (desktop && mixes.size > 1) {
+                    GlassCircle(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("Back"), {
+                        scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) }
+                    }, size = 40.dp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
+                    GlassCircle(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("Forward"), {
+                        scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(mixes.lastIndex)) }
+                    }, size = 40.dp, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+                }
             }
             if (mixes.size > 1) Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.Center) {
                 val cs = MaterialTheme.colorScheme

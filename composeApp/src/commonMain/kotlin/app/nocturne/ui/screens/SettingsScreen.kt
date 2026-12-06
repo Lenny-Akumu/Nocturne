@@ -63,6 +63,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -467,6 +468,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         app.nocturne.data.HomeBlocks.all.forEach { (k, label) ->
                             Toggle(label, null, null, k !in s.homeHidden) { v -> set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) } }
                         }
+                        if (s.designStyle == DesignStyle.GLASS) Toggle("Mixes as a 3D deck", "Off: plain cards in a row", Icons.Rounded.ViewCarousel, s.mixDeck) { v -> set { it.copy(mixDeck = v) } }
                         Header("Liked songs")
                         Choice("Liked songs", Icons.Rounded.FavoriteBorder, s.platformLikes, listOf(true, false), {
                             if (it) "Sync with services" else "Only in Nocturne"
