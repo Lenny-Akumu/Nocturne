@@ -31,6 +31,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ThumbUpOffAlt
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateMapOf
+import app.nocturne.ui.kit.OutlinedTextField
+import app.nocturne.source.likeComment
+import app.nocturne.source.postComment
 import app.nocturne.ui.kit.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -96,6 +106,15 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
     var job by remember { mutableStateOf<Job?>(null) }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val signedIn = !soundcloud && graph.accounts.state.collectAsState().value.youtubeSignedIn
+    var createParams by remember { mutableStateOf<String?>(null) }
+    val likedNow = remember { mutableStateMapOf<String, Boolean>() }
+    val threads = remember { mutableStateMapOf<String, ReplyThread>() }
+    var replyTo by remember { mutableStateOf<ReplyTarget?>(null) }
+    var draft by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(4000); notice = null } }
 
     fun reveal() {
         val n = minOf(PAGE, buffer.size)
@@ -128,6 +147,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                 next = p.next?.takeIf { fresh.isNotEmpty() }
                 if (p.sorts.isNotEmpty()) sorts = p.sorts
                 p.count?.let { count = it }
+                p.createParams?.let { createParams = it }
                 if (comments.isEmpty() || reset) reveal()
             }.onFailure { error = it }
             loading = false
@@ -156,6 +176,79 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
             kotlinx.coroutines.withTimeoutOrNull(20_000) { p.state.first { it.current?.key == track.key && it.durationMs > 0 && !it.isBuffering } }
             p.seekTo(ms)
         }
+    }
+
+    fun moreReplies(th: ReplyThread, token: String) {
+        th.loading = true
+        th.failed = false
+        scope.launch {
+            runCatching { withContext(Dispatchers.Default) { withTimeout(20_000) { page(token) } } }
+                .onSuccess { p ->
+                    val seen = th.items.mapTo(HashSet()) { it.id }
+                    val fresh = p.comments.filter { it.id !in seen }
+                    th.items += fresh.map { it.copy(reply = true) }
+                    th.next = p.next?.takeIf { fresh.isNotEmpty() }
+                }
+                .onFailure { th.failed = true }
+            th.loading = false
+        }
+    }
+
+    fun toggleReplies(c: YtComment) {
+        val th = threads.getOrPut(c.id) { ReplyThread() }
+        if (th.items.isNotEmpty() || th.loading) { th.open = !th.open; return }
+        th.open = true
+        c.repliesToken?.let { moreReplies(th, it) }
+    }
+
+    fun toggleLike(c: YtComment) {
+        if (!signedIn || c.likeAction == null) { notice = t("Sign in to YouTube in Settings → Accounts to like and reply"); return }
+        val was = likedNow[c.id] ?: c.liked
+        likedNow[c.id] = !was
+        scope.launch {
+            runCatching { withContext(Dispatchers.Default) { api.likeComment(c, !was) } }
+                .onSuccess { graph.forgetComments(videoId) }
+                .onFailure { likedNow[c.id] = was; notice = it.message ?: t("Couldn't like this comment") }
+        }
+    }
+
+    fun send() {
+        val text = draft.trim()
+        if (text.isEmpty() || sending) return
+        val target = replyTo
+        sending = true
+        scope.launch {
+            runCatching { withContext(Dispatchers.Default) { api.postComment(text, createParams, target?.params) } }
+                .onSuccess { got ->
+                    val acc = graph.accounts.value
+                    val mine = (got ?: YtComment("mine-${app.nocturne.nowMillis()}", acc.youtubeName ?: t("You"), acc.youtubeAvatar, text, t("just now"), null, null))
+                    if (target != null) {
+                        val th = threads.getOrPut(target.parentId) { ReplyThread() }
+                        th.open = true
+                        th.items.add(0, mine.copy(reply = true))
+                    } else {
+                        comments.add(0, mine)
+                        runCatching { list.scrollToItem(0) }
+                    }
+                    draft = ""
+                    replyTo = null
+                    graph.forgetComments(videoId)
+                }
+                .onFailure { notice = it.message ?: t("Couldn't post the comment") }
+            sending = false
+        }
+    }
+
+    @Composable
+    fun Item(c: YtComment, parent: YtComment?) {
+        val liked = likedNow[c.id] ?: c.liked
+        CommentRow(
+            c, ::seek,
+            liked = liked,
+            likes = if (liked == c.liked) c.likes else bump(c.likes, if (liked) 1 else -1),
+            onLike = { toggleLike(c) },
+            onReply = c.replyParams?.takeIf { signedIn }?.let { params -> { replyTo = ReplyTarget((parent ?: c).id, c.author, params) } },
+        )
     }
 
     val style = app.nocturne.ui.kit.LocalDesignStyle.current
@@ -190,7 +283,23 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     }
                     comments.isEmpty() -> MessageBox(Icons.Rounded.ChatBubbleOutline, "No comments yet")
                     else -> BarLazyColumn(Modifier.fillMaxSize(), state = list) {
-                        items(comments, key = { it.id }) { CommentRow(it, ::seek) }
+                        items(comments, key = { it.id }) { c ->
+                            Column {
+                                Item(c, null)
+                                val th = threads[c.id]
+                                if (c.repliesToken != null || th?.items?.isNotEmpty() == true) RepliesToggle(c.replies, th?.open == true) { toggleReplies(c) }
+                                if (th != null && th.open) {
+                                    th.items.forEach { r -> Box(Modifier.padding(start = 40.dp)) { Item(r, c) } }
+                                    Box(Modifier.padding(start = 64.dp)) {
+                                        when {
+                                            th.loading -> CircularProgressIndicator(Modifier.padding(8.dp).size(20.dp), strokeWidth = 2.dp)
+                                            th.failed -> TextButton(onClick = { (th.next ?: c.repliesToken)?.let { moreReplies(th, it) } }) { Text(t("Retry")) }
+                                            th.next != null -> TextButton(onClick = { th.next?.let { moreReplies(th, it) } }) { Text(t("Show more replies")) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         val more = buffer.isNotEmpty() || next != null
                         if (more || err != null) item(key = "footer") {
                             Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
@@ -204,10 +313,94 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     }
                 }
             }
+        if (!soundcloud) Composer(
+            signedIn = signedIn,
+            canPost = createParams != null || replyTo != null,
+            draft = draft, onDraft = { draft = it },
+            replyTo = replyTo?.author, onCancelReply = { replyTo = null },
+            sending = sending, notice = notice, onSend = ::send,
+        )
     }
     if (style.hasOwnPlayer()) StyledPanel(style, t("Comments").lowercase(), onDismiss) { body() }
     else ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.8f).navigationBarsPadding(), content = body)
+    }
+}
+
+private class ReplyThread {
+    val items = mutableStateListOf<YtComment>()
+    var next by mutableStateOf<String?>(null)
+    var loading by mutableStateOf(false)
+    var failed by mutableStateOf(false)
+    var open by mutableStateOf(true)
+}
+
+private data class ReplyTarget(val parentId: String, val author: String, val params: String)
+
+// "12" → "13"; "1.2K" stays as is
+private fun bump(s: String?, d: Int): String? {
+    val n = (s ?: "0").toIntOrNull() ?: return s
+    return (n + d).takeIf { it > 0 }?.toString()
+}
+
+@Composable
+private fun RepliesToggle(count: String?, open: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(start = 64.dp, bottom = 4.dp).clip(pxRound(16.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, Modifier.size(18.dp), tint = cs.primary)
+        Spacer(Modifier.width(4.dp))
+        Text(if (count != null) t("%s replies", count) else t("Replies"), style = MaterialTheme.typography.labelLarge, color = cs.primary, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun Composer(
+    signedIn: Boolean,
+    canPost: Boolean,
+    draft: String,
+    onDraft: (String) -> Unit,
+    replyTo: String?,
+    onCancelReply: () -> Unit,
+    sending: Boolean,
+    notice: String?,
+    onSend: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        notice?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = cs.error, modifier = Modifier.padding(bottom = 6.dp)) }
+        when {
+            !signedIn -> Text(
+                t("Sign in to YouTube in Settings → Accounts to comment"),
+                style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
+            )
+            canPost -> {
+                replyTo?.let { who ->
+                    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Replying to %s", who), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.weight(1f, fill = false))
+                        Icon(Icons.Rounded.Close, t("Cancel"), Modifier.padding(start = 6.dp).size(16.dp).clip(pxCircle).clickable(onClick = onCancelReply), tint = cs.onSurfaceVariant)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        draft, onDraft,
+                        placeholder = { Text(t(if (replyTo != null) "Write a reply…" else "Add a comment…")) },
+                        maxLines = 4,
+                        enabled = !sending,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    if (sending) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                    else Icon(
+                        Icons.AutoMirrored.Rounded.Send, t("Send"),
+                        Modifier.size(40.dp).clip(pxCircle).clickable(enabled = draft.isNotBlank(), onClick = onSend).padding(8.dp),
+                        tint = if (draft.isNotBlank()) cs.primary else cs.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -272,10 +465,11 @@ private fun linkedText(text: String, seek: (Long) -> Unit): androidx.compose.ui.
 }
 
 @Composable
-private fun CommentRow(c: YtComment, seek: (Long) -> Unit) {
+private fun CommentRow(c: YtComment, seek: (Long) -> Unit, liked: Boolean, likes: String?, onLike: () -> Unit, onReply: (() -> Unit)?) {
     val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-        AsyncImage(c.avatar, null, Modifier.size(36.dp).clip(pxCircle).background(cs.surfaceVariant), contentScale = ContentScale.Crop)
+    val avatar = if (c.reply) 24.dp else 36.dp
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (c.reply) 6.dp else 10.dp)) {
+        AsyncImage(c.avatar, null, Modifier.size(avatar).clip(pxCircle).background(cs.surfaceVariant), contentScale = ContentScale.Crop)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -290,15 +484,28 @@ private fun CommentRow(c: YtComment, seek: (Long) -> Unit) {
             }
             Spacer(Modifier.height(2.dp))
             Text(linkedText(c.text, seek), style = MaterialTheme.typography.bodyMedium)
-            if (c.likes != null || c.replies != null) {
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    c.likes?.let {
-                        Icon(Icons.Rounded.ThumbUpOffAlt, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
-                        Spacer(Modifier.width(4.dp))
-                        Text(it, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
-                        Spacer(Modifier.width(16.dp))
+            val youtube = c.atMs == null
+            if (youtube || likes != null) {
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.clip(pxRound(14.dp)).clickable(enabled = youtube, onClick = onLike).padding(horizontal = 4.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(if (liked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt, t("Like"), Modifier.size(15.dp), tint = if (liked) cs.primary else cs.onSurfaceVariant)
+                        likes?.let {
+                            Spacer(Modifier.width(4.dp))
+                            Text(it, style = MaterialTheme.typography.labelMedium, color = if (liked) cs.primary else cs.onSurfaceVariant)
+                        }
                     }
-                    c.replies?.let {
+                    if (onReply != null) {
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            t("Reply"), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(pxRound(14.dp)).clickable(onClick = onReply).padding(horizontal = 6.dp, vertical = 3.dp),
+                        )
+                    }
+                    if (c.repliesToken == null && !c.reply) c.replies?.let {
+                        Spacer(Modifier.width(12.dp))
                         Icon(Icons.Rounded.ChatBubbleOutline, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
                         Spacer(Modifier.width(4.dp))
                         Text(t("%s replies", it), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)

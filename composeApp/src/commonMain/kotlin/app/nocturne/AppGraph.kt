@@ -321,6 +321,8 @@ class AppGraph(val engine: AudioEngine) {
         app.nocturne.data.orderedSources(settings.value.sourceOrder).filter { it in settings.value.enabledSources }.map { allProviders.getValue(it) }
 
     private val commentsCache = app.nocturne.data.Lru<String, app.nocturne.source.CommentsPage>(20)
+
+    fun forgetComments(videoId: String) { commentsCache.remove(videoId) }
     private val altComments = app.nocturne.source.AltComments(http)
     private val musicVideos = app.nocturne.data.Lru<String, String?>(500)
 
@@ -356,16 +358,21 @@ class AppGraph(val engine: AudioEngine) {
             else innerTube.commentsPage(token)
         }
         commentsCache[videoId]?.let { return it }
+        // signed in, our own parser gets a head start: only its pages carry like/reply/post actions
+        val wait = if (youtube.isSignedIn) 2500L else 0L
+        suspend fun <T> later(block: suspend () -> T): T { kotlinx.coroutines.delay(wait); return block() }
         val attempts = listOfNotNull<suspend () -> app.nocturne.source.CommentsPage>(
             { innerTube.comments(videoId) },
             query?.takeIf { it.isNotBlank() }?.let { q -> suspend { kotlinx.coroutines.delay(800); innerTube.commentsBySearch(q, setOf(videoId)) } },
-            { newPipe.comments(videoId, null) ?: app.nocturne.source.CommentsPage(emptyList(), null) },
+            { later { newPipe.comments(videoId, null) ?: app.nocturne.source.CommentsPage(emptyList(), null) } },
             {
-                val mv = musicVideoOf(videoId) ?: throw app.nocturne.source.CommentsDisabledException()
-                newPipe.comments(mv, null) ?: app.nocturne.source.CommentsPage(emptyList(), null)
+                later {
+                    val mv = musicVideoOf(videoId) ?: throw app.nocturne.source.CommentsDisabledException()
+                    newPipe.comments(mv, null) ?: app.nocturne.source.CommentsPage(emptyList(), null)
+                }
             },
-        ) + altComments.piped.map { h -> suspend { mirror(videoId) { altComments.piped(h, it) } } } +
-            altComments.invidious.map { h -> suspend { mirror(videoId) { altComments.invidious(h, it) } } }
+        ) + altComments.piped.map { h -> suspend { later { mirror(videoId) { altComments.piped(h, it) } } } } +
+            altComments.invidious.map { h -> suspend { later { mirror(videoId) { altComments.invidious(h, it) } } } }
         val out = kotlinx.coroutines.channels.Channel<Result<app.nocturne.source.CommentsPage>>(kotlinx.coroutines.channels.Channel.UNLIMITED)
         val jobs = attempts.map { a -> scope.launch(Dispatchers.Default) { out.send(runCatching { a() }) } }
         try {

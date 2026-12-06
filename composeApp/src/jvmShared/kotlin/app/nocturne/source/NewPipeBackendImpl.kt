@@ -138,11 +138,12 @@ class NewPipeBackendImpl : NewPipeBackend {
             count = info.commentsCount.takeIf { it > 0 }?.let(::compactCount)
             info.relatedItems to info.nextPage
         } else {
-            val page = commentPages.remove(token) ?: return@io null
+            val page = commentPages[token] ?: return@io null
             val more = CommentsInfo.getMoreItems(service, url, page)
             more.items to more.nextPage
         }
-        val nextKey = next?.takeIf { Page.isValid(it) }?.let { p -> "np:" + java.util.UUID.randomUUID().toString().also { commentPages["np:$it"] = p } }
+        fun keep(p: Page?) = p?.takeIf { Page.isValid(it) }?.let { "np:" + java.util.UUID.randomUUID().toString().also { k -> commentPages["np:$k"] = it } }
+        val nextKey = keep(next)
         CommentsPage(
             items.map { c ->
                 YtComment(
@@ -153,6 +154,7 @@ class NewPipeBackendImpl : NewPipeBackend {
                     time = c.textualUploadDate,
                     likes = c.likeCount.takeIf { it > 0 }?.let(::compactCount),
                     replies = c.replyCount.takeIf { it > 0 }?.toString(),
+                    repliesToken = if (c.replyCount > 0) keep(c.replies) else null,
                 )
             },
             nextKey,

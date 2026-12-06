@@ -125,6 +125,8 @@ class InnerTube(
     // youtube.com WEB client `next`: the only one that carries the comments section.
     suspend fun webNext(body: Map<String, JsonElement>): JsonElement = web("next", body)
 
+    suspend fun webPost(endpoint: String, body: Map<String, JsonElement>): JsonElement = web(endpoint, body)
+
     /** Plain YouTube video search, ids in result order. */
     suspend fun webVideoSearch(query: String): List<String> =
         web("search", mapOf("query" to kotlinx.serialization.json.JsonPrimitive(query), "params" to kotlinx.serialization.json.JsonPrimitive("EgIQAQ==")))

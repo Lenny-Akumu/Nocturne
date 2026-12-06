@@ -43,6 +43,7 @@ class AltComments(private val http: HttpClient) {
                 time = c.path("commentedTime").str,
                 likes = c.path("likeCount").num?.takeIf { it > 0 }?.let(::compact),
                 replies = c.path("replyCount").num?.takeIf { it > 0 }?.toString(),
+                repliesToken = c.path("repliesPage").str?.takeIf { it.isNotBlank() }?.let { "pp:$host|$it" },
             )
         }
         val nx = root.path("nextpage").str?.takeIf { it.isNotBlank() && items.isNotEmpty() }
@@ -62,6 +63,7 @@ class AltComments(private val http: HttpClient) {
                 time = c.path("publishedText").str,
                 likes = c.path("likeCount").num?.takeIf { it > 0 }?.let(::compact),
                 replies = c.path("replies", "replyCount").num?.takeIf { it > 0 }?.toString(),
+                repliesToken = c.path("replies", "continuation").str?.takeIf { it.isNotBlank() }?.let { "iv:$host|$it" },
             )
         }
         val nx = root.path("continuation").str?.takeIf { it.isNotBlank() && items.isNotEmpty() }
