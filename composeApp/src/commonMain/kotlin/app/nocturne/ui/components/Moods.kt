@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -134,12 +130,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
                         }
                         Unit
                     }
-                    when (moodLook) {
-                        1 -> MoodTile(m, busy, go)
-                        2 -> MoodPill(m, busy, go)
-                        3 -> MoodGlow(m, busy, go)
-                        else -> MoodCard(m, busy, go)
-                    }
+                    MoodPill(m, busy, go)
                 }
             }
             EdgeArrows(state)
@@ -147,48 +138,7 @@ fun MoodRow(modifier: Modifier = Modifier) {
     }
 }
 
-// TODO pick one
-var moodLook = 0
-
-@Composable
-private fun MoodCard(m: Mood, busy: String?, go: () -> Unit) {
-    Box(
-        Modifier.size(132.dp, 84.dp).clip(pxRound(18.dp))
-            .background(Brush.linearGradient(listOf(Color(m.a), Color(m.b))))
-            .clickable(enabled = busy == null, onClick = go)
-            .padding(12.dp),
-    ) {
-        Box(Modifier.align(Alignment.TopEnd).size(30.dp).clip(pxCircle).background(Color.White.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-            Icon(m.icon, null, Modifier.size(18.dp), tint = Color.White)
-        }
-        Text(t(m.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.align(Alignment.BottomStart))
-        if (busy == m.title) CircularProgressIndicator(Modifier.align(Alignment.TopStart).size(18.dp), color = Color.White, strokeWidth = 2.dp)
-    }
-}
-
-// A: square poster, huge tilted icon bleeding off the corner
-@Composable
-private fun MoodTile(m: Mood, busy: String?, go: () -> Unit) {
-    Box(
-        Modifier.size(124.dp).clip(pxRound(20.dp))
-            .background(Brush.verticalGradient(listOf(Color(m.b), Color(m.a))))
-            .clickable(enabled = busy == null, onClick = go),
-    ) {
-        Icon(
-            m.icon, null,
-            Modifier.align(Alignment.BottomEnd).offset(18.dp, 14.dp).size(86.dp).rotate(-18f),
-            tint = Color.White.copy(alpha = 0.28f),
-        )
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.25f), 0.5f to Color.Transparent)))
-        Text(
-            t(m.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 2,
-            modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-        )
-        if (busy == m.title) CircularProgressIndicator(Modifier.align(Alignment.BottomStart).padding(12.dp).size(18.dp), color = Color.White, strokeWidth = 2.dp)
-    }
-}
-
-// B: compact pills on the theme's surface, color only in the icon dot
+// compact pills on the theme's surface, color only in the icon dot
 @Composable
 private fun MoodPill(m: Mood, busy: String?, go: () -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -205,30 +155,5 @@ private fun MoodPill(m: Mood, busy: String?, go: () -> Unit) {
         }
         Spacer(Modifier.width(10.dp))
         Text(t(m.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 1)
-    }
-}
-
-// C: dark card with the mood's color glowing out of a corner
-@Composable
-private fun MoodGlow(m: Mood, busy: String?, go: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    val glow = Color(m.b)
-    Box(
-        Modifier.size(150.dp, 92.dp).clip(pxRound(18.dp))
-            .background(cs.surfaceContainer)
-            .drawBehind {
-                drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.55f), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 0.9f), radius = size.width, center = Offset(size.width, 0f))
-                drawCircle(Brush.radialGradient(listOf(Color(m.a).copy(alpha = 0.35f), Color.Transparent), center = Offset(0f, size.height), radius = size.width * 0.6f), radius = size.width, center = Offset(0f, size.height))
-            }
-            .border(1.dp, glow.copy(alpha = 0.3f), pxRound(18.dp))
-            .clickable(enabled = busy == null, onClick = go)
-            .padding(12.dp),
-    ) {
-        if (busy == m.title) CircularProgressIndicator(Modifier.align(Alignment.TopStart).size(22.dp), color = glow, strokeWidth = 2.dp)
-        else Icon(m.icon, null, Modifier.align(Alignment.TopStart).size(24.dp), tint = glow)
-        Column(Modifier.align(Alignment.BottomStart)) {
-            Text(t(m.title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(t("Mix"), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
-        }
     }
 }

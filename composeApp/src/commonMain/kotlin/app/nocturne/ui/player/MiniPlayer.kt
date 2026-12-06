@@ -228,14 +228,14 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
             Spacer(Modifier.width(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(48.dp))
+            TransportButton(Icons.Rounded.SkipPrevious, "Previous", graph.player::previous, glassIcon = Icons.Rounded.FastRewind)
+            PlayPauseButton(state.isPlaying, graph.player::toggle, buffering = state.isBuffering)
+            TransportButton(Icons.Rounded.SkipNext, "Next", graph.player::next, glassIcon = Icons.Rounded.FastForward)
             TransportButton(
                 if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Like", { graph.toggleLike(track) },
                 modifier = Modifier.likePop(liked), tint = if (liked) cs.primary else cs.onSurfaceVariant,
             )
-            TransportButton(Icons.Rounded.SkipPrevious, "Previous", graph.player::previous, glassIcon = Icons.Rounded.FastRewind)
-            PlayPauseButton(state.isPlaying, graph.player::toggle, buffering = state.isBuffering)
-            TransportButton(Icons.Rounded.SkipNext, "Next", graph.player::next, glassIcon = Icons.Rounded.FastForward)
-            Spacer(Modifier.width(48.dp))
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             Text(
