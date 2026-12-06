@@ -64,6 +64,7 @@ class QaShots {
             add(Shot("set-" + c.name.lowercase()) { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Settings); it.navigator.push(Screen.SettingsPage(c)) })
         }
         add(Shot("history") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.History) })
+        add(Shot("audio") { app.nocturne.ui.PromoShot.open = System.getenv("QA_PROMO") ?: "eq"; it.navigator.selectTab(Screen.Home); it.navigator.playerExpanded = true })
         add(Shot("vibe") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.VibePad) })
     }
 
@@ -81,7 +82,7 @@ class QaShots {
         val styles = env("QA_STYLES")?.map { DesignStyle.valueOf(it) } ?: DesignStyle.entries
         val themes = env("QA_THEMES") ?: listOf("dark", "light")
         val wanted = env("QA_SCREENS")
-        val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800), "tall" to (1280 to 1500)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it != "tall") }
+        val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800), "tall" to (1280 to 1500), "small" to (960 to 600)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it != "tall" && it != "small") }
         for ((sizeName, wh) in sizes) {
             System.getenv("QA_WALL")?.let { app.nocturne.data.AppBackground.set(java.io.File(it).readBytes()) }
             val scene = ImageComposeScene(wh.first, wh.second, Density(1f)) { App() }
@@ -96,6 +97,22 @@ class QaShots {
                         val end = System.currentTimeMillis() + (System.getenv("QA_WAIT")?.toLong() ?: 1400L)
                         var img = scene.render(System.nanoTime())
                         while (System.currentTimeMillis() < end) { Thread.sleep(40); img = scene.render(System.nanoTime()) }
+                        // QA_INPUT="click:x,y;scroll:x,y,dy" pokes the screen before the shot
+                        System.getenv("QA_INPUT")?.split(";")?.forEach { step ->
+                            val (kind, args) = step.split(":")
+                            val n = args.split(",").map { it.toFloat() }
+                            val at = androidx.compose.ui.geometry.Offset(n[0], n[1])
+                            if (kind == "click") {
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true), button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                            } else {
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
+                                repeat(10) { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, at, scrollDelta = androidx.compose.ui.geometry.Offset(0f, n[2] / 10)) ; img = scene.render(System.nanoTime()) }
+                            }
+                            val until = System.currentTimeMillis() + 900
+                            while (System.currentTimeMillis() < until) { Thread.sleep(40); img = scene.render(System.nanoTime()) }
+                        }
                         val f = File(out, "${sizeName}_${style.name.lowercase()}_${theme}_${shot.name}.png")
                         f.writeBytes(img.encodeToData(EncodedImageFormat.PNG)!!.bytes)
                         println("QA shot ${f.path}")

@@ -55,6 +55,7 @@ import app.nocturne.ui.kit.ModalBottomSheet
 import app.nocturne.ui.kit.OutlinedButton
 import app.nocturne.ui.kit.Slider
 import app.nocturne.ui.kit.Switch
+import app.nocturne.ui.kit.windowHeightCap
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -96,7 +97,7 @@ fun AudioSheet(onDismiss: () -> Unit) {
     val fx = graph.player.audioFx
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
-        Column(Modifier.demo("sheet_close", onDismiss).navigationBarsPadding().scrollWithBar(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+        Column(Modifier.demo("sheet_close", onDismiss).windowHeightCap(0.88f).navigationBarsPadding().scrollWithBar(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(t("Versions"), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,7 +125,7 @@ fun AudioSheet(onDismiss: () -> Unit) {
             )
 
             Spacer(Modifier.height(20.dp))
-            var fxOpen by rememberSaveable { mutableStateOf(false) }
+            var fxOpen by rememberSaveable { mutableStateOf(app.nocturne.ui.PromoShot.open == "eqfx") }
             val chevron by animateFloatAsState(if (fxOpen) 180f else 0f)
             Row(
                 Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { fxOpen = !fxOpen }.padding(vertical = 4.dp),

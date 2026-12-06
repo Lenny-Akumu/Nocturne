@@ -1420,7 +1420,7 @@ fun ModalBottomSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .maxHeightFraction(0.9f)
+                .windowHeightCap(0.9f)
                 .then(
                     if (real) Modifier.liquidGlass(shape, 0.dp, overlay = true)
                     else Modifier.clip(shape).background(if (dark) Color(0xF01C1C1E) else Color(0xF5F2F2F7)).glassSheen(shape, dark),
@@ -1433,9 +1433,16 @@ fun ModalBottomSheet(
     }
 }
 
+/** Never taller than [fraction] of the window, even where the sheet measures its content unbounded (desktop). */
+@Composable
+fun Modifier.windowHeightCap(fraction: Float = 0.9f): Modifier {
+    val h = androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height
+    return if (h > 0) maxHeightFraction(fraction, h) else this
+}
+
 // Caps the height to [fraction] of the incoming max height (sheets never cover the whole window).
-private fun Modifier.maxHeightFraction(fraction: Float): Modifier = layout { measurable, constraints ->
-    val max = if (constraints.hasBoundedHeight) (constraints.maxHeight * fraction).toInt() else constraints.maxHeight
+private fun Modifier.maxHeightFraction(fraction: Float, window: Int = Int.MAX_VALUE): Modifier = layout { measurable, constraints ->
+    val max = minOf(if (constraints.hasBoundedHeight) (constraints.maxHeight * fraction).toInt() else constraints.maxHeight, if (window == Int.MAX_VALUE) Int.MAX_VALUE else (window * fraction).toInt())
     val p = measurable.measure(constraints.copy(minHeight = constraints.minHeight.coerceAtMost(max), maxHeight = max))
     layout(p.width, p.height) { p.place(0, 0) }
 }

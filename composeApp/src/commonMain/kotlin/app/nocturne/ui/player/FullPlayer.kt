@@ -199,7 +199,7 @@ private fun PlayerContent(onCollapse: () -> Unit) {
     LaunchedEffect(noLyrics) { if (noLyrics && pane == Pane.LYRICS) pane = Pane.QUEUE }
     LaunchedEffect(Unit) {
         when (app.nocturne.ui.PromoShot.open) {
-            "eq" -> overlays.audio = true
+            "eq", "eqfx" -> overlays.audio = true
             "connect" -> overlays.connect = true
             "comments" -> overlays.comments = true
             "lyrics" -> pane = Pane.LYRICS

@@ -286,7 +286,9 @@ private fun fluentColorScheme(base: ColorScheme, dark: Boolean, accent: Color, b
 }
 
 // Apple system colors over the generated scheme.
-private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent: Color): ColorScheme {
+private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent0: Color): ColorScheme {
+    // a dark picked color is lifted for dark mode, like Apple's tints, so accent text stays readable on glass
+    val accent = if (dark) liftFor(accent0, Color(0xFF2C2C2E)) else accent0
     val bg = if (dark) Color.Black else Color(0xFFF2F2F7)
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val card2 = if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
@@ -308,6 +310,19 @@ private fun iosColorScheme(base: ColorScheme, dark: Boolean, accent: Color): Col
         surfaceContainerLowest = bg, surfaceContainerLow = card, surfaceContainer = card,
         surfaceContainerHigh = card, surfaceContainerHighest = card2,
     )
+}
+
+private fun contrast(a: Color, b: Color): Float {
+    val x = a.luminance() + 0.05f
+    val y = b.luminance() + 0.05f
+    return if (x > y) x / y else y / x
+}
+
+private fun liftFor(c: Color, bg: Color, min: Float = 4.5f): Color {
+    var k = 0f
+    var out = c
+    while (contrast(out, bg) < min && k < 0.9f) { k += 0.05f; out = lerp(c, Color.White, k) }
+    return out
 }
 
 // Main violet of the app icon (sampled from docs/icon-1024.png).
