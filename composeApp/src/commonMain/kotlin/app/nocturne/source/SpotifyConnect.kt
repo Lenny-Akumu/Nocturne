@@ -28,12 +28,26 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
     private var device: String? = null
     // loaded paused (restored queue): nothing is sent to Spotify until play
     private var pending: Pair<List<Track>, Long>? = null
+    // no Spotify app around: play here without asking Spotify again for a while
+    @kotlin.concurrent.Volatile private var noAppUntil = 0L
 
-    override fun handles(track: Track) = track.source == Source.SPOTIFY && enabled() && spotify.isSignedIn && blockedFor != spotify.session
+    override fun handles(track: Track) = track.source == Source.SPOTIFY && enabled() && spotify.isSignedIn && blockedFor != spotify.session &&
+        app.nocturne.nowMillis() >= noAppUntil
+
+    private fun noApp(): Nothing {
+        device = null
+        pending = null
+        noAppUntil = app.nocturne.nowMillis() + 120_000
+        throw SourceUnavailableException(t("Open the Spotify app on this device for the original Spotify audio. Playing the same recording from YouTube Music for now."))
+    }
 
     override suspend fun start(tracks: List<Track>, ms: Long, play: Boolean) {
         if (tracks.isEmpty()) return
-        if (!play) { pending = tracks to ms; return }
+        if (!play) {
+            if (device == null) device = pickDevice()
+            pending = tracks to ms
+            return
+        }
         pending = null
         val body = JsonObject(mapOf(
             "uris" to JsonArray(tracks.map { JsonPrimitive("spotify:track:${it.id}") }),
@@ -46,6 +60,13 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
             r = spotify.player(HttpMethod.Put, "me/player/play?device_id=$device", body)
         }
         check(r)
+        // Spotify says yes to a device that went away; only believe it once the song is really on
+        repeat(10) {
+            kotlinx.coroutines.delay(400)
+            val st = runCatching { poll() }.getOrNull()
+            if (st?.trackId == tracks.first().id) return
+        }
+        noApp()
     }
 
     override suspend fun command(op: String, ms: Long, vol: Float) {
@@ -90,11 +111,11 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
         check(r)
         val list = runCatching { json.parseToJsonElement(r.bodyAsText()).path("devices").arr.orEmpty() }.getOrDefault(emptyList())
             .filter { it.path("is_restricted").bool != true && it.path("id").str != null }
+        // only the app on this kind of device: never send the sound off to a phone or speaker elsewhere
         val kind = if (platformKind == PlatformKind.DESKTOP) "computer" else "smartphone"
-        val d = list.firstOrNull { it.path("is_active").bool == true }
-            ?: list.firstOrNull { it.path("type").str.equals(kind, true) }
-            ?: list.firstOrNull()
-        return d.path("id").str ?: throw SourceUnavailableException(t("Open the Spotify app on this device for the original Spotify audio. Playing the same recording from YouTube Music for now."))
+        val here = list.filter { it.path("type").str.equals(kind, true) }
+        val d = here.firstOrNull { it.path("is_active").bool == true } ?: here.firstOrNull()
+        return d.path("id").str ?: noApp()
     }
 
     private suspend fun check(r: HttpResponse) {
@@ -113,10 +134,7 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
                 blockedFor = spotify.session
                 throw SourceUnavailableException(t("Sign in to Spotify again (Settings → Accounts) to play the original Spotify audio."))
             }
-            code == 404 -> {
-                device = null
-                throw SourceUnavailableException(t("Open the Spotify app on this device for the original Spotify audio. Playing the same recording from YouTube Music for now."))
-            }
+            code == 404 || reason == "NO_ACTIVE_DEVICE" -> noApp()
             else -> throw SourceUnavailableException("Spotify: $msg")
         }
     }

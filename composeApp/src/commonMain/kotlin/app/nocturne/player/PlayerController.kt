@@ -721,7 +721,20 @@ class PlayerController(
     fun dismissError() = _state.update { it.copy(error = null) }
 
     private fun extSend(e: ExternalPlayer, op: String, ms: Long = 0, vol: Float = -1f) {
-        scope.launch { runCatching { e.command(op, ms, vol) }.onFailure { x -> if (op != "vol") x.message?.let(notify) } }
+        scope.launch {
+            runCatching { e.command(op, ms, vol) }.onFailure { x ->
+                if (op != "vol") x.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
+                if (op == "play") playHere()
+            }
+        }
+    }
+
+    // the other app is gone: carry on with the same song here, from where it was
+    private fun playHere() {
+        if (extKey == null) return
+        val pos = _state.value.positionMs
+        stopExternal()
+        loadCurrent(pos, true)
     }
 
     private fun stopExternal() {
@@ -739,9 +752,12 @@ class PlayerController(
             var track = first
             var since = nowMillis()
             var last: ExternalState? = null
+            var heard = nowMillis()
             while (isActive && extKey == track.key) {
                 val st = runCatching { ex.poll() }.getOrNull()
+                if (st == null && _state.value.isPlaying && nowMillis() - heard > 6000) { playHere(); return@launch }
                 if (st != null) {
+                    heard = nowMillis()
                     val nearEnd = last?.let { it.trackId == track.id && it.durationMs - it.positionMs < 5000 } == true
                     val lastOfRun = run.lastOrNull() == track.id
                     if (st.trackId == track.id) {
