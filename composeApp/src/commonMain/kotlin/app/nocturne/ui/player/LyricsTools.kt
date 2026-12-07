@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +85,18 @@ import kotlinx.coroutines.launch
 fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
     val graph = AppGraph.instance
     val state by graph.player.state.collectAsState()
+    // the song can end mid-sync: everything below sticks to the one it was opened for
+    val pinned = remember { track }
+    val here = state.current?.key == pinned.key
+    DisposableEffect(Unit) {
+        val was = graph.player.state.value.repeat
+        graph.player.setRepeat(app.nocturne.player.RepeatMode.ONE)
+        onDispose { graph.player.setRepeat(was) }
+    }
+    fun playPinned() {
+        val i = graph.player.state.value.queue.indexOfFirst { it.key == pinned.key }
+        if (i >= 0) graph.player.skipTo(i) else graph.player.play(listOf(pinned))
+    }
     val source = remember(lyrics) {
         lyrics?.synced?.takeIf { it.isNotEmpty() }?.map { it.text }
             ?: lyrics?.plain?.lines()?.map { it.trim() }?.filter { it.isNotEmpty() }
@@ -131,7 +144,7 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                         Row(
                             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                                 .background(if (i == next) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent)
-                                .clickable(enabled = stamped != null) { stamped?.let { graph.player.seekTo(it) } }
+                                .clickable(enabled = stamped != null && here) { stamped?.let { graph.player.seekTo(it) } }
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -151,10 +164,10 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { if (state.isPlaying) graph.player.pause() else graph.player.resume() }) {
+                    IconButton(onClick = { if (!here) playPinned() else if (state.isPlaying) graph.player.pause() else graph.player.resume() }) {
                         Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, t("Play"))
                     }
-                    IconButton(enabled = next > 0, onClick = {
+                    IconButton(enabled = next > 0 && here, onClick = {
                         next--
                         times[next] = null
                         graph.player.seekTo(((times.getOrNull(next - 1) ?: 0L)).coerceAtLeast(0))
@@ -162,12 +175,13 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                     IconButton(onClick = {
                         for (i in times.indices) times[i] = null
                         next = 0
-                        graph.player.seekTo(0)
-                        graph.player.resume()
+                        if (!here) playPinned() else { graph.player.seekTo(0); graph.player.resume() }
                     }) { Icon(Icons.Rounded.Replay, t("Start over")) }
-                    Text(state.positionMs.formatDuration(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
+                    Text(if (here) state.positionMs.formatDuration() else "--:--", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
                     Spacer(Modifier.weight(1f))
-                    Button(enabled = next < lines.size, onClick = {
+                    if (!here && next < lines.size) Button(onClick = ::playPinned, modifier = Modifier.height(52.dp)) {
+                        Text(t("Back to this song"), fontWeight = FontWeight.Bold)
+                    } else Button(enabled = next < lines.size, onClick = {
                         if (next < times.size) { times[next] = state.positionMs; next++ }
                     }, modifier = Modifier.height(52.dp)) {
                         Text(if (next < lines.size) t("Line starts") else t("All set"), fontWeight = FontWeight.Bold)
@@ -175,8 +189,8 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    if (graph.lyrics.hasOwnTiming(track)) TextButton(onClick = {
-                        graph.lyrics.saveOwnTiming(track, null)
+                    if (graph.lyrics.hasOwnTiming(pinned)) TextButton(onClick = {
+                        graph.lyrics.saveOwnTiming(pinned, null)
                         graph.toast(t("Back to the found lyrics"))
                         onDismiss()
                     }) { Text(t("Remove my timing")) }
@@ -184,7 +198,7 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                     TextButton(onClick = onDismiss) { Text(t("Cancel")) }
                     Button(enabled = next > 0, onClick = {
                         val out = lines.indices.mapNotNull { i -> times[i]?.let { LyricLine(it, lines[i]) } }.sortedBy { it.timeMs }
-                        graph.lyrics.saveOwnTiming(track, out)
+                        graph.lyrics.saveOwnTiming(pinned, out)
                         graph.toast(t("Timing saved"))
                         onDismiss()
                     }) { Text(t("Save")) }

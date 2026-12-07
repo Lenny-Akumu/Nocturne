@@ -1060,6 +1060,7 @@ internal object Uk {
         "Back to the found lyrics" to "Повернуто знайдений текст",
         "Remove my timing" to "Прибрати мій таймінг",
         "Timing saved" to "Таймінг збережено",
+        "Back to this song" to "Повернутись до цієї пісні",
         "Cover" to "Обкладинка",
         "Accent" to "Акцент",
         "Night" to "Ніч",

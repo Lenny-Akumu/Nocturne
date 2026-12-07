@@ -60,6 +60,7 @@ import app.nocturne.AppGraph
 import app.nocturne.data.LyricsAlign
 import app.nocturne.source.Lyrics
 import app.nocturne.ui.components.MessageBox
+import app.nocturne.model.Track
 import app.nocturne.ui.components.TrackMenuContext
 import app.nocturne.ui.components.TrackRow
 
@@ -87,13 +88,15 @@ fun LyricsView() {
         translated = graph.translator.lines(src, target)
         if (translated != null) app.nocturne.data.Achievements.unlock("translated")
     }
-    var timing by remember(track.key) { mutableStateOf(false) }
+    var timingFor by remember { mutableStateOf<Track?>(null) }
     var card by remember(track.key) { mutableStateOf<Int?>(null) }
-    if (timing) LyricsTimingDialog(track, lyrics) {
-        timing = false
-        lyrics = null
-        loading = true
-        graph.scope.launch { lyrics = runCatching { graph.lyrics.lyrics(track) }.getOrNull(); loading = false }
+    timingFor?.let { tt ->
+        LyricsTimingDialog(tt, if (tt.key == track.key) lyrics else null) {
+            timingFor = null
+            lyrics = null
+            loading = true
+            graph.scope.launch { lyrics = runCatching { graph.lyrics.lyrics(track) }.getOrNull(); loading = false }
+        }
     }
     val cardLines = remember(lyrics) {
         lyrics?.synced?.takeIf { it.isNotEmpty() }?.map { it.text }?.filter { it.isNotBlank() }
@@ -113,7 +116,7 @@ fun LyricsView() {
         if (canCard && cardLines.isNotEmpty()) IconButton(onClick = { card = -1 }) {
             Icon(Icons.Rounded.IosShare, t("Lyrics card"), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (canSync) IconButton(onClick = { timing = true }) {
+        if (canSync) IconButton(onClick = { timingFor = track }) {
             Icon(Icons.Rounded.AvTimer, t("Sync lyrics"), tint = if (graph.lyrics.hasOwnTiming(track)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

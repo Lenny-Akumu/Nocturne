@@ -274,9 +274,9 @@ private fun LyricList(track: Track, pos: Long, now: Color, idle: Color, sub: Col
     var reload by remember { mutableStateOf(0) }
     val st = rememberLyricState(track, pos, reload)
     val list = rememberLazyListState()
-    var timing by remember(track.key) { mutableStateOf(false) }
+    var timingFor by remember { mutableStateOf<Track?>(null) }
     var karaoke by remember(track.key) { mutableStateOf(false) }
-    if (timing) LyricsTimingDialog(track, st?.raw) { timing = false; reload++ }
+    timingFor?.let { tt -> LyricsTimingDialog(tt, if (tt.key == track.key) st?.raw else null) { timingFor = null; reload++ } }
     st?.raw?.synced?.takeIf { karaoke && it.isNotEmpty() }?.let { KaraokeDialog(it) { karaoke = false } }
     // same tools the regular lyrics pane has, as text keys
     val tools: @Composable () -> Unit = {
@@ -288,7 +288,7 @@ private fun LyricList(track: Track, pos: Long, now: Color, idle: Color, sub: Col
             if (st?.synced == true && app.nocturne.data.Feature.KARAOKE.on()) Text("[karaoke]", color = sub, style = MaterialTheme.typography.bodySmall, modifier = Modifier.clickable { karaoke = true })
             if (app.nocturne.data.Feature.LYRICS_SYNC.on()) Text(
                 "[" + t("Sync lyrics").lowercase() + "]", color = if (graph.lyrics.hasOwnTiming(track)) now else sub, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.clickable { timing = true },
+                modifier = Modifier.clickable { timingFor = track },
             )
         }
     }

@@ -532,6 +532,12 @@ class PlayerController(
         }
     }
 
+    fun setRepeat(mode: RepeatMode) {
+        if (_state.value.repeat == mode) return
+        _state.update { it.copy(repeat = mode) }
+        queueChanged()
+    }
+
     fun cycleRepeat() {
         _state.update { it.copy(repeat = RepeatMode.entries[(it.repeat.ordinal + 1) % RepeatMode.entries.size]) }
         queueChanged()
