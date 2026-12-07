@@ -153,9 +153,9 @@ private fun GlassButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifie
     val press = pressAmount(src)
     Box(
         modifier
+            .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .graphicsLayer { val s = 1f - 0.1f * press.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }
-            .glassHighlight(shape, dark) { maxOf(press.value, active) }
-            .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+            .glassHighlight(shape, dark) { maxOf(press.value, active) },
         contentAlignment = Alignment.Center,
         content = content,
     )

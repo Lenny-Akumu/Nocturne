@@ -127,16 +127,17 @@ fun GlassSurface(
     val press = pressAmount(src)
     val bright = if (LocalDarkTheme.current) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.35f)
     Box(
+        // click first: the press shrink must not shrink the area that takes the click
         modifier
-            .graphicsLayer { val s = 1f - 0.05f * press.value; scaleX = s; scaleY = s }
-            .glassPane(shape, tint, elevation, overlay)
-            .drawBehind { val a = press.value.coerceIn(0f, 1f); if (a > 0f) drawRect(bright, alpha = a) }
             .then(
                 if (onClick != null) Modifier.combinedClickable(
                     interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription,
                     onLongClick = onLongClick, onClick = onClick,
                 ) else Modifier,
-            ),
+            )
+            .graphicsLayer { val s = 1f - 0.05f * press.value; scaleX = s; scaleY = s }
+            .glassPane(shape, tint, elevation, overlay)
+            .drawBehind { val a = press.value.coerceIn(0f, 1f); if (a > 0f) drawRect(bright, alpha = a) },
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -169,6 +170,7 @@ fun GlassInnerButton(
     Box(
         modifier
             .demo(contentDescription.orEmpty(), onClick)
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
             .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s }
             .drawBehind {
                 val a = maxOf(sel, press.value * 0.7f).coerceIn(0f, 1f)
@@ -176,8 +178,7 @@ fun GlassInnerButton(
                 val o = shape.createOutline(size, layoutDirection, this)
                 drawOutline(o, fill, alpha = a)
                 drawOutline(o, Brush.verticalGradient(listOf(rim, Color.Transparent)), alpha = a, style = Stroke(1.dp.toPx()))
-            }
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+            },
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -213,8 +214,8 @@ fun GlassAvatar(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(44.dp)
-            .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s }
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = "Settings", onClick = onClick),
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = "Settings", onClick = onClick)
+            .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s },
         contentAlignment = Alignment.Center,
     ) {
         app.nocturne.ui.components.ProfileAvatar(38.dp, gradient = true)

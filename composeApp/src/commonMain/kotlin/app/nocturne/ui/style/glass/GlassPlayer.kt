@@ -306,6 +306,7 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
     val fg = if (lerp(top, bottom, 0.5f).luminance() > 0.5f) Color(0xFF141020) else Color.White
     Box(
         Modifier.size(d)
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = t(if (playing) "Pause" else "Play"), onClick = onClick)
             .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s }
             .shadow(14.dp, CircleShape, ambientColor = cs.primary, spotColor = cs.primary)
             .clip(CircleShape)
@@ -314,8 +315,7 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
                 drawContent()
                 drawCircle(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), 0f, size.height * 0.6f), style = Stroke(1.dp.toPx()), radius = size.minDimension / 2 - 0.5.dp.toPx())
                 if (press.value > 0f) drawCircle(Color.White.copy(alpha = 0.18f * press.value.coerceIn(0f, 1f)))
-            }
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = t(if (playing) "Pause" else "Play"), onClick = onClick),
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (buffering) CircularProgressIndicator(Modifier.size(d * 0.5f), color = fg, strokeWidth = 3.dp)

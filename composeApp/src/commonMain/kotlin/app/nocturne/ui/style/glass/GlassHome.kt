@@ -375,11 +375,11 @@ private fun MixCard(mix: Mix, onPlay: (Mix) -> Unit) {
     val artists = remember(mix.tracks) { mix.tracks.flatMap { it.artists.map { a -> a.name } }.distinct().take(3).joinToString(", ") }
     Box(
         Modifier.fillMaxSize()
-            .graphicsLayer { val s = 1f - 0.03f * press.value; scaleX = s; scaleY = s }
-            .clip(shape)
             .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClick = {
                 app.nocturne.AppGraph.instance.navigator.push(app.nocturne.ui.Screen.Tracks(mix.title, artists, mix.tracks))
-            }),
+            })
+            .graphicsLayer { val s = 1f - 0.03f * press.value; scaleX = s; scaleY = s }
+            .clip(shape),
     ) {
         if (arts.size >= 4) Row(Modifier.fillMaxSize()) {
             arts.chunked(2).forEach { pair ->
@@ -534,12 +534,12 @@ private fun ShelfCard(title: String, subtitle: String?, track: Track? = null, ce
     val press = pressAmount(src)
     Column(
         Modifier.width(122.dp)
-            .graphicsLayer { val s = 1f - 0.05f * press.value; scaleX = s; scaleY = s }
             .then(if (track != null) Modifier.onRightClick { menu(track, TrackMenuContext()) } else Modifier)
             .combinedClickable(
                 interactionSource = src, indication = null, onClick = onClick,
                 onLongClick = if (track != null) ({ menu(track, TrackMenuContext()) }) else null,
-            ),
+            )
+            .graphicsLayer { val s = 1f - 0.05f * press.value; scaleX = s; scaleY = s },
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(Modifier.size(122.dp)) { art() }
