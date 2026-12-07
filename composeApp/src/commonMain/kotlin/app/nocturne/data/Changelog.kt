@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.0.2",
+        en = listOf("YouTube comments: likes, replies and your own comments", "New Versions: Slower, Original, Faster", "Vibe pad reset and genres from your likes", "Mixes carousel in every design", "Lyrics for sped up and slowed songs", "Crash and bug fixes"),
+        uk = listOf("Коментарі YouTube: лайки, відповіді та свої коментарі", "Нові «Версії»: Slower, Original, Faster", "Скидання Пульта і жанри з твоїх лайків", "Карусель міксів у кожному оформленні", "Лірика для прискорених і сповільнених треків", "Виправлення вильотів і багів"),
+    ),
+    ChangelogEntry(
         "2.0.1",
         en = listOf("Accent color from the playing song", "New animations", "Crash and readability fixes"),
         uk = listOf("Акцент за треком", "Нові анімації", "Виправлення крашів і читабельності"),
