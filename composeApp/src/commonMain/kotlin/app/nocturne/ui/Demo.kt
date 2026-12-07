@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import androidx.compose.ui.composed
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ object Demo {
     private val taps = StringBuilder()
 
     fun register(id: String, bounds: Rect, onClick: () -> Unit) { targets[id] = bounds to onClick }
+    fun unregister(id: String) { targets.remove(id) }
 
     private fun log(kind: String, x: Float, y: Float, id: String = "") {
         taps.append("""{"t":${nowMillis()},"k":"$kind","id":"$id","x":$x,"y":$y},""")
@@ -77,9 +79,9 @@ object Demo {
         delay(1500)
         playSomething(g)
         tap("Equalizer and speed"); delay(1800)
-        tap("ver_SPEED_UP"); delay(2400)
-        tap("ver_SLOWED"); delay(2400)
-        tap("ver_ORIGINAL"); delay(1200)
+        tap("side_FASTER"); delay(2400)
+        tap("side_SLOWER"); delay(2400)
+        tap("side_ORIGINAL"); delay(1200)
         tap("preset_Bass Boost"); delay(2200)
         tap("sheet_close"); delay(1500)
         tap("Lyrics"); delay(4000)
@@ -101,7 +103,7 @@ object Demo {
         delay(1200)
         playSomething(g)
         tap("Equalizer and speed"); delay(1800)
-        tap("ver_SPEED_UP"); delay(2200)
+        tap("side_FASTER"); delay(2200)
         tap("preset_Bass Boost"); delay(2000)
         tap("sheet_close"); delay(1500)
         tap("Lyrics"); delay(3500)
@@ -110,4 +112,7 @@ object Demo {
 
 /** Registers this element as a demo tap target (no-op unless the demo runs). */
 fun Modifier.demo(id: String, onClick: () -> Unit = {}): Modifier =
-    if (!Demo.enabled) this else onGloballyPositioned { Demo.register(id, it.boundsInWindow(), onClick) }
+    if (!Demo.enabled) this else composed {
+        androidx.compose.runtime.DisposableEffect(id) { onDispose { Demo.unregister(id) } }
+        onGloballyPositioned { Demo.register(id, it.boundsInWindow(), onClick) }
+    }
