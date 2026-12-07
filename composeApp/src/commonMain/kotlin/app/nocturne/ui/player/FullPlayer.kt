@@ -198,7 +198,9 @@ private fun PlayerContent(onCollapse: () -> Unit) {
     LaunchedEffect(track.key, settings.showLyrics) {
         if (settings.showLyrics) noLyrics = !wantsLiveText(track) && runCatching { graph.lyrics.lyrics(track).isEmpty }.getOrDefault(true)
     }
-    LaunchedEffect(noLyrics) { if (noLyrics && pane == Pane.LYRICS) pane = Pane.QUEUE }
+    LaunchedEffect(noLyrics, pane) {
+        if (noLyrics && pane == Pane.LYRICS) { pane = Pane.ARTWORK; graph.toast(app.nocturne.i18n.t("No lyrics found")) }
+    }
     LaunchedEffect(Unit) {
         when (app.nocturne.ui.PromoShot.open) {
             "eq", "eqfx" -> overlays.audio = true

@@ -234,7 +234,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                         Icon(Icons.Rounded.Shuffle, "Shuffle")
                     }
                     if (header.source != app.nocturne.model.Source.LOCAL) {
-                        FilledTonalIconButton(onClick = { graph.downloads.enqueue(tracks) }, enabled = tracks.isNotEmpty()) {
+                        FilledTonalIconButton(onClick = { graph.downloads.enqueue(tracks); graph.toast(t("Downloading %s songs", tracks.size)) }, enabled = tracks.isNotEmpty()) {
                             Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Download")
                         }
                     }
