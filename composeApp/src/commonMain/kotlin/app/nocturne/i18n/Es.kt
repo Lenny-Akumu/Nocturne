@@ -402,6 +402,7 @@ internal object Es {
         "%s MB (applies after restart)" to "%s MB (se aplica tras reiniciar)",
         "%s hidden songs" to "%s canciones ocultas",
         "%s plays" to "%s reproducciones",
+        "plays" to "reproducciones",
         "%s songs · %s MB" to "%s canciones · %s MB",
         "Allow access" to "Permitir acceso",
         "Check failed: %s" to "Error al comprobar: %s",

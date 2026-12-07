@@ -402,6 +402,7 @@ internal object De {
         "%s MB (applies after restart)" to "%s MB (gilt nach Neustart)",
         "%s hidden songs" to "%s ausgeblendete Titel",
         "%s plays" to "%s-mal gehört",
+        "plays" to "Wiedergaben",
         "%s songs · %s MB" to "%s Titel · %s MB",
         "Allow access" to "Zugriff erlauben",
         "Check failed: %s" to "Prüfung fehlgeschlagen: %s",

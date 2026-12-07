@@ -402,6 +402,7 @@ internal object Ko {
         "%s MB (applies after restart)" to "%s MB (다시 시작 후 적용)",
         "%s hidden songs" to "숨긴 곡 %s개",
         "%s plays" to "%s회 재생",
+        "plays" to "회 재생",
         "%s songs · %s MB" to "%s곡 · %s MB",
         "Allow access" to "접근 허용",
         "Check failed: %s" to "확인 실패: %s",

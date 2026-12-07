@@ -402,6 +402,7 @@ internal object Pt {
         "%s MB (applies after restart)" to "%s MB (vale após reiniciar)",
         "%s hidden songs" to "%s músicas ocultas",
         "%s plays" to "%s reproduções",
+        "plays" to "reproduções",
         "%s songs · %s MB" to "%s músicas · %s MB",
         "Allow access" to "Permitir acesso",
         "Check failed: %s" to "Falha na verificação: %s",

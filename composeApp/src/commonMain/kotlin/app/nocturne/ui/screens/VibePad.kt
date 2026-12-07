@@ -95,14 +95,17 @@ private val genreWords = listOf(
 /** Genres that show up most in your liked songs (titles, albums), best first. */
 private fun likedGenres(liked: List<Track>): List<String> {
     val counts = HashMap<String, Int>()
-    liked.takeLast(400).forEach { t ->
+    // liked is newest first
+    liked.take(400).forEach { t ->
         val text = (t.title + " " + (t.album ?: "")).lowercase()
-        genreWords.filter { g -> Regex("\\b" + Regex.escape(g) + "\\b").containsMatchIn(text) }
+        genrePatterns.filter { (_, r) -> r.containsMatchIn(text) }.map { it.first }
             .let { hits -> hits.filterNot { h -> hits.any { it != h && it.contains(h) } } }
             .forEach { counts[it] = (counts[it] ?: 0) + 1 }
     }
     return counts.entries.filter { it.value >= 2 }.sortedByDescending { it.value }.take(3).map { it.key }
 }
+
+private val genrePatterns by lazy { genreWords.map { g -> g to Regex("\\b" + Regex.escape(g) + "\\b") } }
 
 private fun queryFor(v: Vibe): String {
     val col = if (v.x < -0.33f) 0 else if (v.x > 0.33f) 2 else 1
@@ -112,7 +115,7 @@ private fun queryFor(v: Vibe): String {
 
 /** Remembered across visits so coming back shows the same point and list. */
 private val compilation = Regex(
-    "\\b(full album|playlist|compilation|non-?stop|jukebox|megamix|top \\d+ songs|\\d+ (songs|tracks|hours?|hrs?)|1 ?hr)\\b|\\d+\\s*-\\s*\\d+\\s*min",
+    "\\b(full album|compilation|megamix|non-?stop mix|best of|greatest hits|\\d+ (songs|tracks)|\\d+ ?(hours?|hrs?) (of|mix|loop|version)|1 ?hr)\\b|\\d+\\s*-\\s*\\d+\\s*min",
     RegexOption.IGNORE_CASE,
 )
 

@@ -402,6 +402,7 @@ internal object Zh {
         "%s MB (applies after restart)" to "%s MB(重启后生效)",
         "%s hidden songs" to "%s 首已隐藏的歌曲",
         "%s plays" to "%s 次播放",
+        "plays" to "次播放",
         "%s songs · %s MB" to "%s 首歌曲 · %s MB",
         "Allow access" to "允许访问",
         "Check failed: %s" to "检查失败:%s",

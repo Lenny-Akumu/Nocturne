@@ -402,6 +402,7 @@ internal object Fr {
         "%s MB (applies after restart)" to "%s Mo (après redémarrage)",
         "%s hidden songs" to "%s titres masqués",
         "%s plays" to "%s écoutes",
+        "plays" to "écoutes",
         "%s songs · %s MB" to "%s titres · %s Mo",
         "Allow access" to "Autoriser l’accès",
         "Check failed: %s" to "Échec de la vérification : %s",

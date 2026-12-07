@@ -402,6 +402,7 @@ internal object Ja {
         "%s MB (applies after restart)" to "%s MB(再起動後に適用)",
         "%s hidden songs" to "非表示の曲: %s",
         "%s plays" to "%s回再生",
+        "plays" to "回再生",
         "%s songs · %s MB" to "%s曲 · %s MB",
         "Allow access" to "アクセスを許可",
         "Check failed: %s" to "確認に失敗しました: %s",

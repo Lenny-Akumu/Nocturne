@@ -402,6 +402,7 @@ internal object Tr {
         "%s MB (applies after restart)" to "%s MB (yeniden başlatınca geçerli)",
         "%s hidden songs" to "%s gizli şarkı",
         "%s plays" to "%s dinlenme",
+        "plays" to "dinlenme",
         "%s songs · %s MB" to "%s şarkı · %s MB",
         "Allow access" to "Erişime izin ver",
         "Check failed: %s" to "Kontrol başarısız: %s",

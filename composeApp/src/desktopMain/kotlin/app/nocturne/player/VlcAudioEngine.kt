@@ -391,6 +391,7 @@ class VlcAudioEngine : AudioEngine {
         val s = speed.coerceIn(0.5f, 2f)
         if (s == this.speed) return
         this.speed = s
+        if (ready.count == 0L && player == null) return
         if (!rateQueued.compareAndSet(false, true)) return
         async { rateQueued.set(false); controls().setRate(this@VlcAudioEngine.speed) }
     }

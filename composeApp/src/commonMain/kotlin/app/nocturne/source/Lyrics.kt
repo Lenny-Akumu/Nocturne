@@ -96,9 +96,10 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         val synced = accept(runCatching { lrclibGet(title, artist, track.album, durationSec) ?: track.album?.let { lrclibGet(title, artist, null, durationSec) } }.getOrNull())
             ?: accept(runCatching { lrclibSearch(title, artist, durationSec) }.getOrNull())
             ?: accept(runCatching { netease(title, artist, track.durationMs) }.getOrNull())
-            // sped up / slowed uploads: the same song with another length, timings stretched to fit
-            ?: accept(runCatching { lrclibStretched(title, artist, track.durationMs) }.getOrNull())
-            ?: accept(runCatching { netease(title, artist, track.durationMs, stretch = true) }.getOrNull())
+            // sped up / slowed uploads: the same song with another length, timings stretched to fit.
+            // Only for real speed edits: a video with an intro would come out shifted.
+            ?: (if (speedEdit.containsMatchIn(track.title)) accept(runCatching { lrclibStretched(title, artist, track.durationMs) }.getOrNull()) else null)
+            ?: (if (speedEdit.containsMatchIn(track.title)) accept(runCatching { netease(title, artist, track.durationMs, stretch = true) }.getOrNull()) else null)
             ?: if (heardEnough(track)) Lyrics(heardLines(track), null, "Recognized") else null
         val result = synced ?: plainFallback
             ?: runCatching { youtube(track) }.getOrNull()?.takeIf { !it.isEmpty }
@@ -165,6 +166,8 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         }
         return null
     }
+
+    private val speedEdit = Regex("sped|speed ?up|slowed|nightcore|daycore|\\bx ?[01][.,]\\d|\\b[01][.,]\\d+ ?x\\b", RegexOption.IGNORE_CASE)
 
     private fun sameSong(name: String, by: String, title: String, artist: String): Boolean {
         val n = norm(name); val t = norm(title); val a = norm(artist); val b = norm(by)

@@ -402,6 +402,7 @@ internal object Cs {
         "%s MB (applies after restart)" to "%s MB (projeví se po restartu)",
         "%s hidden songs" to "Skryté skladby: %s",
         "%s plays" to "%s přehrání",
+        "plays" to "přehrání",
         "%s songs · %s MB" to "%s skladeb · %s MB",
         "Allow access" to "Povolit přístup",
         "Check failed: %s" to "Kontrola selhala: %s",

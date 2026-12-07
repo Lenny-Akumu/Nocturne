@@ -402,6 +402,7 @@ internal object Pl {
         "%s MB (applies after restart)" to "%s MB (po ponownym uruchomieniu)",
         "%s hidden songs" to "Ukryte utwory: %s",
         "%s plays" to "%s odtworzeń",
+        "plays" to "odtworzeń",
         "%s songs · %s MB" to "%s utworów · %s MB",
         "Allow access" to "Zezwól na dostęp",
         "Check failed: %s" to "Sprawdzanie nie powiodło się: %s",

@@ -402,6 +402,7 @@ internal object It {
         "%s MB (applies after restart)" to "%s MB (dopo il riavvio)",
         "%s hidden songs" to "%s brani nascosti",
         "%s plays" to "%s ascolti",
+        "plays" to "ascolti",
         "%s songs · %s MB" to "%s brani · %s MB",
         "Allow access" to "Consenti accesso",
         "Check failed: %s" to "Controllo non riuscito: %s",
