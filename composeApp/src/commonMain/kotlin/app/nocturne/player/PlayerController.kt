@@ -108,6 +108,7 @@ class PlayerController(
     private var extSince = 0L
     // played here after the other app let it down: don't hand this one back to it
     private var extSkip: String? = null
+    private var extSkipAt = 0L
     private val ext: ExternalPlayer? get() = external?.takeIf { extKey != null && extKey == _state.value.current?.key }
     private val outside: Boolean get() = remote != null || ext != null
     private var userPaused = false
@@ -742,6 +743,7 @@ class PlayerController(
         val pos = _state.value.positionMs
         stopExternal()
         extSkip = key
+        extSkipAt = nowMillis()
         loadCurrent(pos, true)
     }
 
@@ -1004,7 +1006,7 @@ class PlayerController(
         _state.update { it.copy(positionMs = startMs, durationMs = track.durationMs, isBuffering = true, error = null, instrumental = false) }
         applyEffects()
         queueChanged()
-        if (extSkip != track.key) extSkip = null
+        if (extSkip != track.key || nowMillis() - extSkipAt > 120_000) extSkip = null
         loadJob = scope.launch {
             try {
                 external?.takeIf { !synced && extSkip != track.key && it.handles(track) }?.let { ex ->
@@ -1017,7 +1019,8 @@ class PlayerController(
                     started.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
                     if (started.isSuccess) {
                         if (_state.value.current?.key != track.key) {
-                            if (playWhenReady) scope.launch { runCatching { ex.command("pause") } }
+                            val now = _state.value.current
+                            if (playWhenReady && (now == null || !ex.handles(now))) scope.launch { runCatching { ex.command("pause") } }
                             if (gen == loadGen) loadingKey = null
                             return@launch
                         }
@@ -1029,6 +1032,7 @@ class PlayerController(
                         pendingPlay = null
                         pendingStartMs = null
                         if (playWhenReady && !play) extSend(ex, "pause")
+                        if (!playWhenReady && play) extSend(ex, "play")
                         if (at != null) extSend(ex, "seek", at)
                         _state.update { it.copy(positionMs = at ?: startMs, isPlaying = play, isBuffering = false, externalName = ex.name) }
                         if (play) library.recordPlay(track)

@@ -69,9 +69,9 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
                 if (st?.trackId == tracks.first().id) return
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
-            quiet(); throw e
+            quiet(tracks.first().id); throw e
         }
-        quiet()
+        quiet(tracks.first().id)
         noApp()
     }
 
@@ -99,9 +99,16 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
     }
 
     // it may still start late: make sure it doesn't play over the copy here
-    private fun quiet() {
+    // only while it's still the song given up on: a quick skip to another Spotify song must keep playing
+    @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+    private fun quiet(trackId: String) {
         val id = device ?: return
-        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.NonCancellable) { runCatching { spotify.player(HttpMethod.Put, "me/player/pause?device_id=$id", null) } }
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.NonCancellable) {
+            runCatching {
+                kotlinx.coroutines.delay(1500)
+                if (pending == null && poll()?.trackId == trackId) spotify.player(HttpMethod.Put, "me/player/pause?device_id=$id", null)
+            }
+        }
     }
 
     override suspend fun poll(): ExternalState? {
