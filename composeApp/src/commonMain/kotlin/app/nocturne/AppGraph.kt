@@ -227,6 +227,7 @@ class AppGraph(val engine: AudioEngine) {
         val clean = cookie.trim().removePrefix("Cookie:").trim()
         if (!clean.contains("SAPISID")) throw SourceUnavailableException(app.nocturne.i18n.t("These cookies don't contain SAPISID — sign in on music.youtube.com first"))
         accounts.update { it.copy(youtubeCookie = clean) }
+        commentsCache.clear()
         val (name, photo) = runCatching { innerTube.accountInfo() }.getOrDefault(null to null)
         accounts.update { it.copy(youtubeName = name ?: app.nocturne.i18n.t("YouTube Music user"), youtubeAvatar = photo) }
     }
@@ -306,7 +307,10 @@ class AppGraph(val engine: AudioEngine) {
         }
     }
 
-    fun signOutYouTube() = accounts.update { it.copy(youtubeCookie = "", youtubeName = null, youtubeAvatar = null) }
+    fun signOutYouTube() {
+        accounts.update { it.copy(youtubeCookie = "", youtubeName = null, youtubeAvatar = null) }
+        commentsCache.clear()
+    }
 
     fun provider(source: Source): MusicProvider = allProviders.getValue(source)
 

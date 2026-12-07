@@ -566,6 +566,8 @@ internal object Cs {
         "Now playing" to "Právě hraje",
         "%s of %s songs" to "%s z %s skladeb",
         "%s replies" to "Odpovědi: %s",
+        "Reopen comments to like or reply" to "Otevři komentáře znovu, abys mohl lajkovat nebo odpovídat",
+        "Reopen comments to write one" to "Otevři komentáře znovu, abys mohl napsat vlastní",
         "Show more replies" to "Zobrazit další odpovědi",
         "Replies" to "Odpovědi",
         "Reply" to "Odpovědět",

@@ -566,6 +566,8 @@ internal object It {
         "Now playing" to "In riproduzione",
         "%s of %s songs" to "%s brani su %s",
         "%s replies" to "%s risposte",
+        "Reopen comments to like or reply" to "Riapri i commenti per mettere mi piace o rispondere",
+        "Reopen comments to write one" to "Riapri i commenti per scriverne uno",
         "Show more replies" to "Mostra altre risposte",
         "Replies" to "Risposte",
         "Reply" to "Rispondi",

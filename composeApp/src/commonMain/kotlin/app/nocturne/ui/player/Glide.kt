@@ -21,31 +21,40 @@ import kotlin.math.abs
 fun rememberGlide(positionMs: Long, durationMs: Long): State<Long> {
     val graph = AppGraph.instance
     val st by graph.player.state.collectAsState()
-    val speed = graph.settings.state.collectAsState().value.playbackSpeed.coerceIn(0.25f, 4f)
+    val speed = st.speed.coerceIn(0.25f, 4f)
     val running = st.isPlaying && !st.isBuffering && durationMs > 0
     val shown = remember { mutableLongStateOf(positionMs) }
     val target by rememberUpdatedState(positionMs)
     val dur by rememberUpdatedState(durationMs)
     LaunchedEffect(running, speed) {
-        if (!running) { shown.longValue = target; return@LaunchedEffect }
+        // paused: keep where the bar got to, a later report moves it
+        if (!running) return@LaunchedEffect
         var anchor = target
         var anchorAt = withFrameMillis { it }
         var last = anchorAt
         while (true) {
             withFrameMillis { now ->
-                if (target != anchor) { anchor = target; anchorAt = now }
-                val est = anchor + ((now - anchorAt) * speed).toLong()
+                var back = false
+                if (target != anchor) { back = target < shown.longValue - 250; anchor = target; anchorAt = now }
+                // a stall doesn't run the bar away from the audio
+                val est = anchor + ((now - anchorAt).coerceAtMost(1500) * speed).toLong()
                 val prev = shown.longValue
                 var next = prev + ((now - last) * speed).toLong()
                 last = now
                 val err = est - next
                 // a seek or a new song snaps; small drift is eased out without ever stepping back
-                next = if (abs(err) > 1500) est else maxOf(prev, next + err / 8)
+                next = if (abs(err) > 1500 || back) est else maxOf(prev, next + err / 8)
                 shown.longValue = next.coerceIn(0, dur.coerceAtLeast(0))
             }
         }
     }
-    if (!running) LaunchedEffect(positionMs) { shown.longValue = positionMs }
+    val stopped by rememberUpdatedState(!running)
+    val reported = remember { longArrayOf(positionMs) }
+    LaunchedEffect(positionMs) {
+        if (positionMs == reported[0]) return@LaunchedEffect
+        reported[0] = positionMs
+        if (stopped) shown.longValue = positionMs
+    }
     return shown
 }
 

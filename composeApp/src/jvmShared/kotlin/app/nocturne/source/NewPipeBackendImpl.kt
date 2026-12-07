@@ -126,7 +126,7 @@ class NewPipeBackendImpl : NewPipeBackend {
         }
     }
 
-    private val commentPages = java.util.concurrent.ConcurrentHashMap<String, Page>()
+    private val commentPages: MutableMap<String, Page> = java.util.Collections.synchronizedMap(app.nocturne.data.Lru<String, Page>(400))
 
     override suspend fun comments(videoId: String, token: String?): CommentsPage? = io {
         val url = "https://www.youtube.com/watch?v=$videoId"

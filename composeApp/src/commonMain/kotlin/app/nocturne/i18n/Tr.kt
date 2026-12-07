@@ -566,6 +566,8 @@ internal object Tr {
         "Now playing" to "Şimdi çalıyor",
         "%s of %s songs" to "%s/%s şarkı",
         "%s replies" to "%s yanıt",
+        "Reopen comments to like or reply" to "Beğenmek veya yanıtlamak için yorumları yeniden aç",
+        "Reopen comments to write one" to "Yorum yazmak için yorumları yeniden aç",
         "Show more replies" to "Daha fazla yanıt göster",
         "Replies" to "Yanıtlar",
         "Reply" to "Yanıtla",

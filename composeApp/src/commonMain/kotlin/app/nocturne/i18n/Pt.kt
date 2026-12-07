@@ -566,6 +566,8 @@ internal object Pt {
         "Now playing" to "Tocando agora",
         "%s of %s songs" to "%s de %s músicas",
         "%s replies" to "%s respostas",
+        "Reopen comments to like or reply" to "Reabre os comentários para gostar ou responder",
+        "Reopen comments to write one" to "Reabre os comentários para escrever um",
         "Show more replies" to "Mostrar mais respostas",
         "Replies" to "Respostas",
         "Reply" to "Responder",

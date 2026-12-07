@@ -566,6 +566,8 @@ internal object Es {
         "Now playing" to "Sonando ahora",
         "%s of %s songs" to "%s de %s canciones",
         "%s replies" to "%s respuestas",
+        "Reopen comments to like or reply" to "Vuelve a abrir los comentarios para dar me gusta o responder",
+        "Reopen comments to write one" to "Vuelve a abrir los comentarios para escribir uno",
         "Show more replies" to "Mostrar más respuestas",
         "Replies" to "Respuestas",
         "Reply" to "Responder",

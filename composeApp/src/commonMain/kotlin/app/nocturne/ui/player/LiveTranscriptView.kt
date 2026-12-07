@@ -88,9 +88,10 @@ internal fun LiveTranscriptView(track: Track, modifier: Modifier = Modifier.fill
             Text(if (busy) t("Listening…") else if (song) t("Listening for the words…") else t("Text will appear in a few seconds"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
         } else BarLazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 24.dp)) {
             items(lines.size) { i ->
+                val line = lines.getOrNull(i) ?: return@items
                 val last = i == currentIdx
                 Text(
-                    lines[i].text,
+                    line.text,
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = if (last) FontWeight.Bold else FontWeight.SemiBold),
                     color = if (last) cs.onSurface else cs.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.then(if (song) Modifier.clickable { app.nocturne.AppGraph.instance.player.seekTo(lines[i].timeMs) } else Modifier)

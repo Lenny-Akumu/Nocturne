@@ -103,7 +103,7 @@ object Podcasts {
                 summary = (tag(it, "itunes:summary") ?: tag(it, "description")).orEmpty().replace(MARKUP, " ").replace(SPACES, " ").trim(),
                 transcript = transcriptUrl(it),
             )
-        }.toList()
+        }.distinctBy { it.guid }.toList()
     }
 
     /** Episode audio url -> transcript url (Podcasting 2.0 <podcast:transcript>). */

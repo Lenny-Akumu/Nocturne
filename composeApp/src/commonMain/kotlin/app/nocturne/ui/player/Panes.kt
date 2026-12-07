@@ -87,8 +87,8 @@ fun LyricsView() {
         translated = graph.translator.lines(src, target)
         if (translated != null) app.nocturne.data.Achievements.unlock("translated")
     }
-    var timing by remember { mutableStateOf(false) }
-    var card by remember { mutableStateOf<Int?>(null) }
+    var timing by remember(track.key) { mutableStateOf(false) }
+    var card by remember(track.key) { mutableStateOf<Int?>(null) }
     if (timing) LyricsTimingDialog(track, lyrics) {
         timing = false
         lyrics = null

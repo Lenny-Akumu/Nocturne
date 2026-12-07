@@ -40,10 +40,10 @@ class CommentsDisabledException : Exception("Comments are turned off")
 
 // First page; falls back to the track's music video when the audio-only (ATV) video has no comments.
 suspend fun InnerTube.comments(videoId: String): CommentsPage {
-    val token = commentsToken(videoId)
-        ?: runCatching { musicVideoId(videoId) }.getOrNull()?.takeIf { it != videoId }?.let { commentsToken(it) }
+    val entry = commentsEntry(videoId)
+        ?: runCatching { musicVideoId(videoId) }.getOrNull()?.takeIf { it != videoId }?.let { commentsEntry(it) }
         ?: throw CommentsDisabledException()
-    return commentsPage(token)
+    return entry.page(this)
 }
 
 // Next page, or a re-sorted first page for a [CommentSort.token].
@@ -56,7 +56,8 @@ suspend fun InnerTube.commentsBySearch(query: String, skip: Set<String>): Commen
     val found = kotlinx.coroutines.channels.Channel<CommentsPage?>(ids.size)
     val jobs = ids.map { id ->
         launch {
-            val page = runCatching { commentsToken(id)?.let { commentsPage(it) } }.getOrNull()
+            // someone else's upload: reading and replying is fine, a new top comment would land on the wrong video
+            val page = runCatching { commentsEntry(id)?.page(this@commentsBySearch)?.copy(createParams = null) }.getOrNull()
             found.send(page?.takeIf { it.comments.isNotEmpty() })
         }
     }
@@ -68,13 +69,31 @@ suspend fun InnerTube.commentsBySearch(query: String, skip: Set<String>): Commen
     }
 }
 
-private suspend fun InnerTube.commentsToken(videoId: String): String? {
+private class CommentsEntry(val token: String, val sorts: List<CommentSort>, val count: String?) {
+    suspend fun page(api: InnerTube): CommentsPage {
+        val p = api.commentsPage(token)
+        return p.copy(sorts = p.sorts.ifEmpty { sorts }, count = p.count ?: count)
+    }
+}
+
+private fun parseSorts(menu: JsonElement?): List<CommentSort> = menu.path("subMenuItems").arr?.mapNotNull { s ->
+    val title = s.path("title").str ?: return@mapNotNull null
+    val token = s.path("serviceEndpoint", "continuationCommand", "token").str
+        ?: s.path("continuation", "reloadContinuationData", "continuation").str ?: return@mapNotNull null
+    CommentSort(title, token)
+}.orEmpty()
+
+// the watch page carries the first token, and nowadays the Top/Newest menu and the count too
+private suspend fun InnerTube.commentsEntry(videoId: String): CommentsEntry? {
     val root = webNext(mapOf("videoId" to JsonPrimitive(videoId)))
     fun JsonElement?.token() = this?.findAll("continuationCommand")?.firstNotNullOfOrNull { it.path("token").str }
-    root.findAll("itemSectionRenderer").firstOrNull { it.path("sectionIdentifier").str == "comment-item-section" }.token()?.let { return it }
-    return root.findAll("engagementPanelSectionListRenderer")
-        .firstOrNull { it.path("panelIdentifier").str == "engagement-panel-comments-section" }
-        .path("content").token()
+    val panel = root.findAll("engagementPanelSectionListRenderer").firstOrNull { it.path("panelIdentifier").str == "engagement-panel-comments-section" }
+    val header = panel.path("header", "engagementPanelTitleHeaderRenderer")
+    val sorts = parseSorts(header?.findAll("sortFilterSubMenuRenderer")?.firstOrNull())
+    val count = header.path("contextualInfo").runsText()
+    val token = root.findAll("itemSectionRenderer").firstOrNull { it.path("sectionIdentifier").str == "comment-item-section" }.token()
+        ?: panel.path("content").token() ?: return null
+    return CommentsEntry(token, sorts, count)
 }
 
 private class Entities(root: JsonElement) {
@@ -117,12 +136,7 @@ internal fun parseComments(root: JsonElement): CommentsPage {
         }
     }
     if (out.isEmpty()) e.comments.values.distinct().filter { (it.path("properties", "replyLevel").num ?: 0L) == 0L }.mapNotNullTo(out) { fromPayload(it, false) }
-    val sorts = root.findAll("sortFilterSubMenuRenderer").firstOrNull().path("subMenuItems").arr?.mapNotNull { s ->
-        val title = s.path("title").str ?: return@mapNotNull null
-        val token = s.path("serviceEndpoint", "continuationCommand", "token").str
-            ?: s.path("continuation", "reloadContinuationData", "continuation").str ?: return@mapNotNull null
-        CommentSort(title, token)
-    }.orEmpty()
+    val sorts = parseSorts(root.findAll("sortFilterSubMenuRenderer").firstOrNull())
     val header = root.findAll("commentsHeaderRenderer").firstOrNull()
     val count = header.path("countText").runsText() ?: header.path("commentsCount").runsText()
     return CommentsPage(out.distinctBy { it.id }, next, sorts, count, root.first("createCommentParams"))

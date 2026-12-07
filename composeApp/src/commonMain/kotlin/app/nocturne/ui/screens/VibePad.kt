@@ -193,7 +193,7 @@ fun VibePadScreen(padding: PaddingValues) {
                     color = cs.onSurfaceVariant, modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
             } else LazyColumn(Modifier.fillMaxSize()) {
-                itemsIndexed(list, key = { i, tr -> tr.key + i }) { i, tr ->
+                itemsIndexed(list, key = { i, tr -> tr.key + "#" + i }) { i, tr ->
                     TrackRow(tr, onClick = { graph.player.play(list, i, title) }, modifier = Modifier.padding(start = 4.dp))
                 }
             }

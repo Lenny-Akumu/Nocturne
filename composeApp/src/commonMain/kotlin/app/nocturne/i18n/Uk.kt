@@ -16,6 +16,8 @@ internal object Uk {
         "%s of %s songs" to "%s з %s пісень",
         "%s plays" to "%s прослуховувань",
         "%s replies" to "Відповідей: %s",
+        "Reopen comments to like or reply" to "Відкрий коментарі заново, щоб лайкати й відповідати",
+        "Reopen comments to write one" to "Відкрий коментарі заново, щоб написати свій",
         "Show more replies" to "Показати ще відповіді",
         "Replies" to "Відповіді",
         "Reply" to "Відповісти",

@@ -566,6 +566,8 @@ internal object Ko {
         "Now playing" to "지금 재생 중",
         "%s of %s songs" to "%s/%s곡",
         "%s replies" to "답글 %s개",
+        "Reopen comments to like or reply" to "좋아요나 답글을 하려면 댓글을 다시 여세요",
+        "Reopen comments to write one" to "댓글을 쓰려면 댓글을 다시 여세요",
         "Show more replies" to "답글 더보기",
         "Replies" to "답글",
         "Reply" to "답글 달기",

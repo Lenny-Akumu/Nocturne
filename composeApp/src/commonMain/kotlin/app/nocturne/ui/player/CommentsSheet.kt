@@ -109,6 +109,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
     val signedIn = !soundcloud && graph.accounts.state.collectAsState().value.youtubeSignedIn
     var createParams by remember { mutableStateOf<String?>(null) }
     val likedNow = remember { mutableStateMapOf<String, Boolean>() }
+    val liking = remember { HashSet<String>() }
     val threads = remember { mutableStateMapOf<String, ReplyThread>() }
     var replyTo by remember { mutableStateOf<ReplyTarget?>(null) }
     var draft by remember { mutableStateOf("") }
@@ -141,7 +142,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     comments.clear(); buffer.clear()
                 }
                 val seen = (comments + buffer).mapTo(HashSet<String>()) { it.id }
-                val fresh = p.comments.filter { it.id !in seen }
+                val fresh = p.comments.filter { seen.add(it.id) }
                 buffer += fresh
                 // a page with nothing new means the feed is done (stops endless spinners)
                 next = p.next?.takeIf { fresh.isNotEmpty() }
@@ -185,7 +186,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
             runCatching { withContext(Dispatchers.Default) { withTimeout(20_000) { page(token) } } }
                 .onSuccess { p ->
                     val seen = th.items.mapTo(HashSet()) { it.id }
-                    val fresh = p.comments.filter { it.id !in seen }
+                    val fresh = p.comments.filter { seen.add(it.id) }
                     th.items += fresh.map { it.copy(reply = true) }
                     th.next = p.next?.takeIf { fresh.isNotEmpty() }
                 }
@@ -196,19 +197,24 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
 
     fun toggleReplies(c: YtComment) {
         val th = threads.getOrPut(c.id) { ReplyThread() }
-        if (th.items.isNotEmpty() || th.loading) { th.open = !th.open; return }
+        if (th.loaded || th.loading) { th.open = !th.open; return }
+        th.loaded = true
         th.open = true
         c.repliesToken?.let { moreReplies(th, it) }
     }
 
     fun toggleLike(c: YtComment) {
-        if (!signedIn || c.likeAction == null) { notice = t("Sign in to YouTube in Settings → Accounts to like and reply"); return }
+        if (!signedIn) { notice = t("Sign in to YouTube in Settings → Accounts to like and reply"); return }
+        if (c.likeAction == null) { notice = t("Reopen comments to like or reply"); return }
+        if (c.id in liking) return
+        liking += c.id
         val was = likedNow[c.id] ?: c.liked
         likedNow[c.id] = !was
         scope.launch {
             runCatching { withContext(Dispatchers.Default) { api.likeComment(c, !was) } }
                 .onSuccess { graph.forgetComments(videoId) }
                 .onFailure { likedNow[c.id] = was; notice = it.message ?: t("Couldn't like this comment") }
+            liking -= c.id
         }
     }
 
@@ -225,6 +231,8 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     if (target != null) {
                         val th = threads.getOrPut(target.parentId) { ReplyThread() }
                         th.open = true
+                        // the thread's own replies are still there to load
+                        if (!th.loaded) { th.loaded = true; th.next = th.next ?: target.token }
                         th.items.add(0, mine.copy(reply = true))
                     } else {
                         comments.add(0, mine)
@@ -247,7 +255,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
             liked = liked,
             likes = if (liked == c.liked) c.likes else bump(c.likes, if (liked) 1 else -1),
             onLike = { toggleLike(c) },
-            onReply = c.replyParams?.takeIf { signedIn }?.let { params -> { replyTo = ReplyTarget((parent ?: c).id, c.author, params) } },
+            onReply = c.replyParams?.takeIf { signedIn }?.let { params -> { replyTo = ReplyTarget((parent ?: c).id, c.author, params, (parent ?: c).repliesToken) } },
         )
     }
 
@@ -333,9 +341,10 @@ private class ReplyThread {
     var loading by mutableStateOf(false)
     var failed by mutableStateOf(false)
     var open by mutableStateOf(true)
+    var loaded = false
 }
 
-private data class ReplyTarget(val parentId: String, val author: String, val params: String)
+private data class ReplyTarget(val parentId: String, val author: String, val params: String, val token: String?)
 
 // "12" → "13"; "1.2K" stays as is
 private fun bump(s: String?, d: Int): String? {
@@ -376,7 +385,11 @@ private fun Composer(
                 t("Sign in to YouTube in Settings → Accounts to comment"),
                 style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
             )
-            canPost -> {
+            !canPost -> Text(
+                t("Reopen comments to write one"),
+                style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant,
+            )
+            else -> {
                 replyTo?.let { who ->
                     Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(t("Replying to %s", who), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.weight(1f, fill = false))

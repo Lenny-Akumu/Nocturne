@@ -566,6 +566,8 @@ internal object Fr {
         "Now playing" to "En cours de lecture",
         "%s of %s songs" to "%s titres sur %s",
         "%s replies" to "%s réponses",
+        "Reopen comments to like or reply" to "Rouvre les commentaires pour aimer ou répondre",
+        "Reopen comments to write one" to "Rouvre les commentaires pour en écrire un",
         "Show more replies" to "Afficher plus de réponses",
         "Replies" to "Réponses",
         "Reply" to "Répondre",

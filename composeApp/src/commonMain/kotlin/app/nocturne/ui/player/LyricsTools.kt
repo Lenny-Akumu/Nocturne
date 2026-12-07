@@ -168,8 +168,7 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
                     Text(state.positionMs.formatDuration(), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 6.dp))
                     Spacer(Modifier.weight(1f))
                     Button(enabled = next < lines.size, onClick = {
-                        times[next] = state.positionMs
-                        next++
+                        if (next < times.size) { times[next] = state.positionMs; next++ }
                     }, modifier = Modifier.height(52.dp)) {
                         Text(if (next < lines.size) t("Line starts") else t("All set"), fontWeight = FontWeight.Bold)
                     }
@@ -245,7 +244,7 @@ fun LyricCardDialog(track: Track, lines: List<String>, initial: Int, onDismiss: 
                             }
                         }
                         Spacer(Modifier.height(16.dp))
-                        val chosen = picked.sorted().map { lines[it] }.ifEmpty { listOf("♪") }
+                        val chosen = picked.filter { it in lines.indices }.sorted().map { lines[it] }.ifEmpty { listOf("♪") }
                         val size = when (chosen.sumOf { it.length }) { in 0..60 -> 22; in 61..130 -> 18; else -> 15 }.sp
                         chosen.forEach {
                             Text(it, color = ink, fontWeight = FontWeight.ExtraBold, fontSize = size, lineHeight = size * 1.2f, modifier = Modifier.padding(bottom = 6.dp))

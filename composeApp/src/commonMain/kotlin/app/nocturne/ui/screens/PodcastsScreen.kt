@@ -168,7 +168,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
                     Text(sub.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Spacer(Modifier.height(8.dp))
                     FilterChip(subscribed, {
-                        graph.settings.update { s -> s.copy(podcasts = if (subscribed) s.podcasts.filterNot { it.feedUrl == sub.feedUrl } else s.podcasts + sub) }
+                        graph.settings.update { s -> s.copy(podcasts = if (s.podcasts.any { it.feedUrl == sub.feedUrl }) s.podcasts.filterNot { it.feedUrl == sub.feedUrl } else s.podcasts + sub) }
                     }, label = { Text(if (subscribed) t("Subscribed") else t("Subscribe")) }, leadingIcon = { Icon(if (subscribed) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 }
             }

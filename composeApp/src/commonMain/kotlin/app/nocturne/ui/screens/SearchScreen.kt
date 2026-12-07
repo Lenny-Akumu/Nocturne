@@ -308,16 +308,20 @@ fun SearchScreen(contentPadding: PaddingValues) {
                         items(suggestions) { q -> SuggestionRow(Icons.Rounded.Search, q) { submit(q) } }
                         if (liveTracks.isNotEmpty()) {
                             item { SearchLabel("Songs") }
-                            items(liveTracks.size, key = { "live" + liveTracks[it].key }) { i ->
-                                TrackRow(liveTracks[i], onClick = { playFromSearch(liveTracks[i], liveTracks, i) }, modifier = Modifier.padding(horizontal = 4.dp))
+                            val live = liveTracks
+                            val liveKeys = app.nocturne.ui.components.occurrenceKeys(live)
+                            items(live.size, key = { "live" + liveKeys[it] }) { i ->
+                                TrackRow(live[i], onClick = { playFromSearch(live[i], live, i) }, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                     } else {
                         if (library.searchPlays.isNotEmpty()) {
                             item { SearchLabel("Recently played") }
-                            items(library.searchPlays.size, key = { "played" + library.searchPlays[it].key }) { i ->
-                                val played = library.searchPlays[i]
-                                TrackRow(played, onClick = { playFromSearch(played, library.searchPlays, i) }, modifier = Modifier.padding(horizontal = 4.dp))
+                            val plays = library.searchPlays.toList()
+                            val playKeys = app.nocturne.ui.components.occurrenceKeys(plays)
+                            items(plays.size, key = { "played" + playKeys[it] }) { i ->
+                                val played = plays[i]
+                                TrackRow(played, onClick = { playFromSearch(played, plays, i) }, modifier = Modifier.padding(horizontal = 4.dp))
                             }
                         }
                         if (library.searchHistory.isNotEmpty()) item { SearchLabel("Recent searches") }
@@ -369,7 +373,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     if (searchStyle.dashboardPages) SplitSongResults(s.submitted ?: s.query, tracks, contentPadding.calculateBottomPadding()) { i -> playFromSearch(tracks[i], tracks, i) }
                     else if (searchStyle == DesignStyle.ARCH) ArchSongResults(tracks, contentPadding.calculateBottomPadding()) { i -> playFromSearch(tracks[i], tracks, i) }
                     else BarLazyColumn(contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = contentPadding.calculateBottomPadding())) {
-                        items(tracks.size, key = { tracks[it].key + it }) { i ->
+                        val keys = app.nocturne.ui.components.occurrenceKeys(tracks)
+                        items(tracks.size, key = { keys[it] }) { i ->
                             TrackRow(tracks[i], onClick = { playFromSearch(tracks[i], tracks, i) })
                         }
                     }

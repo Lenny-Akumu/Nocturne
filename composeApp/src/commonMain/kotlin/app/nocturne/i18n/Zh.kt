@@ -566,6 +566,8 @@ internal object Zh {
         "Now playing" to "正在播放",
         "%s of %s songs" to "%s/%s 首歌曲",
         "%s replies" to "%s 条回复",
+        "Reopen comments to like or reply" to "重新打开评论即可点赞或回复",
+        "Reopen comments to write one" to "重新打开评论即可发表评论",
         "Show more replies" to "显示更多回复",
         "Replies" to "回复",
         "Reply" to "回复",

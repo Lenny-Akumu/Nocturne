@@ -230,14 +230,15 @@ internal fun spinnerFrame(): String {
 /** ████░░░ progress line with time stamps; click or drag to seek. */
 @Composable
 internal fun BlockBar(pos: Long, dur: Long, playing: Boolean, onToggle: () -> Unit, buffering: Boolean = false, picked: Boolean = false, onSeek: (Long) -> Unit) {
-    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(pos, dur)
+    val raw = pos
+    @Suppress("NAME_SHADOWING") val pos = app.nocturne.ui.player.glide(raw, dur)
     val cs = MaterialTheme.colorScheme
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = (drag ?: if (dur > 0) pos.toFloat() / dur else 0f).coerceIn(0f, 1f)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
         Text((if (buffering) spinnerFrame() else if (playing) "❚❚" else "▶") + " ", color = PinkC, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable(onClick = onToggle))
         Text(clockOf(pos) + " ", style = MaterialTheme.typography.bodyMedium)
-        if (picked && app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.PickedSeekBar(pos, dur, Modifier.weight(1f), onSeek)
+        if (picked && app.nocturne.ui.style.material.pickedSeekStyle() != null) app.nocturne.ui.style.material.PickedSeekBar(raw, dur, Modifier.weight(1f), onSeek)
         else Canvas(
             Modifier.weight(1f).height(14.dp)
                 .pointerInput(dur) { detectTapGestures { o -> if (dur > 0) onSeek((o.x / size.width * dur).toLong()) } }

@@ -274,8 +274,8 @@ private fun LyricList(track: Track, pos: Long, now: Color, idle: Color, sub: Col
     var reload by remember { mutableStateOf(0) }
     val st = rememberLyricState(track, pos, reload)
     val list = rememberLazyListState()
-    var timing by remember { mutableStateOf(false) }
-    var karaoke by remember { mutableStateOf(false) }
+    var timing by remember(track.key) { mutableStateOf(false) }
+    var karaoke by remember(track.key) { mutableStateOf(false) }
     if (timing) LyricsTimingDialog(track, st?.raw) { timing = false; reload++ }
     st?.raw?.synced?.takeIf { karaoke && it.isNotEmpty() }?.let { KaraokeDialog(it) { karaoke = false } }
     // same tools the regular lyrics pane has, as text keys

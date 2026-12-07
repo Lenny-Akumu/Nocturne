@@ -566,6 +566,8 @@ internal object Pl {
         "Now playing" to "Teraz odtwarzane",
         "%s of %s songs" to "%s z %s utworów",
         "%s replies" to "Odpowiedzi: %s",
+        "Reopen comments to like or reply" to "Otwórz komentarze ponownie, aby lajkować lub odpowiadać",
+        "Reopen comments to write one" to "Otwórz komentarze ponownie, aby napisać własny",
         "Show more replies" to "Pokaż więcej odpowiedzi",
         "Replies" to "Odpowiedzi",
         "Reply" to "Odpowiedz",

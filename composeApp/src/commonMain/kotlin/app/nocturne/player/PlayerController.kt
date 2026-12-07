@@ -50,6 +50,8 @@ data class PlayerState(
     val remoteName: String? = null,
     /** The current song plays in another app (Spotify). */
     val externalName: String? = null,
+    /** Speed the audio actually plays at (podcast and listen-together speeds included). */
+    val speed: Float = 1f,
 ) {
     val current: Track? get() = queue.getOrNull(index)
     val hasNext: Boolean get() = index < queue.lastIndex || repeat == RepeatMode.ALL
@@ -427,7 +429,7 @@ class PlayerController(
     fun pause() {
         remote?.let { it.send("pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
         ext?.let { e -> extSend(e, "pause"); _state.update { s -> s.copy(isPlaying = false) }; return }
-        _state.update { it.copy(isPlaying = false) }
+        _state.update { it.copy(isPlaying = false, positionMs = runCatching { engine.positionMs }.getOrDefault(it.positionMs).takeIf { p -> p > 0 } ?: it.positionMs) }
         userPaused = true
         if (loadingKey != null) pendingPlay = false
         overlap = null
@@ -577,7 +579,9 @@ class PlayerController(
         val a = partyAudio
         engine.setSkipSilence(s.skipSilence)
         val podcast = _state.value.current?.isPodcast == true
-        rampSpeed(a?.speed ?: if (podcast) s.podcastSpeed else s.playbackSpeed)
+        val speed = a?.speed ?: if (podcast) s.podcastSpeed else s.playbackSpeed
+        rampSpeed(speed)
+        _state.update { it.copy(speed = speed) }
         if (a != null) engine.setEqualizer(a.eq, a.gains.takeIf { it.size == Eq.bands.size } ?: List(Eq.bands.size) { 0f })
         else engine.setEqualizer(s.eqEnabled, s.eqGains)
         applyEffects()
@@ -679,16 +683,27 @@ class PlayerController(
         return picked + deferred.filter { (perArtist[it.artists.firstOrNull()?.name?.lowercase().orEmpty()] ?: 0) < 5 }
     }
 
+    // every copy goes; if it was playing, the next other song takes over
     fun dropTrack(track: Track) {
         val s = _state.value
-        val i = s.queue.indexOfFirst { it.key == track.key }
-        if (i < 0) return
-        if (i == s.index) {
-            if (s.index < s.queue.lastIndex) {
-                _state.update { it.copy(queue = it.queue.toMutableList().apply { removeAt(i) }) }
-                loadCurrent(0, true)
-            } else next()
-        } else removeAt(i)
+        if (s.queue.none { it.key == track.key }) return
+        val q = s.queue.filter { it.key != track.key }
+        if (s.current?.key != track.key) {
+            val cur = s.current
+            _state.update { it.copy(queue = q, index = q.indexOfFirst { t -> t === cur }.takeIf { i -> i >= 0 } ?: q.indexOfFirst { t -> t.key == cur?.key }.coerceAtLeast(0)) }
+            return
+        }
+        if (q.isEmpty()) { stop(); return }
+        val after = s.queue.drop(s.index + 1).firstOrNull { it.key != track.key }
+        val idx = after?.let { a -> q.indexOfFirst { it === a } } ?: if (s.repeat == RepeatMode.ALL) 0 else -1
+        if (idx >= 0) {
+            _state.update { it.copy(queue = q, index = idx) }
+            loadCurrent(0, true)
+        } else {
+            _state.update { it.copy(queue = q, index = q.lastIndex) }
+            loadCurrent(0, false)
+            ensureAutoplay()
+        }
     }
 
     fun ensureAutoplay() {

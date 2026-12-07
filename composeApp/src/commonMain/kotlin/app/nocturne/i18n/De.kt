@@ -566,6 +566,8 @@ internal object De {
         "Now playing" to "Läuft gerade",
         "%s of %s songs" to "%s von %s Titeln",
         "%s replies" to "%s Antworten",
+        "Reopen comments to like or reply" to "Öffne die Kommentare neu, um zu liken oder zu antworten",
+        "Reopen comments to write one" to "Öffne die Kommentare neu, um selbst zu schreiben",
         "Show more replies" to "Weitere Antworten",
         "Replies" to "Antworten",
         "Reply" to "Antworten",

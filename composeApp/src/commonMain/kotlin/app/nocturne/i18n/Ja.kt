@@ -566,6 +566,8 @@ internal object Ja {
         "Now playing" to "再生中",
         "%s of %s songs" to "%s/%s曲",
         "%s replies" to "返信%s件",
+        "Reopen comments to like or reply" to "高評価や返信をするにはコメントを開き直してください",
+        "Reopen comments to write one" to "コメントを書くにはコメントを開き直してください",
         "Show more replies" to "返信をもっと見る",
         "Replies" to "返信",
         "Reply" to "返信する",
