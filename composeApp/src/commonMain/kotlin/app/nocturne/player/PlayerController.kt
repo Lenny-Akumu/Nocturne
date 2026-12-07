@@ -104,6 +104,10 @@ class PlayerController(
     private var extKey: String? = null
     private var extJob: Job? = null
     private var extNoticed: String? = null
+    // last time play was asked of the other app; its old song showing up meanwhile isn't "something else"
+    private var extSince = 0L
+    // played here after the other app let it down: don't hand this one back to it
+    private var extSkip: String? = null
     private val ext: ExternalPlayer? get() = external?.takeIf { extKey != null && extKey == _state.value.current?.key }
     private val outside: Boolean get() = remote != null || ext != null
     private var userPaused = false
@@ -721,19 +725,23 @@ class PlayerController(
     fun dismissError() = _state.update { it.copy(error = null) }
 
     private fun extSend(e: ExternalPlayer, op: String, ms: Long = 0, vol: Float = -1f) {
+        val key = extKey
+        if (op == "play") extSince = nowMillis()
         scope.launch {
             runCatching { e.command(op, ms, vol) }.onFailure { x ->
+                if (x is kotlinx.coroutines.CancellationException) return@onFailure
                 if (op != "vol") x.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
-                if (op == "play") playHere()
+                if (op == "play" && key != null && key == extKey) playHere()
             }
         }
     }
 
     // the other app is gone: carry on with the same song here, from where it was
     private fun playHere() {
-        if (extKey == null) return
+        val key = extKey ?: return
         val pos = _state.value.positionMs
         stopExternal()
+        extSkip = key
         loadCurrent(pos, true)
     }
 
@@ -777,7 +785,7 @@ class PlayerController(
                             library.recordPlay(track)
                             queueChanged()
                         } else { next(); return@launch } // the queue changed meanwhile: start what Nocturne has next
-                    } else if (nowMillis() - since > 5000) {
+                    } else if (nowMillis() - maxOf(since, extSince) > 5000) {
                         if (nearEnd) { onEnded(); return@launch }
                         // something else plays there now: let it be
                         extKey = null
@@ -996,23 +1004,34 @@ class PlayerController(
         _state.update { it.copy(positionMs = startMs, durationMs = track.durationMs, isBuffering = true, error = null, instrumental = false) }
         applyEffects()
         queueChanged()
+        if (extSkip != track.key) extSkip = null
         loadJob = scope.launch {
             try {
-                external?.takeIf { !synced && it.handles(track) }?.let { ex ->
+                external?.takeIf { !synced && extSkip != track.key && it.handles(track) }?.let { ex ->
                     // the songs after it go along, so the other app moves on by itself even when this one sleeps in the background
                     val q0 = _state.value
                     val run = if (q0.repeat == RepeatMode.ONE) listOf(track)
                     else listOf(track) + q0.queue.drop(q0.index + 1).take(49).takeWhile { ex.handles(it) }
+                    extSince = nowMillis()
                     val started = runCatching { ex.start(run, startMs, playWhenReady) }
+                    started.exceptionOrNull()?.let { if (it is kotlinx.coroutines.CancellationException) throw it }
                     if (started.isSuccess) {
-                        if (_state.value.current?.key != track.key) { if (gen == loadGen) loadingKey = null; return@launch }
+                        if (_state.value.current?.key != track.key) {
+                            if (playWhenReady) scope.launch { runCatching { ex.command("pause") } }
+                            if (gen == loadGen) loadingKey = null
+                            return@launch
+                        }
                         extKey = track.key
                         loadedKey = track.key
                         loadingKey = null
+                        val play = pendingPlay ?: playWhenReady
+                        val at = pendingStartMs
                         pendingPlay = null
                         pendingStartMs = null
-                        _state.update { it.copy(positionMs = startMs, isPlaying = playWhenReady, isBuffering = false, externalName = ex.name) }
-                        if (playWhenReady) library.recordPlay(track)
+                        if (playWhenReady && !play) extSend(ex, "pause")
+                        if (at != null) extSend(ex, "seek", at)
+                        _state.update { it.copy(positionMs = at ?: startMs, isPlaying = play, isBuffering = false, externalName = ex.name) }
+                        if (play) library.recordPlay(track)
                         watchExternal(ex, track, run.map { it.id })
                         val s = _state.value
                         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) fetchRadio(track, replace = false)

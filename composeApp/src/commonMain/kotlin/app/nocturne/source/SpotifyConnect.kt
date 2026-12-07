@@ -11,6 +11,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -61,11 +62,16 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
         }
         check(r)
         // Spotify says yes to a device that went away; only believe it once the song is really on
-        repeat(10) {
-            kotlinx.coroutines.delay(400)
-            val st = runCatching { poll() }.getOrNull()
-            if (st?.trackId == tracks.first().id) return
+        try {
+            repeat(15) {
+                kotlinx.coroutines.delay(400)
+                val st = runCatching { poll() }.getOrNull()
+                if (st?.trackId == tracks.first().id) return
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            quiet(); throw e
         }
+        quiet()
         noApp()
     }
 
@@ -92,13 +98,20 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
         check(r)
     }
 
+    // it may still start late: make sure it doesn't play over the copy here
+    private fun quiet() {
+        val id = device ?: return
+        kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.NonCancellable) { runCatching { spotify.player(HttpMethod.Put, "me/player/pause?device_id=$id", null) } }
+    }
+
     override suspend fun poll(): ExternalState? {
         pending?.let { (tracks, at) -> return ExternalState(tracks.first().id, at, tracks.first().durationMs, false) }
-        val r = spotify.player(HttpMethod.Get, "me/player", null)
+        val r = spotify.player(HttpMethod.Get, "me/player?market=from_token", null)
         if (r.status.value == 204 || !r.status.isSuccess()) return null
         val o = runCatching { json.parseToJsonElement(r.bodyAsText()) }.getOrNull() ?: return null
         return ExternalState(
-            trackId = o.path("item", "id").str,
+            // a relinked song reports another id; the one asked for is in linked_from
+            trackId = o.path("item", "linked_from", "id").str ?: o.path("item", "id").str,
             positionMs = o.path("progress_ms").num ?: 0,
             durationMs = o.path("item", "duration_ms").num ?: 0,
             playing = o.path("is_playing").bool ?: false,
@@ -112,8 +125,8 @@ class SpotifyConnect(private val spotify: SpotifyProvider, private val enabled: 
         val list = runCatching { json.parseToJsonElement(r.bodyAsText()).path("devices").arr.orEmpty() }.getOrDefault(emptyList())
             .filter { it.path("is_restricted").bool != true && it.path("id").str != null }
         // only the app on this kind of device: never send the sound off to a phone or speaker elsewhere
-        val kind = if (platformKind == PlatformKind.DESKTOP) "computer" else "smartphone"
-        val here = list.filter { it.path("type").str.equals(kind, true) }
+        val kinds = if (platformKind == PlatformKind.DESKTOP) setOf("computer") else setOf("smartphone", "tablet")
+        val here = list.filter { it.path("type").str?.lowercase() in kinds }
         val d = here.firstOrNull { it.path("is_active").bool == true } ?: here.firstOrNull()
         return d.path("id").str ?: noApp()
     }
