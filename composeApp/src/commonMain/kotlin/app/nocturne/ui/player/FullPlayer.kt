@@ -95,6 +95,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -218,7 +219,8 @@ private fun PlayerContent(onCollapse: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().padding(top = caption)) {
         // phones on their side count too: a landscape phone is ~640-900dp wide and under 430dp tall
         val wide = maxWidth > maxHeight && maxWidth > 560.dp
-        val short = maxHeight < 560.dp
+        // low desktop windows too: a pane next to the controls needs real height
+        val short = maxHeight < 620.dp
         val tall = maxHeight > 680.dp
         // Liquid Glass phone layout lives in style/glass/GlassPlayer.kt.
         if (!wide && LocalDesignStyle.current == DesignStyle.GLASS) app.nocturne.ui.style.glass.GlassPlayerLayout(onCollapse, pane, { pane = it }, noLyrics, tall)
@@ -258,7 +260,7 @@ private fun PlayerContent(onCollapse: () -> Unit) {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { ArtworkView(track, state.isPlaying, side = maxHeight) }
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         if (shown != Pane.ARTWORK) {
-                            Box(Modifier.weight(1f)) { PaneContent(shown) }
+                            Box(Modifier.weight(1f).clipToBounds()) { PaneContent(shown) }
                             Controls(compact = short)
                         } else {
                             Spacer(Modifier.weight(1f))
@@ -271,8 +273,9 @@ private fun PlayerContent(onCollapse: () -> Unit) {
             } else {
                 Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
                     AnimatedContent(pane, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "pane") { p ->
-                        if (p == Pane.ARTWORK) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            ArtworkView(track, state.isPlaying) { if (settings.showLyrics) pane = if (noLyrics) Pane.QUEUE else Pane.LYRICS }
+                        // the cover fits the height left over, so it never runs into the title
+                        if (p == Pane.ARTWORK) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            ArtworkView(track, state.isPlaying, side = maxHeight) { if (settings.showLyrics) pane = if (noLyrics) Pane.QUEUE else Pane.LYRICS }
                         }
                         else PaneContent(p)
                     }

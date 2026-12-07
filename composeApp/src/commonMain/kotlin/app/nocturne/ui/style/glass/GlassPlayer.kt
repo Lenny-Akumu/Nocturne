@@ -179,8 +179,8 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
         // Artwork / lyrics / queue.
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             AnimatedContent(pane, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "pane") { p ->
-                if (p == Pane.ARTWORK) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ArtworkView(track, state.isPlaying) { if (settings.showLyrics) onPane(if (noLyrics) Pane.QUEUE else Pane.LYRICS) }
+                if (p == Pane.ARTWORK) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ArtworkView(track, state.isPlaying, side = maxHeight) { if (settings.showLyrics) onPane(if (noLyrics) Pane.QUEUE else Pane.LYRICS) }
                 } else PaneContent(p)
             }
         }
