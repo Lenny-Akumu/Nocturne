@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -225,7 +226,7 @@ private fun PlayerContent(onCollapse: () -> Unit) {
         // Liquid Glass phone layout lives in style/glass/GlassPlayer.kt.
         if (!wide && LocalDesignStyle.current == DesignStyle.GLASS) app.nocturne.ui.style.glass.GlassPlayerLayout(onCollapse, pane, { pane = it }, noLyrics, tall)
         else if (LocalDesignStyle.current.hasOwnPlayer()) StyledPlayer(LocalDesignStyle.current, onCollapse)
-        else Column(Modifier.fillMaxSize()) {
+        else Column(if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TransportButton(Icons.Rounded.KeyboardArrowDown, "Collapse", onCollapse, iconSize = 30.dp)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

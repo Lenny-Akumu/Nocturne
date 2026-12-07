@@ -27,6 +27,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -151,7 +154,8 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
     val tint = cs.primary.copy(alpha = 0.22f)
     val fg2 = cs.onSurface.copy(alpha = 0.66f)
 
-    Column(Modifier.fillMaxSize()) {
+    // tablets: one column of phone width in the middle, not stretched edge to edge
+    Column(Modifier.fillMaxSize().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 640.dp).fillMaxWidth()) {
         // Top bar: collapse circle, devices / more pill.
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             GlassCircle(Icons.Rounded.KeyboardArrowDown, t("Collapse"), onCollapse, Modifier.glassAppear(), tint = tint)
@@ -180,34 +184,57 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             }
         }
 
-        // Artwork / lyrics / queue.
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            AnimatedContent(pane, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "pane") { p ->
-                if (p == Pane.ARTWORK) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ArtworkView(track, state.isPlaying, side = maxHeight) { if (settings.showLyrics) onPane(if (noLyrics) Pane.QUEUE else Pane.LYRICS) }
-                } else PaneContent(p)
+        val comments = app.nocturne.data.Feature.COMMENTS.on() && (track.source == Source.YOUTUBE_MUSIC || track.source == Source.SOUNDCLOUD)
+        val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        val artistStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val textW = remember(track.key, settings.showSourceBadges) {
+            with(density) {
+                maxOf(
+                    measurer.measure(track.title, titleStyle).size.width.toDp(),
+                    measurer.measure(track.artistNames, artistStyle).size.width.toDp() + if (settings.showSourceBadges) 20.dp else 0.dp,
+                )
             }
         }
 
-        // Title / artist + reactions pill.
-        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(track.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold), color = cs.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (settings.showSourceBadges) { SourceBadge(track.source, size = 14.dp); Spacer(Modifier.width(6.dp)) }
-                    ArtistLinks(track, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = fg2)
+        // Artwork / lyrics / queue, with title and reactions under it.
+        // A short title with no comments button fits in the margins beside the cover: then the cover takes the full height.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val metaH = 56.dp
+            val side = minOf(maxWidth - 48.dp, maxHeight - 16.dp)
+            val margin = (maxWidth - side) / 2
+            val beside = pane == Pane.ARTWORK && !comments && textW + 34.dp <= margin && 90.dp + 34.dp <= margin
+            Box(
+                Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = if (beside) 8.dp else metaH + 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AnimatedContent(pane, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "pane") { p ->
+                    if (p == Pane.ARTWORK) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        ArtworkView(track, state.isPlaying, side = maxHeight) { if (settings.showLyrics) onPane(if (noLyrics) Pane.QUEUE else Pane.LYRICS) }
+                    } else PaneContent(p)
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            val liked = library.liked.any { it.key == track.key }
-            GlassSurface(Modifier.glassAppear(80).height(42.dp), RoundedCornerShape(50), tint) {
-                Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (app.nocturne.data.Feature.COMMENTS.on() && (track.source == Source.YOUTUBE_MUSIC || track.source == Source.SOUNDCLOUD)) {
-                        PillButton(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurface) { overlays.comments = true }
-                        Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 20.dp).background(cs.onSurface.copy(alpha = 0.22f)))
+
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(metaH).padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(track.title, style = titleStyle, color = cs.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (settings.showSourceBadges) { SourceBadge(track.source, size = 14.dp); Spacer(Modifier.width(6.dp)) }
+                        ArtistLinks(track, style = artistStyle, color = fg2)
                     }
-                    PillButton(Icons.Rounded.ThumbDownOffAlt, t("Not interested"), cs.onSurface) { graph.notInterested(track) }
-                    PillButton(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) cs.primary else cs.onSurface) { graph.toggleLike(track) }
+                }
+                Spacer(Modifier.width(10.dp))
+                val liked = library.liked.any { it.key == track.key }
+                GlassSurface(Modifier.glassAppear(80).height(42.dp), RoundedCornerShape(50), tint) {
+                    Row(Modifier.padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (comments) {
+                            PillButton(Icons.Rounded.ChatBubbleOutline, t("Comments"), cs.onSurface) { overlays.comments = true }
+                            Box(Modifier.padding(horizontal = 2.dp).size(1.dp, 20.dp).background(cs.onSurface.copy(alpha = 0.22f)))
+                        }
+                        PillButton(Icons.Rounded.ThumbDownOffAlt, t("Not interested"), cs.onSurface) { graph.notInterested(track) }
+                        PillButton(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, t("Like"), if (liked) cs.primary else cs.onSurface) { graph.toggleLike(track) }
+                    }
                 }
             }
         }
@@ -222,9 +249,9 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 ModeButton(Icons.Rounded.Shuffle, t("Shuffle"), state.shuffle) { graph.player.toggleShuffle() }
-                TransportButton(Icons.Rounded.FastRewind, "Previous", graph.player::previous, size = 56.dp, iconSize = 36.dp, tint = cs.onSurface)
+                TransportButton(Icons.Rounded.FastRewind, "Previous", graph.player::previous, size = 68.dp, iconSize = 36.dp, tint = cs.onSurface)
                 PlayCircle(state.isPlaying, state.isBuffering, if (tall) 70.dp else 60.dp, graph.player::toggle)
-                TransportButton(Icons.Rounded.FastForward, "Next", graph.player::next, size = 56.dp, iconSize = 36.dp, tint = cs.onSurface)
+                TransportButton(Icons.Rounded.FastForward, "Next", graph.player::next, size = 68.dp, iconSize = 36.dp, tint = cs.onSurface)
                 ModeButton(if (state.repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, t("Repeat"), state.repeat != RepeatMode.OFF) { graph.player.cycleRepeat() }
             }
         }
@@ -254,7 +281,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
             Modifier.glassAppear(160).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = if (tall) 48.dp else 22.dp).fillMaxWidth().height(74.dp * settings.playerActionsHeight.coerceIn(0.7f, 1.8f)),
             RoundedCornerShape(26.dp), tint,
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 val c = app.nocturne.data.Feature.VIDEO.on() && track.source != Source.SOUNDCLOUD && track.source != Source.LOCAL
                 if (c) ActionItem(settings.showVideo, if (settings.showVideo) "Show artwork" else "Show video", { graph.settings.update { it.copy(showVideo = !it.showVideo) } }) { col ->
                     Icon(if (settings.showVideo) app.nocturne.ui.icons.YouTubeIcon else app.nocturne.ui.icons.YouTubeOffIcon, null, Modifier.size(25.dp), tint = col)
@@ -291,11 +318,19 @@ private fun ModeButton(icon: ImageVector, cd: String, on: Boolean, onClick: () -
 }
 
 @Composable
-private fun ActionItem(selected: Boolean, cd: String, onClick: () -> Unit, glyph: @Composable (Color) -> Unit) {
+// The whole slice of the capsule takes the click; the glass pill in the middle only shows it.
+private fun androidx.compose.foundation.layout.RowScope.ActionItem(selected: Boolean, cd: String, onClick: () -> Unit, glyph: @Composable (Color) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val k = AppGraph.instance.settings.state.collectAsState().value.playerActionsHeight.coerceIn(0.7f, 1.8f)
-    GlassInnerButton(onClick, Modifier.size(72.dp, 56.dp * k), selected = selected, shape = RoundedCornerShape(50), contentDescription = t(cd)) {
-        glyph(if (selected) cs.onSurface else cs.onSurface.copy(alpha = 0.82f))
+    val src = remember { MutableInteractionSource() }
+    Box(
+        Modifier.weight(1f).fillMaxHeight()
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = t(cd), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassInnerButton({}, Modifier.size(72.dp, 56.dp * k), selected = selected, shape = RoundedCornerShape(50), contentDescription = t(cd), interactionSource = src, clickable = false) {
+            glyph(if (selected) cs.onSurface else cs.onSurface.copy(alpha = 0.82f))
+        }
     }
 }
 
@@ -308,9 +343,14 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
     val top = lerp(cs.primary, Color.White, 0.18f)
     val bottom = lerp(cs.primary, cs.primaryContainer, 0.45f)
     val fg = if (lerp(top, bottom, 0.5f).luminance() > 0.5f) Color(0xFF141020) else Color.White
+    // the click area reaches past the circle, so a near miss still counts
+    Box(
+        Modifier.size(d + 20.dp)
+            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = t(if (playing) "Pause" else "Play"), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
     Box(
         Modifier.size(d)
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = t(if (playing) "Pause" else "Play"), onClick = onClick)
             .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s }
             .shadow(14.dp, CircleShape, ambientColor = cs.primary, spotColor = cs.primary)
             .clip(CircleShape)
@@ -328,6 +368,7 @@ private fun PlayCircle(playing: Boolean, buffering: Boolean, d: Dp, onClick: () 
             transitionSpec = { (fadeIn(tween(140)) + scaleIn(spring(dampingRatio = 0.6f, stiffness = 500f), 0.6f)) togetherWith (fadeOut(tween(100)) + scaleOut(tween(100), 0.6f)) },
             label = "play",
         ) { on -> Icon(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, t(if (on) "Pause" else "Play"), Modifier.size(d * 0.46f), tint = fg) }
+    }
     }
 }
 

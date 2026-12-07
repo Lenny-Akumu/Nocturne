@@ -159,9 +159,11 @@ fun GlassInnerButton(
     selected: Boolean = false,
     shape: Shape = CircleShape,
     contentDescription: String? = null,
+    interactionSource: MutableInteractionSource? = null,
+    clickable: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val src = remember { MutableInteractionSource() }
+    val src = interactionSource ?: remember { MutableInteractionSource() }
     val press = pressAmount(src)
     val sel by androidx.compose.animation.core.animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 500f), label = "sel")
     val dark = LocalDarkTheme.current
@@ -170,7 +172,7 @@ fun GlassInnerButton(
     Box(
         modifier
             .demo(contentDescription.orEmpty(), onClick)
-            .combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
+            .then(if (clickable) Modifier.combinedClickable(interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription, onClick = onClick) else Modifier)
             .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s }
             .drawBehind {
                 val a = maxOf(sel, press.value * 0.7f).coerceIn(0f, 1f)
