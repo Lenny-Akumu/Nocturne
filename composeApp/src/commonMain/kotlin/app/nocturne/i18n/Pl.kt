@@ -767,8 +767,6 @@ internal object Pl {
         "Shown to friends in Listen together" to "Widzą znajomi w Słuchaj razem",
         "Copy invite link" to "Kopiuj link z zaproszeniem",
         "Invite link copied" to "Skopiowano link",
-        "Slower" to "Wolniej",
-        "Faster" to "Szybciej",
         "Fine-tune" to "Dokładniej",
         "As recorded" to "Jak nagrano",
         "Brighter, quicker" to "Jaśniej, szybciej",

@@ -401,7 +401,7 @@ private fun VersionPicker(speed: Float, reverb: Float, onPick: (speed: Float, re
             .border(1.dp, cs.outlineVariant.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        listOf(Side.SLOWER to t("Slower"), Side.ORIGINAL to TrackVersion.ORIGINAL.label, Side.FASTER to t("Faster")).forEach { (s, label) ->
+        listOf(Side.SLOWER to "Slower", Side.ORIGINAL to TrackVersion.ORIGINAL.label, Side.FASTER to "Faster").forEach { (s, label) ->
             val on = s == side
             Row(
                 Modifier.weight(if (s == Side.ORIGINAL) 0.8f else 1.1f).height(44.dp).clip(androidx.compose.foundation.shape.CircleShape)

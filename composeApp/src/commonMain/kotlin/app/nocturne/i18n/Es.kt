@@ -767,8 +767,6 @@ internal object Es {
         "Shown to friends in Listen together" to "Lo ven tus amigos en Escuchar juntos",
         "Copy invite link" to "Copiar enlace de invitación",
         "Invite link copied" to "Enlace copiado",
-        "Slower" to "Más lento",
-        "Faster" to "Más rápido",
         "Fine-tune" to "Ajuste fino",
         "As recorded" to "Tal como se grabó",
         "Brighter, quicker" to "Más brillante, más ágil",

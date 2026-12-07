@@ -767,8 +767,6 @@ internal object Ja {
         "Shown to friends in Listen together" to "「一緒に聴く」で友達に表示されます",
         "Copy invite link" to "招待リンクをコピー",
         "Invite link copied" to "リンクをコピーしました",
-        "Slower" to "ゆっくり",
-        "Faster" to "はやく",
         "Fine-tune" to "微調整",
         "As recorded" to "収録どおり",
         "Brighter, quicker" to "明るく軽快に",

@@ -767,8 +767,6 @@ internal object Zh {
         "Shown to friends in Listen together" to "在“一起听”中向好友显示",
         "Copy invite link" to "复制邀请链接",
         "Invite link copied" to "已复制链接",
-        "Slower" to "更慢",
-        "Faster" to "更快",
         "Fine-tune" to "微调",
         "As recorded" to "原汁原味",
         "Brighter, quicker" to "更明亮、更轻快",

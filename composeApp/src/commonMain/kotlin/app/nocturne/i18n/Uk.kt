@@ -1550,8 +1550,6 @@ internal object Uk {
         "October" to "Жовтень",
         "November" to "Листопад",
         "December" to "Грудень",
-        "Slower" to "Повільніше",
-        "Faster" to "Швидше",
         "Fine-tune" to "Точніше",
         "As recorded" to "Як записано",
         "Brighter, quicker" to "Яскравіше, швидше",
