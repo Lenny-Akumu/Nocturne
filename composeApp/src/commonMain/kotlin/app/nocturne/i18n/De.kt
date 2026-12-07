@@ -767,5 +767,13 @@ internal object De {
         "Shown to friends in Listen together" to "Sehen Freunde beim gemeinsamen Hören",
         "Copy invite link" to "Einladungslink kopieren",
         "Invite link copied" to "Link kopiert",
+        "Slower" to "Langsamer",
+        "Faster" to "Schneller",
+        "Fine-tune" to "Feinjustierung",
+        "As recorded" to "Wie aufgenommen",
+        "Brighter, quicker" to "Heller, flotter",
+        "Deeper, heavier" to "Tiefer, schwerer",
+        "With a hall echo" to "Mit Hallecho",
+        "Higher, faster" to "Höher, schneller",
     )
 }

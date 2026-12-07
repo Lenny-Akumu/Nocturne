@@ -767,5 +767,13 @@ internal object Ko {
         "Shown to friends in Listen together" to "함께 듣기에서 친구에게 표시돼요",
         "Copy invite link" to "초대 링크 복사",
         "Invite link copied" to "링크를 복사했어요",
+        "Slower" to "느리게",
+        "Faster" to "빠르게",
+        "Fine-tune" to "미세 조정",
+        "As recorded" to "녹음 그대로",
+        "Brighter, quicker" to "밝고 경쾌하게",
+        "Deeper, heavier" to "깊고 묵직하게",
+        "With a hall echo" to "홀 울림 추가",
+        "Higher, faster" to "높고 빠르게",
     )
 }

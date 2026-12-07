@@ -767,5 +767,13 @@ internal object Pt {
         "Shown to friends in Listen together" to "Seus amigos veem em Ouvir juntos",
         "Copy invite link" to "Copiar link de convite",
         "Invite link copied" to "Link copiado",
+        "Slower" to "Mais lento",
+        "Faster" to "Mais rápido",
+        "Fine-tune" to "Ajuste fino",
+        "As recorded" to "Como foi gravado",
+        "Brighter, quicker" to "Mais brilhante, mais ágil",
+        "Deeper, heavier" to "Mais grave, mais pesado",
+        "With a hall echo" to "Com eco de sala",
+        "Higher, faster" to "Mais agudo, mais rápido",
     )
 }

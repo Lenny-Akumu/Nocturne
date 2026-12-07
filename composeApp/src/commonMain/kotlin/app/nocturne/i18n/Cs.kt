@@ -767,5 +767,13 @@ internal object Cs {
         "Shown to friends in Listen together" to "Uvidí přátelé ve Společném poslechu",
         "Copy invite link" to "Kopírovat odkaz s pozvánkou",
         "Invite link copied" to "Odkaz zkopírován",
+        "Slower" to "Pomaleji",
+        "Faster" to "Rychleji",
+        "Fine-tune" to "Jemné doladění",
+        "As recorded" to "Jak bylo nahráno",
+        "Brighter, quicker" to "Jasnější, svižnější",
+        "Deeper, heavier" to "Hlubší, těžší",
+        "With a hall echo" to "S ozvěnou sálu",
+        "Higher, faster" to "Vyšší, rychlejší",
     )
 }

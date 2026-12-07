@@ -767,5 +767,13 @@ internal object Fr {
         "Shown to friends in Listen together" to "Visible par tes amis dans Écouter ensemble",
         "Copy invite link" to "Copier le lien d'invitation",
         "Invite link copied" to "Lien copié",
+        "Slower" to "Plus lent",
+        "Faster" to "Plus rapide",
+        "Fine-tune" to "Réglage fin",
+        "As recorded" to "Tel qu’enregistré",
+        "Brighter, quicker" to "Plus vif, plus rapide",
+        "Deeper, heavier" to "Plus grave, plus lourd",
+        "With a hall echo" to "Avec écho de salle",
+        "Higher, faster" to "Plus aigu, plus rapide",
     )
 }

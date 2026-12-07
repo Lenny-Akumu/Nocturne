@@ -35,10 +35,18 @@ object Eq {
     }
 }
 
-enum class TrackVersion(val label: String, val speed: Float, val reverb: Float = 0f) {
-    ORIGINAL("Original", 1f),
-    SPEED_UP("Speed Up", 1.25f),
-    SLOWED("Slowed", 0.8f),
-    SLOWED_REVERB("Slowed + Reverb", 0.85f, 0.45f),
-    NIGHTCORE("Nightcore", 1.3f),
+// names stay English everywhere, that's how people search for them; only the hint is translated
+enum class TrackVersion(val label: String, val hint: String, val speed: Float, val reverb: Float = 0f) {
+    ORIGINAL("Original", "As recorded", 1f),
+    SPEED_UP("Speed Up", "Brighter, quicker", 1.25f),
+    SLOWED("Slowed", "Deeper, heavier", 0.8f),
+    SLOWED_REVERB("Slowed + Reverb", "With a hall echo", 0.85f, 0.45f),
+    NIGHTCORE("Nightcore", "Higher, faster", 1.3f);
+
+    fun matches(speed: Float, reverb: Float) = kotlin.math.abs(speed - this.speed) < 0.01f && kotlin.math.abs(reverb - this.reverb) < 0.01f
+
+    companion object {
+        val slower = listOf(SLOWED, SLOWED_REVERB)
+        val faster = listOf(SPEED_UP, NIGHTCORE)
+    }
 }

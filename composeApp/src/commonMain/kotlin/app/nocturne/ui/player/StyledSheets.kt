@@ -839,8 +839,7 @@ private fun StyledFx(
         heading(t("Versions"))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             app.nocturne.player.TrackVersion.entries.forEach { v ->
-                val on = kotlin.math.abs(settings.playbackSpeed - v.speed) < 0.01f && kotlin.math.abs(settings.reverb - v.reverb) < 0.01f
-                chip(t(v.label), on) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
+                chip(v.label, v.matches(settings.playbackSpeed, settings.reverb)) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
             }
         }
         heading(t("Effects"))

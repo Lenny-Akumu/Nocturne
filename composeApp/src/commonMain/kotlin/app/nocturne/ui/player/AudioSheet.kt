@@ -84,6 +84,10 @@ import androidx.compose.ui.unit.dp
 import app.nocturne.AppGraph
 import app.nocturne.player.Eq
 import app.nocturne.player.TrackVersion
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -100,30 +104,7 @@ fun AudioSheet(onDismiss: () -> Unit) {
         Column(Modifier.demo("sheet_close", onDismiss).windowHeightCap(0.88f).navigationBarsPadding().scrollWithBar(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(t("Versions"), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TrackVersion.entries.forEach { v ->
-                    val selected = abs(settings.playbackSpeed - v.speed) < 0.01f && abs(settings.reverb - v.reverb) < 0.01f
-                    OutlinedButton(
-                        onClick = { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } },
-                        modifier = Modifier.demo("ver_" + v.name) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } },
-                        border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface)
-                        else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    ) { Text(t(v.label), maxLines = 1, softWrap = false) }
-                }
-            }
-            var speed by remember(settings.playbackSpeed) { mutableFloatStateOf(settings.playbackSpeed) }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                Text(t("Speed"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text("${(speed * 100).roundToInt() / 100.0}×", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            }
-            Slider(
-                value = speed,
-                onValueChange = { speed = (it * 20).roundToInt() / 20f },
-                onValueChangeFinished = { graph.settings.update { it.copy(playbackSpeed = speed) } },
-                valueRange = 0.5f..2f,
-                steps = 29,
-            )
-
+            VersionPicker(settings.playbackSpeed, settings.reverb) { sp, rv -> graph.settings.update { it.copy(playbackSpeed = sp, reverb = rv ?: it.reverb) } }
             Spacer(Modifier.height(20.dp))
             var fxOpen by rememberSaveable { mutableStateOf(app.nocturne.ui.PromoShot.open == "eqfx") }
             val chevron by animateFloatAsState(if (fxOpen) 180f else 0f)
@@ -403,5 +384,88 @@ private fun PresetDialog(
                 TextButton(onClick = onDismiss) { Text(t("Cancel")) }
             }
         },
+    )
+}
+
+private fun speedText(f: Float): String { val c = (f * 100).roundToInt(); return "${c / 100}.${(c % 100).toString().padStart(2, '0')}×" }
+
+private enum class Side { SLOWER, ORIGINAL, FASTER }
+
+/** Slower / Original / Faster, then the versions of that side and a fine-tune slider within it. */
+@Composable
+private fun VersionPicker(speed: Float, reverb: Float, onPick: (speed: Float, reverb: Float?) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val side = when { speed < 0.995f -> Side.SLOWER; speed > 1.005f -> Side.FASTER; else -> Side.ORIGINAL }
+    Row(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.CircleShape).background(cs.surfaceContainerHigh)
+            .border(1.dp, cs.outlineVariant.copy(alpha = 0.5f), androidx.compose.foundation.shape.CircleShape).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(Side.SLOWER to t("Slower"), Side.ORIGINAL to TrackVersion.ORIGINAL.label, Side.FASTER to t("Faster")).forEach { (s, label) ->
+            val on = s == side
+            Row(
+                Modifier.weight(if (s == Side.ORIGINAL) 0.8f else 1.1f).height(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable {
+                        val v = when (s) { Side.SLOWER -> TrackVersion.SLOWED; Side.ORIGINAL -> TrackVersion.ORIGINAL; Side.FASTER -> TrackVersion.SPEED_UP }
+                        if (s != side) onPick(v.speed, v.reverb)
+                    }
+                    .demo("side_" + s.name) { val v = if (s == Side.SLOWER) TrackVersion.SLOWED else if (s == Side.FASTER) TrackVersion.SPEED_UP else TrackVersion.ORIGINAL; onPick(v.speed, v.reverb) }
+                    .padding(horizontal = 2.dp),
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val tint = if (on) cs.onPrimary else cs.primary
+                if (s == Side.SLOWER) Icon(Icons.Rounded.FastRewind, null, Modifier.size(14.dp), tint = tint)
+                Text(
+                    label, color = tint, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.labelLarge, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                    modifier = Modifier.padding(horizontal = 3.dp),
+                )
+                if (s == Side.FASTER) Icon(Icons.Rounded.FastForward, null, Modifier.size(14.dp), tint = tint)
+            }
+        }
+    }
+    val options = when (side) { Side.SLOWER -> TrackVersion.slower; Side.FASTER -> TrackVersion.faster; Side.ORIGINAL -> emptyList() }
+    AnimatedVisibility(options.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        Column(
+            Modifier.padding(top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(cs.surfaceContainerHigh)
+                .border(1.dp, cs.outlineVariant.copy(alpha = 0.5f), MaterialTheme.shapes.large),
+        ) {
+            options.forEachIndexed { i, v ->
+                val on = v.matches(speed, reverb)
+                if (i > 0) androidx.compose.material3.HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
+                Row(
+                    Modifier.fillMaxWidth().background(if (on) cs.primary.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable { onPick(v.speed, v.reverb) }.demo("ver_" + v.name) { onPick(v.speed, v.reverb) }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.RadioButton(selected = on, onClick = null)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(v.label, style = MaterialTheme.typography.bodyLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                        Text(t(v.hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                    }
+                    Text(speedText(v.speed), style = MaterialTheme.typography.labelLarge, color = if (on) cs.primary else cs.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    if (side == Side.ORIGINAL) Text(
+        t(TrackVersion.ORIGINAL.hint), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+        modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+    )
+    // fine-tune stays on its side of 1×, so the toggle above never lies
+    val range = when (side) { Side.SLOWER -> 0.5f..0.95f; Side.FASTER -> 1.05f..2f; Side.ORIGINAL -> 0.5f..2f }
+    var fine by remember(speed) { mutableFloatStateOf(speed) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 14.dp, start = 4.dp, end = 4.dp)) {
+        Text(if (side == Side.ORIGINAL) t("Speed") else t("Fine-tune"), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(speedText(fine), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+    }
+    Slider(
+        value = fine.coerceIn(range),
+        onValueChange = { fine = ((it * 20).roundToInt() / 20f).coerceIn(range) },
+        onValueChangeFinished = { onPick(fine, null) },
+        valueRange = range,
+        steps = (((range.endInclusive - range.start) * 20).roundToInt() - 1).coerceAtLeast(0),
     )
 }

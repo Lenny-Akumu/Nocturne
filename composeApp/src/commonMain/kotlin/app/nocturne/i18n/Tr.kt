@@ -767,5 +767,13 @@ internal object Tr {
         "Shown to friends in Listen together" to "Birlikte dinle'de arkadaşlarına görünür",
         "Copy invite link" to "Davet bağlantısını kopyala",
         "Invite link copied" to "Bağlantı kopyalandı",
+        "Slower" to "Daha yavaş",
+        "Faster" to "Daha hızlı",
+        "Fine-tune" to "İnce ayar",
+        "As recorded" to "Kaydedildiği gibi",
+        "Brighter, quicker" to "Daha parlak, daha hızlı",
+        "Deeper, heavier" to "Daha derin, daha ağır",
+        "With a hall echo" to "Salon yankısıyla",
+        "Higher, faster" to "Daha tiz, daha hızlı",
     )
 }

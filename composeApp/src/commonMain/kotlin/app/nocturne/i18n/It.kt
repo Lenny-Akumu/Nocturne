@@ -767,5 +767,13 @@ internal object It {
         "Shown to friends in Listen together" to "Lo vedono gli amici in Ascolta insieme",
         "Copy invite link" to "Copia link di invito",
         "Invite link copied" to "Link copiato",
+        "Slower" to "Più lento",
+        "Faster" to "Più veloce",
+        "Fine-tune" to "Regolazione fine",
+        "As recorded" to "Come registrato",
+        "Brighter, quicker" to "Più brillante, più rapido",
+        "Deeper, heavier" to "Più profondo, più pesante",
+        "With a hall echo" to "Con eco da sala",
+        "Higher, faster" to "Più acuto, più veloce",
     )
 }
