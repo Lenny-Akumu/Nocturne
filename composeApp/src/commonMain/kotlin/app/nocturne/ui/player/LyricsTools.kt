@@ -91,7 +91,7 @@ fun LyricsTimingDialog(track: Track, lyrics: Lyrics?, onDismiss: () -> Unit) {
     DisposableEffect(Unit) {
         val was = graph.player.state.value.repeat
         graph.player.setRepeat(app.nocturne.player.RepeatMode.ONE)
-        onDispose { graph.player.setRepeat(was) }
+        onDispose { if (graph.player.state.value.repeat == app.nocturne.player.RepeatMode.ONE) graph.player.setRepeat(was) }
     }
     fun playPinned() {
         val i = graph.player.state.value.queue.indexOfFirst { it.key == pinned.key }
