@@ -21,3 +21,5 @@ __pycache__/
 /winter-icons/
 docs/promo/*.png
 .claude/
+
+composeApp/src/desktopTest/kotlin/app/nocturne/qa_tmp*/
