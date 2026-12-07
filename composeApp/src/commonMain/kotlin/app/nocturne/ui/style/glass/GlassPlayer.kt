@@ -117,7 +117,11 @@ fun GlassPlayerBackground(artworkUrl: String?) {
         return
     }
     val end = cs.surface
-    val c0 = if (dark) lerp(cs.primary, cs.primaryContainer, 0.55f) else cs.primaryContainer
+    // grey or pale covers give a near-white glow: keep it dim enough for white text on top
+    val c0 = if (dark) lerp(cs.primary, cs.primaryContainer, 0.55f).let { c ->
+        val l = c.luminance()
+        if (l > 0.09f) lerp(c, Color.Black, (1f - kotlin.math.exp(kotlin.math.ln(0.09f / l) / 2.2f)).coerceIn(0f, 0.85f)) else c
+    } else cs.primaryContainer
     Box(
         Modifier.fillMaxSize().drawBehind {
             drawRect(end)
