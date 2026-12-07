@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -206,6 +207,17 @@ fun VibePadScreen(padding: PaddingValues) {
             FilterChip(!VibeState.fresh, { if (VibeState.fresh) { VibeState.fresh = false; VibeState.vibe?.let(::commit) } }, { Text(t("My taste")) })
             FilterChip(VibeState.fresh, { if (!VibeState.fresh) { VibeState.fresh = true; VibeState.vibe?.let(::commit) } }, { Text(t("Something new")) })
             Spacer(Modifier.weight(1f))
+            if (VibeState.trail.isNotEmpty()) Box(
+                Modifier.size(40.dp).clip(pxCircle).background(cs.surfaceContainerHigh)
+                    .clickable {
+                        job?.cancel()
+                        busy = false
+                        VibeState.vibe = null
+                        VibeState.trail.clear()
+                        VibeState.tracks = emptyList()
+                    },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.RestartAlt, t("Reset"), Modifier.size(22.dp), tint = cs.onSurface) }
             if (VibeState.tracks.isNotEmpty() && !live) Box(
                 Modifier.size(44.dp).clip(pxCircle).background(cs.primary)
                     .clickable { graph.player.play(VibeState.tracks, 0, title) },

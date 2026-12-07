@@ -233,7 +233,8 @@ fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier =
     ) {
         Box {
             CollectionArtwork(ref, Modifier.fillMaxWidth().aspectRatio(1f), ref.type.shape())
-            if (settings.showSourceBadges && ref.likedBrand() == null) {
+            // own playlists aren't from any service
+            if (settings.showSourceBadges && ref.likedBrand() == null && ref.type != app.nocturne.model.CollectionType.LOCAL) {
                 SourceBadge(ref.source, Modifier.align(Alignment.BottomEnd).padding(6.dp), 18.dp)
             }
         }
