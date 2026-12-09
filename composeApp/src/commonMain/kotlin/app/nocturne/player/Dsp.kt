@@ -20,6 +20,8 @@ object DspControl {
     @Volatile var sweep = 0f
     /** When the last bass hit is heard ([dspNanos] clock), for beat-aligned transitions. */
     @Volatile var beatAt = 0L
+    /** Headphone link delay on top of the output buffer, so meters and spectrum match what's heard. */
+    @Volatile var extraDelayMs = 0
     fun msSinceBeat(): Long? = beatAt.takeIf { it > 0 }?.let { (dspNanos() - it) / 1_000_000 }
 }
 
@@ -351,6 +353,7 @@ internal class Delay(size: Int) {
  */
 class Analyzer(private val rate: Int) {
     @Volatile var latencyMs = 0
+    private val lat get() = latencyMs + DspControl.extraDelayMs
     private val f = Array(FREQS.size) { Biquad().apply { bandPass(FREQS[it], rate, 1.4) } }
     private val f2 = Array(FREQS.size) { Biquad().apply { bandPass(FREQS[it], rate, 1.4) } } // cascaded: 4th order
     private val acc = FloatArray(FREQS.size)
@@ -381,7 +384,7 @@ class Analyzer(private val rate: Int) {
      */
     fun spectrum(bands: Int): FloatArray? {
         if (head < 0) return null
-        val delay = latencyMs * rate / 1000
+        val delay = minOf(lat.toLong() * rate / 1000, (WAVE - FFT - 1).toLong()).toInt()
         val end = wavePos - delay
         for (i in 0 until FFT) {
             fftRe[i] = wave[(end - FFT + i) and (WAVE - 1)] * window[i]
@@ -448,7 +451,7 @@ class Analyzer(private val rate: Int) {
     private var bassAvg = -40f
     private var lastBass = -40f
     private var lastHit = 0L
-    private fun dueNow() = base + frame * 1_000_000_000L / rate + latencyMs * 1_000_000L
+    private fun dueNow() = base + frame * 1_000_000_000L / rate + lat * 1_000_000L
 
     fun feed(x: Float) {
         wave[wavePos and (WAVE - 1)] = x
@@ -479,7 +482,7 @@ class Analyzer(private val rate: Int) {
         count = 0
         val i = (head + 1) and (RING - 1)
         ring[i] = out
-        due[i] = base + frame * 1_000_000_000L / rate + latencyMs * 1_000_000L
+        due[i] = base + frame * 1_000_000_000L / rate + lat * 1_000_000L
         head = i
     }
 
@@ -499,9 +502,9 @@ class Analyzer(private val rate: Int) {
     companion object {
         val FREQS = doubleArrayOf(60.0, 250.0, 1000.0, 4000.0, 10000.0)
         private const val RANGE = 26f
-        private const val RING = 32
+        private const val RING = 64
         private const val FFT = 4096
-        private const val WAVE = 16384
+        private const val WAVE = 65536
         private val SILENT = FloatArray(5)
     }
 }

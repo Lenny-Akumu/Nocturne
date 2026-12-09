@@ -397,7 +397,7 @@ internal fun ArtworkView(track: app.nocturne.model.Track, playing: Boolean, side
         Artwork(track.artworkUrl, Modifier.fillMaxSize(), artShape)
         video?.takeIf { onScreen }?.let { url ->
             if (full) Box(Modifier.fillMaxSize().background(Color.Black))
-            VideoSurface(url, state.positionMs, state.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize(), fit = full)
+            VideoSurface(url, AppGraph.instance.player.videoMs(state.positionMs), state.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize(), fit = full)
         }
     }
 }
@@ -620,7 +620,7 @@ internal fun LiveBackdrop(track: app.nocturne.model.Track) {
     val st by graph.player.state.collectAsState()
     clip?.takeIf { graph.navigator.playerExpanded }?.let { url ->
         androidx.compose.animation.AnimatedVisibility(true, enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(900))) {
-            app.nocturne.ui.player.VideoBackdrop(url, st.positionMs, st.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
+            app.nocturne.ui.player.VideoBackdrop(url, AppGraph.instance.player.videoMs(st.positionMs), st.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
         }
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.8f)))))

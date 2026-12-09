@@ -894,7 +894,7 @@ private fun ArtOrVideo(track: Track, modifier: Modifier, shape: androidx.compose
     Box(modifier.clip(shape)) {
         Artwork(track.artworkUrl, Modifier.fillMaxSize(), shape)
         video?.takeIf { graph.navigator.playerExpanded && !overlays.any }?.let { url ->
-            VideoSurface(url, state.positionMs, state.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
+            VideoSurface(url, AppGraph.instance.player.videoMs(state.positionMs), state.isPlaying, settings.playbackSpeed, Modifier.fillMaxSize())
         }
     }
 }

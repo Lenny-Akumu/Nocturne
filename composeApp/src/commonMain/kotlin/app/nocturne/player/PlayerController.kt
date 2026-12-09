@@ -120,6 +120,7 @@ class PlayerController(
     private var stuckTicks = 0
 
     init {
+        scope.launch { while (true) { DspControl.extraDelayMs = btDelayMs(); delay(2000) } }
         engine.setListener(this)
         engine.setVolume(settings.value.volume)
         applyAudioSettings()
@@ -380,13 +381,17 @@ class PlayerController(
     private var btAt = 0L
     private var btOn = false
 
-    /** [pos] as it reaches the ear: minus what is still in the output buffer and the Bluetooth link, plus the user's own offset. */
-    fun heardMs(pos: Long): Long {
+    private fun btDelayMs(): Int {
         val now = nowMillis()
         if (now - btAt > 2000) { btAt = now; btOn = app.nocturne.bluetoothOutput() }
-        val s = settings.value
-        return pos - engine.outputLatencyMs - (if (btOn) s.bluetoothDelayMs else 0) + s.lyricsOffsetMs
+        return if (btOn) settings.value.bluetoothDelayMs else 0
     }
+
+    /** [pos] as it reaches the ear: minus what is still in the output buffer and the Bluetooth link, plus the user's own offset. */
+    fun heardMs(pos: Long): Long = pos - engine.outputLatencyMs - btDelayMs() + settings.value.lyricsOffsetMs
+
+    /** Where a video should be so the picture matches the sound in the headphones. */
+    fun videoMs(pos: Long): Long = (pos - engine.outputLatencyMs - btDelayMs()).coerceAtLeast(0)
 
     var remote: RemoteOutput? = null
         set(v) {
