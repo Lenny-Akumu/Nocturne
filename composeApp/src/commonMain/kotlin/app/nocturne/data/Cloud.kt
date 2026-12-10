@@ -383,7 +383,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
         return JsonObject(o.filterKeys { !isLocalSetting(it) })
     }
 
-    private fun isLocalSetting(k: String) = k in LOCAL_SETTINGS || k.startsWith("christian") || k.startsWith("window") || k.startsWith("floating")
+    private fun isLocalSetting(k: String) = k in LOCAL_SETTINGS || k in DESIGN_SETTINGS || k.startsWith("christian") || k.startsWith("window") || k.startsWith("floating")
 
     /** What a kind looks like before encryption; hashes and merge bases use this. */
     private fun plain(kind: String): String? {
@@ -582,6 +582,16 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             "auddToken", "lastfmKey", "lastfmSecret", "lastfmUser", "onboarded", "episodePositions", "alarmOn", "alarmMinute",
             "lyricsWidgetCorner", "lyricsWidgetOnTop", "discordAppId", "halloweenIcon", "winterIcon",
             "navOrder", "navHidden", "sideMenuWide",
+        )
+
+        // look & feel is per device: phone and PC keep their own
+        private val DESIGN_SETTINGS = setOf(
+            "themeMode", "dynamicColor", "colorSource", "accentColor", "pureBlack", "designStyle", "colorStyle",
+            "customColors", "fontStyle", "iconBackground", "iconPalette", "fluentIcons", "windowBackdrop",
+            "backgroundBlur", "lighterEffects", "animatedBackground", "compactLists", "showSourceBadges", "mixDeck",
+            "playerBackground", "seekBarStyle", "playerArtworkTint", "playerButtonScale", "playerActionsHeight",
+            "playerPanel", "playerPanelOpacity", "playerPanelSize", "showVideo", "videoFullWidth",
+            "lyricsTextSize", "lyricsAlign", "homeHidden", "libraryTabs",
         )
 
         private fun b64(bytes: ByteArray) = Base64.UrlSafe.encode(bytes).trimEnd('=')
