@@ -780,5 +780,12 @@ internal object Cs {
         "The server took too long to answer. Check your connection" to "Server odpovídá příliš dlouho. Zkontroluj připojení",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Zabezpečené připojení selhalo. Zkontroluj datum a čas, VPN nebo DNS filtr",
         "No connection. Check your internet" to "Žádné připojení. Zkontroluj internet",
+        "Download for offline" to "Stáhnout pro poslech offline",
+        "Already available offline" to "Už je dostupné offline",
+        "All downloaded songs" to "Všechny stažené skladby",
+        "Playlists and albums" to "Playlisty a alba",
+        "%s downloaded" to "Staženo %s",
+        "Offline · %s downloaded songs" to "Offline · %s stažených skladeb",
+        "Offline · saved copy, songs need a connection" to "Offline · uložená kopie, skladby potřebují připojení",
     )
 }

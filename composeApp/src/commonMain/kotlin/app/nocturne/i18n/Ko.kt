@@ -780,5 +780,12 @@ internal object Ko {
         "The server took too long to answer. Check your connection" to "서버 응답이 너무 늦습니다. 연결을 확인하세요",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "보안 연결에 실패했습니다. 날짜와 시간, VPN 또는 DNS 필터를 확인하세요",
         "No connection. Check your internet" to "연결되지 않았습니다. 인터넷을 확인하세요",
+        "Download for offline" to "오프라인 재생용으로 다운로드",
+        "Already available offline" to "이미 오프라인으로 사용 가능",
+        "All downloaded songs" to "다운로드한 모든 곡",
+        "Playlists and albums" to "플레이리스트 및 앨범",
+        "%s downloaded" to "%s곡 다운로드됨",
+        "Offline · %s downloaded songs" to "오프라인 · 다운로드한 곡 %s개",
+        "Offline · saved copy, songs need a connection" to "오프라인 · 저장된 사본, 곡 재생에는 연결이 필요합니다",
     )
 }

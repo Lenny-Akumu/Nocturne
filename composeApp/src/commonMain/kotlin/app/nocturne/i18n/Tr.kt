@@ -780,5 +780,12 @@ internal object Tr {
         "The server took too long to answer. Check your connection" to "Sunucu çok geç yanıt verdi. Bağlantını kontrol et",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Güvenli bağlantı kurulamadı. Tarih ve saati, VPN’i veya DNS filtresini kontrol et",
         "No connection. Check your internet" to "Bağlantı yok. İnternetini kontrol et",
+        "Download for offline" to "Çevrimdışı dinlemek için indir",
+        "Already available offline" to "Zaten çevrimdışı kullanılabilir",
+        "All downloaded songs" to "Tüm indirilen şarkılar",
+        "Playlists and albums" to "Çalma listeleri ve albümler",
+        "%s downloaded" to "%s indirildi",
+        "Offline · %s downloaded songs" to "Çevrimdışı · %s indirilen şarkı",
+        "Offline · saved copy, songs need a connection" to "Çevrimdışı · kayıtlı kopya, şarkılar için bağlantı gerekli",
     )
 }

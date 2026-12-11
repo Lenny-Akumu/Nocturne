@@ -780,5 +780,12 @@ internal object Ja {
         "The server took too long to answer. Check your connection" to "サーバーの応答が遅すぎます。接続を確認してください",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "安全な接続に失敗しました。日時、VPN、DNSフィルターを確認してください",
         "No connection. Check your internet" to "接続がありません。インターネットを確認してください",
+        "Download for offline" to "オフライン再生用にダウンロード",
+        "Already available offline" to "すでにオフラインで利用できます",
+        "All downloaded songs" to "ダウンロード済みのすべての曲",
+        "Playlists and albums" to "プレイリストとアルバム",
+        "%s downloaded" to "%s曲ダウンロード済み",
+        "Offline · %s downloaded songs" to "オフライン · ダウンロード済み%s曲",
+        "Offline · saved copy, songs need a connection" to "オフライン · 保存済みのコピー、曲の再生には接続が必要です",
     )
 }

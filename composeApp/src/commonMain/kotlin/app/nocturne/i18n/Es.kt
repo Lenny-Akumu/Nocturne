@@ -780,5 +780,12 @@ internal object Es {
         "The server took too long to answer. Check your connection" to "El servidor tardó demasiado en responder. Revisa tu conexión",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Falló la conexión segura. Revisa la fecha y hora, la VPN o el filtro DNS",
         "No connection. Check your internet" to "Sin conexión. Revisa tu internet",
+        "Download for offline" to "Descargar para escuchar sin conexión",
+        "Already available offline" to "Ya disponible sin conexión",
+        "All downloaded songs" to "Todas las canciones descargadas",
+        "Playlists and albums" to "Playlists y álbumes",
+        "%s downloaded" to "%s descargadas",
+        "Offline · %s downloaded songs" to "Sin conexión · %s canciones descargadas",
+        "Offline · saved copy, songs need a connection" to "Sin conexión · copia guardada, las canciones necesitan conexión",
     )
 }

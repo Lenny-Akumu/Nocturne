@@ -780,5 +780,12 @@ internal object Fr {
         "The server took too long to answer. Check your connection" to "Le serveur a mis trop de temps à répondre. Vérifie ta connexion",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Échec de la connexion sécurisée. Vérifie la date et l’heure, le VPN ou le filtre DNS",
         "No connection. Check your internet" to "Pas de connexion. Vérifie ton internet",
+        "Download for offline" to "Télécharger pour écouter hors ligne",
+        "Already available offline" to "Déjà disponible hors ligne",
+        "All downloaded songs" to "Tous les titres téléchargés",
+        "Playlists and albums" to "Playlists et albums",
+        "%s downloaded" to "%s téléchargés",
+        "Offline · %s downloaded songs" to "Hors ligne · %s titres téléchargés",
+        "Offline · saved copy, songs need a connection" to "Hors ligne · copie enregistrée, les titres nécessitent une connexion",
     )
 }

@@ -1563,5 +1563,12 @@ internal object Uk {
         "The server took too long to answer. Check your connection" to "Сервер надто довго не відповідає. Перевір з’єднання",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Не вдалося встановити захищене з’єднання. Перевір дату й час, VPN або DNS-фільтр",
         "No connection. Check your internet" to "Немає з’єднання. Перевір інтернет",
+        "Download for offline" to "Завантажити для офлайн-прослуховування",
+        "Already available offline" to "Уже доступно офлайн",
+        "All downloaded songs" to "Усі завантажені пісні",
+        "Playlists and albums" to "Плейлисти й альбоми",
+        "%s downloaded" to "%s завантажено",
+        "Offline · %s downloaded songs" to "Офлайн · %s завантажених пісень",
+        "Offline · saved copy, songs need a connection" to "Офлайн · збережена копія, пісням потрібен інтернет",
     )
 }

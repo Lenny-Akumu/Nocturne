@@ -780,5 +780,12 @@ internal object Zh {
         "The server took too long to answer. Check your connection" to "服务器响应超时。请检查网络连接",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "安全连接失败。请检查日期和时间、VPN 或 DNS 过滤",
         "No connection. Check your internet" to "没有网络连接。请检查网络",
+        "Download for offline" to "下载以离线收听",
+        "Already available offline" to "已可离线收听",
+        "All downloaded songs" to "所有已下载歌曲",
+        "Playlists and albums" to "歌单和专辑",
+        "%s downloaded" to "已下载 %s 首",
+        "Offline · %s downloaded songs" to "离线 · 已下载 %s 首歌曲",
+        "Offline · saved copy, songs need a connection" to "离线 · 已保存的副本，播放歌曲需要网络",
     )
 }

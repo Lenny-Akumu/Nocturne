@@ -780,5 +780,12 @@ internal object Pl {
         "The server took too long to answer. Check your connection" to "Serwer zbyt długo nie odpowiada. Sprawdź połączenie",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę, VPN lub filtr DNS",
         "No connection. Check your internet" to "Brak połączenia. Sprawdź internet",
+        "Download for offline" to "Pobierz do słuchania offline",
+        "Already available offline" to "Już dostępne offline",
+        "All downloaded songs" to "Wszystkie pobrane utwory",
+        "Playlists and albums" to "Playlisty i albumy",
+        "%s downloaded" to "Pobrano %s",
+        "Offline · %s downloaded songs" to "Offline · %s pobranych utworów",
+        "Offline · saved copy, songs need a connection" to "Offline · zapisana kopia, utwory wymagają połączenia",
     )
 }

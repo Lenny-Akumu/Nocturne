@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Download
 import app.nocturne.ui.components.BarLazyColumn
 import app.nocturne.ui.components.BarLazyVerticalGrid
 import androidx.compose.material.icons.rounded.Groups
@@ -138,8 +139,11 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             LibraryTab.LOCAL -> LocalMusic(bottom)
             LibraryTab.DOWNLOADS -> {
                 val dl by graph.downloads.items.collectAsState()
-                TrackList(dl.values.map { it.track }.reversed(), t("Downloaded"), bottom, Icons.Rounded.LibraryMusic, "No downloads yet",
-                    "Use “Download” in a song's menu or on an album or playlist to listen offline.")
+                Column {
+                    DownloadedLists(dl.keys, listOf(LikedRef.copy(title = t("Liked songs"), artworkUrl = library.liked.firstOrNull()?.artworkUrl) to library.liked) + library.playlists.map { it.ref to it.tracks })
+                    TrackList(dl.values.map { it.track }.reversed(), t("All downloaded songs"), bottom, Icons.Rounded.LibraryMusic, "No downloads yet",
+                        "Use “Download” in a song's menu or on an album or playlist to listen offline.")
+                }
             }
             LibraryTab.PLAYLISTS -> {
                 val refs = listOf(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl)) +
@@ -240,6 +244,30 @@ private fun CollectionGrid(refs: List<CollectionRef>, padding: PaddingValues) {
     BarLazyVerticalGrid(columns = GridCells.Adaptive(150.dp), contentPadding = PaddingValues(start = 10.dp, end = 10.dp, bottom = padding.calculateBottomPadding())) {
         items(refs.distinctBy { it.key }, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = null) }
         item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(8.dp)) }
+    }
+}
+
+// playlists and albums with songs on this device, so downloads open grouped and in order
+@Composable
+private fun DownloadedLists(downloaded: Set<String>, mine: List<Pair<CollectionRef, List<Track>>>) {
+    if (downloaded.isEmpty()) return
+    val saved by app.nocturne.data.OfflinePages.refs.collectAsState()
+    var lists by remember { mutableStateOf<List<CollectionRef>>(emptyList()) }
+    androidx.compose.runtime.LaunchedEffect(downloaded, saved, mine) {
+        lists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            fun label(r: CollectionRef, n: Int) = r.copy(subtitle = t("%s downloaded", n))
+            val own = mine.mapNotNull { (r, tr) -> tr.count { it.key in downloaded }.takeIf { it > 0 }?.let { label(r, it) } }
+            val remote = saved.take(150).mapNotNull { r ->
+                app.nocturne.data.OfflinePages.load(r)?.tracks?.count { it.key in downloaded }?.takeIf { it > 0 }?.let { label(r, it) }
+            }
+            (own + remote).distinctBy { it.key }
+        }
+    }
+    if (lists.isEmpty()) return
+    val nav = AppGraph.instance.navigator
+    Text(t("Playlists and albums"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 18.dp, top = 4.dp))
+    LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(lists, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = 132.dp) }
     }
 }
 
@@ -417,6 +445,15 @@ private fun FolderedGrid(refs: List<CollectionRef>, folders: Map<String, List<St
             title = { Text(t("Move “%s”", ref.title)) },
             text = {
                 Column {
+                    Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { app.nocturne.data.downloadForOffline(ref); moving = null }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Download, null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(t("Download for offline"), modifier = Modifier.weight(1f))
+                    }
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     (listOf<String?>(null) + folders.keys).forEach { f ->
                         val here = if (f == null) ref.key !in filed else folders[f].orEmpty().contains(ref.key)
                         Row(

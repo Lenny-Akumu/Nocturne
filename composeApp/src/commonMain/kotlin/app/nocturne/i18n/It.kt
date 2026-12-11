@@ -780,5 +780,12 @@ internal object It {
         "The server took too long to answer. Check your connection" to "Il server ci mette troppo a rispondere. Controlla la connessione",
         "Secure connection failed. Check the date and time, VPN or DNS filter" to "Connessione sicura non riuscita. Controlla data e ora, VPN o filtro DNS",
         "No connection. Check your internet" to "Nessuna connessione. Controlla internet",
+        "Download for offline" to "Scarica per l’ascolto offline",
+        "Already available offline" to "Già disponibile offline",
+        "All downloaded songs" to "Tutti i brani scaricati",
+        "Playlists and albums" to "Playlist e album",
+        "%s downloaded" to "%s scaricati",
+        "Offline · %s downloaded songs" to "Offline · %s brani scaricati",
+        "Offline · saved copy, songs need a connection" to "Offline · copia salvata, i brani richiedono una connessione",
     )
 }

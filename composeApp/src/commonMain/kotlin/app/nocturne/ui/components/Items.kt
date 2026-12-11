@@ -6,6 +6,7 @@ import app.nocturne.ui.style.pixel.pxCircle
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Download
 import app.nocturne.i18n.t
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -52,6 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -225,6 +228,17 @@ fun CollectionRef.displayTitle(): String = if (id in builtInCollectionIds) t(tit
 @Composable
 fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier = Modifier, width: androidx.compose.ui.unit.Dp? = 156.dp, onLongClick: (() -> Unit)? = null) {
     val settings by AppGraph.instance.settings.state.collectAsState()
+    var menuOpen by remember { mutableStateOf(false) }
+    val listy = ref.type != app.nocturne.model.CollectionType.ARTIST
+    @Suppress("NAME_SHADOWING") val onLongClick = onLongClick ?: if (listy) ({ menuOpen = true }) else null
+    Box {
+    if (menuOpen) androidx.compose.material3.DropdownMenu(expanded = true, onDismissRequest = { menuOpen = false }) {
+        androidx.compose.material3.DropdownMenuItem(
+            text = { Text(t("Download for offline")) },
+            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Rounded.Download, null) },
+            onClick = { menuOpen = false; app.nocturne.data.downloadForOffline(ref) },
+        )
+    }
     Column(
         modifier.then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
             .clip(MaterialTheme.shapes.medium).then(if (onLongClick != null) Modifier.onRightClick(onLongClick) else Modifier)
@@ -243,6 +257,7 @@ fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier =
         ref.subtitle?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+    }
     }
 }
 

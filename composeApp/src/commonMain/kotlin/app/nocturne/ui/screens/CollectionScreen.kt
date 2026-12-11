@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -116,6 +117,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val library by graph.library.state.collectAsState()
     var page by remember(ref.key) { mutableStateOf(pageCache[ref.key]) }
     var error by remember(ref.key) { mutableStateOf<String?>(null) }
+    var offline by remember(ref.key) { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -141,15 +143,26 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
             loadedRev = remoteRev
             error = null
             runCatching { graph.provider(ref.source).collection(ref) }
-                .onSuccess { page = it; pageCache[ref.key] = it }
-                .onFailure { error = it.message ?: t("Failed to load") }
+                .onSuccess { fresh ->
+                    page = fresh; pageCache[ref.key] = fresh; offline = false
+                    if (app.nocturne.data.OfflinePages.keeps(ref)) graph.scope.launch(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.save(fresh, ref) }
+                }
+                .onFailure { e ->
+                    val saved = page ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.load(ref) }
+                    if (saved != null) { page = saved; offline = true }
+                    else error = app.nocturne.data.NetErrors.message(e)
+                }
         }
     }
 
     val settings by graph.settings.state.collectAsState()
     val sortable = ref.type != CollectionType.ARTIST
     val sortMode = if (sortable) settings.playlistSort[ref.key] ?: "custom" else "custom"
-    val raw = localPage ?: page
+    val downloaded by graph.downloads.items.collectAsState()
+    val raw = (localPage ?: page)?.let { pg ->
+        // no connection: play what's on the device, in the playlist's own order
+        if (!offline) pg else pg.tracks.filter { it.key in downloaded }.takeIf { it.isNotEmpty() }?.let { pg.copy(tracks = it) } ?: pg
+    }
     val p = remember(raw, sortMode) { raw?.let { if (sortMode == "custom") it else it.copy(tracks = sortTracks(it.tracks, sortMode)) } }
     val header = p?.ref ?: ref
     val canReorder = local && ref.id != LikedRef.id
@@ -273,6 +286,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         item { topBar() }
         item { headerInfo() }
         if (local) item(key = "linked") { LinkedBar(ref.id) }
+        if (offline) item(key = "offline") { OfflineBar(page?.tracks.orEmpty().count { it.key in downloaded }) { attempt++ } }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
             ListTools(ref.key, sortMode, canReorder, reorder, { on -> if (on && sortMode != "custom") graph.settings.update { it.copy(playlistSort = it.playlistSort - ref.key) }; reorder = on; selected = null }) { selected = if (selected == null) emptySet() else null }
         }
@@ -736,5 +750,18 @@ private fun LinkedBar(id: String) {
             }
         }) { Icon(Icons.Rounded.Sync, t("Sync now")) }
         IconButton(onClick = { graph.library.linkPlaylist(id, null); graph.toast(t("Won't sync any more")) }) { Icon(Icons.Rounded.LinkOff, t("Stop syncing")) }
+    }
+}
+
+@Composable
+private fun OfflineBar(onDevice: Int, retry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.CloudOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (onDevice > 0) t("Offline · %s downloaded songs", onDevice) else t("Offline · saved copy, songs need a connection"),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = retry) { Text(t("Retry")) }
     }
 }
