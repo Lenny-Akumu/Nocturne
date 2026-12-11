@@ -1,7 +1,11 @@
 package app.nocturne.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -20,6 +24,8 @@ val Source.brandColor: Color
         Source.YOUTUBE_MUSIC -> Color(0xFFFF0033)
         Source.SPOTIFY -> Color(0xFF1ED760)
         Source.SOUNDCLOUD -> Color(0xFFFF5500)
+        Source.APPLE_MUSIC -> Color(0xFFFA2D48)
+        Source.DEEZER -> Color(0xFFA238FF)
         Source.LOCAL -> Color(0xFF7C5CFF)
     }
 
@@ -49,6 +55,26 @@ fun SourceBadge(source: Source, modifier: Modifier = Modifier, size: Dp = 16.dp)
                 drawRect(Color.White, androidx.compose.ui.geometry.Offset(d * 0.52f, d * 0.24f), androidx.compose.ui.geometry.Size(d * 0.07f, d * 0.42f))
                 drawRect(Color.White, androidx.compose.ui.geometry.Offset(d * 0.52f, d * 0.24f), androidx.compose.ui.geometry.Size(d * 0.2f, d * 0.08f))
             }
+            Source.APPLE_MUSIC -> {
+                drawCircle(source.brandColor, d / 2)
+                // two beamed eighth notes
+                drawCircle(Color.White, d * 0.1f, Offset(d * 0.34f, d * 0.68f))
+                drawCircle(Color.White, d * 0.1f, Offset(d * 0.64f, d * 0.62f))
+                drawRect(Color.White, Offset(d * 0.4f, d * 0.3f), androidx.compose.ui.geometry.Size(d * 0.06f, d * 0.4f))
+                drawRect(Color.White, Offset(d * 0.7f, d * 0.24f), androidx.compose.ui.geometry.Size(d * 0.06f, d * 0.4f))
+                drawPath(Path().apply {
+                    moveTo(d * 0.4f, d * 0.3f); lineTo(d * 0.76f, d * 0.22f); lineTo(d * 0.76f, d * 0.32f); lineTo(d * 0.4f, d * 0.4f); close()
+                }, Color.White)
+            }
+            Source.DEEZER -> {
+                drawCircle(source.brandColor, d / 2)
+                // equalizer bars
+                val w = d * 0.09f
+                listOf(0.18f, 0.3f, 0.42f, 0.3f, 0.22f).forEachIndexed { i, h ->
+                    val x = d * 0.24f + i * w * 1.3f
+                    drawRect(Color.White, Offset(x, d * 0.7f - d * h), androidx.compose.ui.geometry.Size(w, d * h))
+                }
+            }
             Source.SOUNDCLOUD -> {
                 drawCircle(source.brandColor, d / 2)
                 val k = d * 0.68f / 24f
@@ -58,4 +84,20 @@ fun SourceBadge(source: Source, modifier: Modifier = Modifier, size: Dp = 16.dp)
             }
         }
     }
+}
+
+/** "Preview" pill while a song plays only as the service's 30 s preview. */
+@Composable
+fun PreviewTag(track: app.nocturne.model.Track, modifier: Modifier = Modifier) {
+    val keys by app.nocturne.source.Previews.keys.collectAsState()
+    if (track.key !in keys) return
+    androidx.compose.material3.Text(
+        app.nocturne.i18n.t("30 s preview"),
+        modifier = modifier.padding(end = 6.dp)
+            .background(track.source.brandColor, androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        color = Color.White,
+        style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+        maxLines = 1,
+    )
 }

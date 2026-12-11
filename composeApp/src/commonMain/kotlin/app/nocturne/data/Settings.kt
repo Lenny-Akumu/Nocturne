@@ -96,7 +96,9 @@ data class Settings(
     val iconBackground: IconBackground = IconBackground.SQUARE,
     val iconPalette: IconPalette = IconPalette.STANDARD,
 
-    val enabledSources: Set<Source> = setOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD, Source.SPOTIFY),
+    val enabledSources: Set<Source> = setOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD, Source.SPOTIFY, Source.APPLE_MUSIC, Source.DEEZER),
+    /** Apple Music and Deezer were switched on once for existing users; later choices stay. */
+    val catalogSourcesAdded: Boolean = false,
     val homeHidden: Set<String> = emptySet(),
     val offerErrorReports: Boolean = true,
     val defaultSearchSource: Source = Source.YOUTUBE_MUSIC,

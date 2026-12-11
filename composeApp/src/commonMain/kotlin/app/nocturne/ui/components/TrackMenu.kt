@@ -108,6 +108,8 @@ fun Track.shareUrl(): String = url ?: when (source) {
     Source.YOUTUBE_MUSIC -> "https://music.youtube.com/watch?v=$id"
     Source.SPOTIFY -> "https://open.spotify.com/track/$id"
     Source.SOUNDCLOUD -> id
+    Source.APPLE_MUSIC -> "https://music.apple.com/song/$id"
+    Source.DEEZER -> "https://www.deezer.com/track/$id"
     Source.LOCAL -> id
 }
 

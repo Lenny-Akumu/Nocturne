@@ -9,9 +9,10 @@ import kotlin.test.assertEquals
 class OrderTest {
     @Test
     fun sourcesFollowTheUsersOrder() {
-        assertEquals(listOf(Source.YOUTUBE_MUSIC, Source.SPOTIFY, Source.SOUNDCLOUD), orderedSources(emptyList()))
-        assertEquals(listOf(Source.SPOTIFY, Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD), orderedSources(listOf(Source.SPOTIFY)))
-        assertEquals(listOf(Source.SOUNDCLOUD, Source.SPOTIFY, Source.YOUTUBE_MUSIC), orderedSources(listOf(Source.SOUNDCLOUD, Source.LOCAL, Source.SPOTIFY, Source.YOUTUBE_MUSIC)))
+        val rest = listOf(Source.APPLE_MUSIC, Source.DEEZER)
+        assertEquals(listOf(Source.YOUTUBE_MUSIC, Source.SPOTIFY, Source.SOUNDCLOUD) + rest, orderedSources(emptyList()))
+        assertEquals(listOf(Source.SPOTIFY, Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD) + rest, orderedSources(listOf(Source.SPOTIFY)))
+        assertEquals(listOf(Source.SOUNDCLOUD, Source.SPOTIFY, Source.YOUTUBE_MUSIC) + rest, orderedSources(listOf(Source.SOUNDCLOUD, Source.LOCAL, Source.SPOTIFY, Source.YOUTUBE_MUSIC)))
     }
 
     @Test

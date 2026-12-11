@@ -179,6 +179,7 @@ fun MiniPlayer(onExpand: () -> Unit, wide: Boolean, modifier: Modifier = Modifie
                 Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (settings.showSourceBadges) { SourceBadge(track.source, size = 12.dp); Spacer(Modifier.width(5.dp)) }
+                    app.nocturne.ui.components.PreviewTag(track)
                     // links only in the wide bar; on phones the whole mini player opens the full player
                     app.nocturne.ui.components.ArtistLinks(track, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, enabled = wide)
                 }
@@ -231,6 +232,7 @@ private fun CenteredBar(track: app.nocturne.model.Track, state: app.nocturne.pla
                 Text(track.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (settings.showSourceBadges) { SourceBadge(track.source, size = 12.dp); Spacer(Modifier.width(5.dp)) }
+                    app.nocturne.ui.components.PreviewTag(track)
                     app.nocturne.ui.components.ArtistLinks(track, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, enabled = true)
                 }
             }

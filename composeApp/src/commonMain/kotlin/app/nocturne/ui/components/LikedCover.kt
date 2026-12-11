@@ -32,6 +32,8 @@ private fun likedGradient(source: Source): List<Color> = when (source) {
     Source.YOUTUBE_MUSIC -> listOf(Color(0xFFFF0033), Color(0xFFB30024), Color(0xFF3D000C))
     Source.SPOTIFY -> listOf(Color(0xFF1DB954), Color(0xFF117A37), Color(0xFF121212))
     Source.SOUNDCLOUD -> listOf(Color(0xFFFF8800), Color(0xFFFF5500), Color(0xFF8C2300))
+    Source.APPLE_MUSIC -> listOf(Color(0xFFFB5C74), Color(0xFFFA233B), Color(0xFF6E0A18))
+    Source.DEEZER -> listOf(Color(0xFFC77DFF), Color(0xFFA238FF), Color(0xFF3B0A66))
     Source.LOCAL -> listOf(Color(0xFF7C5CFF), Color(0xFF2A1B66))
 }
 

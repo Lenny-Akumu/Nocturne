@@ -101,7 +101,7 @@ object ArtistCountry {
             Source.SPOTIFY -> "P1902" to ref.id
             Source.YOUTUBE_MUSIC -> "P2397" to ref.id.takeIf { it.startsWith("UC") }
             Source.SOUNDCLOUD -> "P3040" to ref.id.substringAfter("soundcloud.com/", "").substringBefore('/').substringBefore('?').takeIf { it.isNotBlank() }
-            Source.LOCAL -> return null
+            Source.LOCAL, Source.APPLE_MUSIC, Source.DEEZER -> return null
         }
         if (id == null) return null
         return sparql("SELECT DISTINCT ?code WHERE { ?item wdt:$prop ${lit(id)} . $COUNTRY } LIMIT 3").singleOrNull()

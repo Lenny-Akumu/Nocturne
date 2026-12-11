@@ -46,6 +46,12 @@ class AppGraph(val engine: AudioEngine) {
             store.update { it.copy(contentLanguage = lang, contentCountry = country, localeConfigured = true) }
         }
     }
+    init {
+        // one time: Apple Music and Deezer on for everyone, then the user's choice wins
+        if (!settings.value.catalogSourcesAdded) settings.update {
+            it.copy(enabledSources = it.enabledSources + Source.APPLE_MUSIC + Source.DEEZER, catalogSourcesAdded = true)
+        }
+    }
     val library = Library(settings)
     val accounts = AccountsStore()
     val http = HttpClient {
@@ -78,6 +84,8 @@ class AppGraph(val engine: AudioEngine) {
         youtube = youtube,
         accounts = accounts,
     )
+    val appleMusic = app.nocturne.source.AppleMusicProvider(http, { settings.value.contentCountry }, youtube)
+    val deezer = app.nocturne.source.DeezerProvider(http, youtube)
     val lyrics = LyricsProvider(http, innerTube)
     val translator = app.nocturne.source.Translator(http)
     val lyricSearch = app.nocturne.source.LyricSearch(http)
@@ -87,6 +95,8 @@ class AppGraph(val engine: AudioEngine) {
         Source.YOUTUBE_MUSIC to youtube,
         Source.SPOTIFY to spotify,
         Source.SOUNDCLOUD to soundcloud,
+        Source.APPLE_MUSIC to appleMusic,
+        Source.DEEZER to deezer,
         Source.LOCAL to local,
     )
 
