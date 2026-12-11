@@ -2,7 +2,9 @@ package app.nocturne.player
 
 import app.nocturne.data.isPodcast
 import app.nocturne.FileStore
+import app.nocturne.data.Feature
 import app.nocturne.data.Library
+import app.nocturne.data.has
 import app.nocturne.data.SettingsStore
 import app.nocturne.model.ResolvedStream
 import app.nocturne.model.Source
@@ -235,8 +237,11 @@ class PlayerController(
         synced = false
         newQueue()
         val queue = if (shuffle) {
-            val first = filtered[start]
-            listOf(first) + (filtered - first).shuffled()
+            if (smarter) Shuffle.startingWith(filtered, start, recent = recentKeys())
+            else {
+                val first = filtered[start]
+                listOf(first) + (filtered - first).shuffled()
+            }
         } else filtered
         _state.update { it.copy(queue = queue, index = if (shuffle) 0 else start, shuffle = shuffle, smartShuffle = false, smartPicks = emptySet(), queueTitle = title, error = null) }
         loadCurrent(0, true)
@@ -310,7 +315,9 @@ class PlayerController(
             val c = s.current ?: return@update s
             val kept = s.queue.filterIndexed { i, t -> i == s.index || t.key !in keys }
             val idx = kept.indexOfFirst { it === c }.takeIf { it >= 0 } ?: kept.indexOfFirst { it.key == c.key }.coerceAtLeast(0)
-            val q = kept.toMutableList().apply { if (next) addAll(idx + 1, fresh) else addAll(fresh) }
+            // shuffled: songs added at the end get spread out too
+            val added = if (!next && s.shuffle && smarter) Shuffle.spread(fresh, after = kept.lastOrNull()) else fresh
+            val q = kept.toMutableList().apply { if (next) addAll(idx + 1, added) else addAll(added) }
             s.copy(queue = q, index = idx)
         }
         // keep the un-shuffled order in step so turning shuffle off doesn't lose the placement
@@ -498,8 +505,9 @@ class PlayerController(
             val cur = s.current ?: return@update s.copy(shuffle = !s.shuffle)
             if (!s.shuffle) {
                 originalOrder = s.queue
-                val rest = s.queue.filterIndexed { i, _ -> i != s.index }.shuffled()
-                s.copy(shuffle = true, queue = listOf(cur) + rest, index = 0)
+                val q = if (smarter) Shuffle.startingWith(s.queue, s.index, recent = recentKeys())
+                else listOf(cur) + s.queue.filterIndexed { i, _ -> i != s.index }.shuffled()
+                s.copy(shuffle = true, queue = q, index = 0)
             } else {
                 val base = originalOrder.filter { o -> s.queue.any { it.key == o.key } } + s.queue.filter { q -> originalOrder.none { it.key == q.key } }
                 s.copy(shuffle = false, queue = base, index = base.indexOfFirst { it.key == cur.key }.coerceAtLeast(0))
@@ -516,20 +524,30 @@ class PlayerController(
         smartJob = scope.launch {
             val st = _state.value
             val have = st.queue.map { it.key }.toSet()
-            val seeds = st.queue.shuffled().take(6)
+            val smart = smarter
+            val liked = if (smart) library.state.value.liked else emptyList()
+            val seeds = if (smart) smartSeeds(st.queue, liked) else st.queue.shuffled().take(6)
             val found = withContext(Dispatchers.Default) {
                 seeds.map { seed -> async { runCatching { providers[seed.source]?.related(seed).orEmpty() }.getOrDefault(emptyList()) } }.awaitAll()
             }
-            // round-robin across seeds so one artist doesn't take over
-            val picks = mutableListOf<Track>()
-            val seen = have.toMutableSet()
-            val max = found.maxOfOrNull { it.size } ?: 0
-            for (i in 0 until max) for (l in found) l.getOrNull(i)?.let { t -> if (seen.add(t.key) && !library.isBlocked(t)) picks += t }
+            val picks = if (smart) Shuffle.rankPicks(found, liked, st.queue, have, recentKeys(), library::isBlocked)
+            else {
+                // round-robin across seeds so one artist doesn't take over
+                val picks = mutableListOf<Track>()
+                val seen = have.toMutableSet()
+                val max = found.maxOfOrNull { it.size } ?: 0
+                for (i in 0 until max) for (l in found) l.getOrNull(i)?.let { t -> if (seen.add(t.key) && !library.isBlocked(t)) picks += t }
+                picks
+            }
             if (picks.isEmpty()) return@launch
             _state.update { s ->
                 if (!s.smartShuffle) return@update s
                 val out = s.queue.take(s.index + 1).toMutableList()
                 val rest = s.queue.drop(s.index + 1)
+                if (smart) {
+                    val (mixed, used) = Shuffle.mixIn(rest, picks.filter { p -> s.queue.none { it.key == p.key } }, before = s.current)
+                    return@update s.copy(queue = out + mixed, smartPicks = used.map { it.key }.toSet())
+                }
                 var p = 0
                 rest.forEachIndexed { i, t ->
                     out += t
@@ -540,6 +558,21 @@ class PlayerController(
             }
             queueChanged()
         }
+    }
+
+    private val smarter: Boolean get() = settings.value.has(Feature.SMART_SHUFFLE)
+
+    // songs heard lately, kept towards the end of a shuffle
+    private fun recentKeys(): Set<String> = library.state.value.history.take(30).mapTo(HashSet()) { it.track.key }
+
+    // a few songs from the queue plus liked songs, preferring liked ones by artists in the queue
+    private fun smartSeeds(queue: List<Track>, liked: List<Track>): List<Track> {
+        val fromQueue = queue.shuffled().take(4)
+        val artists = queue.mapTo(HashSet(), Shuffle::artistOf)
+        val keys = queue.mapTo(HashSet()) { it.key }
+        val (close, other) = liked.filter { it.key !in keys && !library.isBlocked(it) }.partition { Shuffle.artistOf(it) in artists }
+        val fromLikes = (close.shuffled().take(2) + other.shuffled()).take(6 - fromQueue.size)
+        return fromQueue + fromLikes
     }
 
     fun setRepeat(mode: RepeatMode) {
