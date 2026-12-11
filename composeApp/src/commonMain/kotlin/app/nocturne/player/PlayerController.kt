@@ -4,6 +4,7 @@ import app.nocturne.data.isPodcast
 import app.nocturne.FileStore
 import app.nocturne.data.Library
 import app.nocturne.data.SettingsStore
+import app.nocturne.data.has
 import app.nocturne.model.ResolvedStream
 import app.nocturne.model.Source
 import app.nocturne.model.Track
@@ -117,6 +118,10 @@ class PlayerController(
     // crossfade in progress: the previous song still fades out under the current one
     private var overlap: Overlap? = null
     private var overlapKey: String? = null
+    // gapless: the next song the engine has ready to follow this one
+    private var armedKey: String? = null
+    // a song whose playback broke: it ends the old way, the readied next one may be what broke
+    private var noGapless: String? = null
     private var stuckTicks = 0
 
     init {
@@ -137,6 +142,7 @@ class PlayerController(
                 val s = settings.value
                 val st = _state.value
                 val cf = s.crossfadeSec * 1000L
+                armGapless()
                 val live = cf > 0 && st.isPlaying && !outside
                 if (!live) DspControl.sweep = 0f
                 var d = 0L
@@ -396,7 +402,7 @@ class PlayerController(
     var remote: RemoteOutput? = null
         set(v) {
             field = v
-            if (v != null) { stopExternal(); loadJob?.cancel(); loadingKey = null; overlap = null; engine.stop(); loadedKey = null }
+            if (v != null) { stopExternal(); loadJob?.cancel(); loadingKey = null; overlap = null; armedKey = null; engine.stop(); loadedKey = null }
             _state.update { it.copy(remoteName = v?.name, isBuffering = false) }
         }
 
@@ -629,6 +635,7 @@ class PlayerController(
             if (_state.value.current?.key != cur.key || loadingKey != null || vocalWanted() != on) return@launch
             val pos = engine.positionMs
             overlap = null
+            armedKey = null
             engine.load(stream, cur, pos, _state.value.isPlaying)
             audioTrack = src
             setInstrumental(on)
@@ -816,6 +823,7 @@ class PlayerController(
         loadingKey = null
         loadedKey = null
         overlap = null
+        armedKey = null
         engine.stop()
         _state.update { PlayerState(shuffle = it.shuffle, repeat = it.repeat) }
         saveJob?.cancel()
@@ -1006,6 +1014,8 @@ class PlayerController(
         pendingStartMs = null
         overlap = null
         overlapKey = null
+        armedKey = null
+        noGapless = null
         engine.stop()
         swapJob?.cancel()
         _state.update { it.copy(positionMs = startMs, durationMs = track.durationMs, isBuffering = true, error = null, instrumental = false) }
@@ -1093,17 +1103,74 @@ class PlayerController(
         val cur = s.current ?: return false
         if (len < 1000 || engine.fake || synced || outside || s.sleepAfterTrack || s.repeat == RepeatMode.ONE) return false
         if (loadingKey != null || loadedKey != cur.key || vocalWanted() || s.instrumental || (s.sleepAtMs?.let { it - nowMillis() < SLEEP_FADE_MS } == true)) return false
-        val to = when {
-            s.index < s.queue.lastIndex -> s.index + 1
-            s.repeat == RepeatMode.ALL && s.queue.size > 1 -> 0
-            else -> return false
-        }
+        val to = followerOf(s) ?: return false
         val next = s.queue[to]
         if (external?.handles(next) == true) return false
-        val stream = localOverride(next)?.let { ResolvedStream(it) }
-            ?: streamCache[next.key + ":" + settings.value.audioQuality]?.takeIf { nowMillis() - it.at < STREAM_TTL }?.stream
-            ?: return false
+        val stream = readyStream(next) ?: return false
+        armedKey = null
         if (!engine.overlapTo(stream, next)) return false
+        overlap = Overlap(nowMillis(), len)
+        tookOver(s, to, next)
+        overlapKey = next.key
+        return true
+    }
+
+    // the song that follows the current one on its own, without the user skipping
+    private fun followerOf(s: PlayerState): Int? = when {
+        s.index < s.queue.lastIndex -> s.index + 1
+        s.repeat == RepeatMode.ALL && s.queue.size > 1 -> 0
+        else -> null
+    }
+
+    // only already resolved streams: a handoff never waits on the network
+    private fun readyStream(t: Track): ResolvedStream? = localOverride(t)?.let { ResolvedStream(it) }
+        ?: streamCache[t.key + ":" + settings.value.audioQuality]?.takeIf { nowMillis() - it.at < STREAM_TTL }?.stream
+
+    // Gapless: near the end the engine gets the next song ready so it starts the instant this one ends.
+    private fun armGapless() {
+        val s = _state.value
+        val next = gaplessNext(s)
+        if (next?.key == armedKey) return
+        if (next == null) {
+            armedKey = null
+            engine.clearNext()
+            return
+        }
+        val stream = readyStream(next) ?: return
+        armedKey = if (engine.queueNext(stream, next)) next.key else null
+    }
+
+    // [timed] false: whether it may still take over, whatever the engine's clock says now
+    private fun gaplessNext(s: PlayerState, timed: Boolean = true): Track? {
+        val set = settings.value
+        val cur = s.current ?: return null
+        if (!set.has(app.nocturne.data.Feature.GAPLESS) || set.crossfadeSec > 0) return null
+        if (engine.fake || synced || outside || s.sleepAfterTrack || s.repeat == RepeatMode.ONE) return null
+        if (loadingKey != null || loadedKey != cur.key || vocalWanted() || s.instrumental || noGapless == cur.key) return null
+        if (timed && !Gapless.armNow(engine.durationMs, engine.positionMs)) return null
+        val next = followerOf(s)?.let { s.queue[it] } ?: return null
+        if (external?.handles(next) == true) return null
+        return next
+    }
+
+    override fun onAdvanced(track: Track) {
+        val gen = loadGen
+        scope.launch {
+            if (gen != loadGen || endedGen == gen || loadingKey != null || loadedKey == null || loadedKey != _state.value.current?.key) return@launch
+            val s = _state.value
+            val to = followerOf(s)
+            if (to != null && s.queue[to].key == track.key && gaplessNext(s, timed = false)?.key == track.key) {
+                tookOver(s, to, track)
+            } else {
+                // things changed in the last moment: play what really comes next
+                endedGen = gen
+                advanceAfterEnd()
+            }
+        }
+    }
+
+    // the engine already plays [next] (crossfade or gapless handoff): the queue and everything else follow
+    private fun tookOver(s: PlayerState, to: Int, next: Track) {
         loadJob?.cancel()
         swapJob?.cancel()
         loadGen++
@@ -1115,14 +1182,13 @@ class PlayerController(
         pendingPlay = null
         pendingStartMs = null
         audioTrack = next
-        overlap = Overlap(nowMillis(), len)
-        overlapKey = next.key
+        armedKey = null
+        overlapKey = null
         _state.update { it.copy(index = to, positionMs = 0, durationMs = next.durationMs, error = null, instrumental = false) }
         applyEffects()
         library.recordPlay(next)
         queueChanged()
         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && to >= s.queue.lastIndex - 1) fetchRadio(next, replace = false)
-        return true
     }
 
     // After a song that can't play: on to the next one, keeping play/pause as it was.
@@ -1174,6 +1240,7 @@ class PlayerController(
         scope.launch {
             // the engine was already stopped for another song: an error from the old stream
             if (gen0 != loadGen || loadingKey != null) return@launch
+            noGapless = _state.value.current?.key
             val pos = engine.positionMs
             // one retry per load, plus another after each half minute that played fine (flaky Wi-Fi, network switch)
             if (!retried || pos - retryPos > 30_000) {
@@ -1187,6 +1254,7 @@ class PlayerController(
                     // skipped meanwhile: don't put the old song back
                     if (gen != loadGen || _state.value.current?.key != track.key) return@launch
                     overlap = null
+                    armedKey = null
                     engine.load(stream, track, pos, !userPaused)
                 }.onSuccess { return@launch }
             }
@@ -1270,4 +1338,11 @@ class PlayerController(
         private const val SLEEP_FADE_MS = 30_000L
         private const val WAKE_FADE_MS = 60_000L
     }
+}
+
+internal object Gapless {
+    /** How long before the end the next song gets readied. */
+    const val ARM_MS = 30_000L
+
+    fun armNow(durationMs: Long, positionMs: Long): Boolean = durationMs > 0 && durationMs - positionMs <= ARM_MS
 }

@@ -36,6 +36,9 @@ class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
     @Volatile var vocalRemover = false
     @Volatile var volume = 1f
 
+    /** Jumps to [volume] at once instead of gliding there (call while no audio runs through). */
+    fun snapVolume() { vol = volume.coerceIn(0f, 2f) }
+
     fun setEq(enabled: Boolean, gains: List<Float>, autoPreamp: Boolean = true) {
         eqGains = FloatArray(bands.size) { gains.getOrElse(it) { 0f } }
         preampDb = if (autoPreamp) -0.4f * max(0f, eqGains.maxOrNull() ?: 0f) else 0f
