@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -79,7 +80,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nocturne.AppGraph
+import app.nocturne.AppForeground
 import app.nocturne.data.ChatMessage
+import app.nocturne.data.ChatTimeline
 import app.nocturne.data.Dna
 import app.nocturne.data.Friend
 import app.nocturne.data.MusicDna
@@ -185,7 +188,8 @@ fun FriendsScreen(padding: PaddingValues) {
     val st by graph.social.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
     var remove by remember { mutableStateOf<SocialUser?>(null) }
-    LaunchedEffect(Unit) { graph.social.refreshAsync() }
+    var block by remember { mutableStateOf<SocialUser?>(null) }
+    DisposableEffect(Unit) { val stop = graph.social.watch(); onDispose { stop() } }
     BarLazyColumn(contentPadding = padding) {
         item { PageTop(t("Friends")) { IconButton(onClick = { graph.navigator.push(Screen.Chats) }) { Icon(Icons.AutoMirrored.Rounded.Chat, t("Chats")) } } }
         if (st.status != SocialStatus.READY) { item { StatusBox(st) }; return@BarLazyColumn }
@@ -194,17 +198,17 @@ fun FriendsScreen(padding: PaddingValues) {
         val outgoing = st.requests.filter { !it.incoming }
         if (incoming.isNotEmpty()) {
             item { SectionTitle(t("Friend requests"), incoming.size) }
-            items(incoming, key = { "in" + it.user.id }) { r -> RequestRow(r.user, true) }
+            items(incoming, key = { "in" + it.user.id }) { r -> RequestRow(r.user, true) { block = r.user } }
         }
         item { SectionTitle(t("Friends"), 0) }
         if (st.friends.isEmpty()) item {
             Text(t("No friends yet. Share your code or find them by @name."), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         }
-        items(st.friends, key = { "f" + it.user.id }) { f -> FriendRow(f, st.unread[f.user.id] ?: 0) { remove = f.user } }
+        items(st.friends, key = { "f" + it.user.id }) { f -> FriendRow(f, st.unread[f.user.id] ?: 0, onRemove = { remove = f.user }, onBlock = { block = f.user }) }
         if (outgoing.isNotEmpty()) {
             item { SectionTitle(t("Waiting for an answer"), 0) }
-            items(outgoing, key = { "out" + it.user.id }) { r -> RequestRow(r.user, false) }
+            items(outgoing, key = { "out" + it.user.id }) { r -> RequestRow(r.user, false) { block = r.user } }
         }
         item {
             val paused = settings.pauseHistory
@@ -213,11 +217,15 @@ fun FriendsScreen(padding: PaddingValues) {
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(t("Share what I'm listening to"), style = MaterialTheme.typography.titleSmall)
-                    Text(t(if (paused) "Off while listening history is paused" else "Friends see the song you're playing now and your last one"),
+                    Text(t(if (paused) "Off while listening history is paused" else "Friends see what you play and your Music DNA"),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(settings.shareListening && !paused, { v -> graph.settings.update { it.copy(shareListening = v) } }, enabled = !paused)
             }
+        }
+        if (st.blocked.isNotEmpty()) {
+            item { SectionTitle(t("Blocked"), 0) }
+            items(st.blocked, key = { "b" + it.id }) { u -> BlockedRow(u) }
         }
     }
     remove?.let { u ->
@@ -229,6 +237,28 @@ fun FriendsScreen(padding: PaddingValues) {
             confirmButton = { Button(onClick = { remove = null; scope.launch { graph.social.remove(u.id)?.let { graph.toast(it) } } }) { Text(t("Remove")) } },
             dismissButton = { TextButton(onClick = { remove = null }) { Text(t("Cancel")) } },
         )
+    }
+    block?.let { u ->
+        val scope = rememberCoroutineScope()
+        AlertDialog(
+            onDismissRequest = { block = null },
+            title = { Text(t("Block %s?", u.label)) },
+            text = { Text(t("They won't be able to send you requests or messages, and you'll stop being friends. You can unblock them at the bottom of this page.")) },
+            confirmButton = { Button(onClick = { block = null; scope.launch { graph.social.block(u)?.let { graph.toast(it) } } }) { Text(t("Block")) } },
+            dismissButton = { TextButton(onClick = { block = null }) { Text(t("Cancel")) } },
+        )
+    }
+}
+
+@Composable
+private fun BlockedRow(user: SocialUser) {
+    val graph = AppGraph.instance
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        FriendAvatar(user, 40.dp)
+        Spacer(Modifier.width(12.dp))
+        Text(user.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        TextButton(onClick = { scope.launch { graph.social.unblock(user)?.let { graph.toast(it) } } }) { Text(t("Unblock")) }
     }
 }
 
@@ -299,9 +329,10 @@ private fun AddFriendCard(st: SocialState) {
 }
 
 @Composable
-private fun RequestRow(user: SocialUser, incoming: Boolean) {
+private fun RequestRow(user: SocialUser, incoming: Boolean, onBlock: () -> Unit) {
     val graph = AppGraph.instance
     val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         FriendAvatar(user, 44.dp)
         Spacer(Modifier.width(12.dp))
@@ -315,11 +346,17 @@ private fun RequestRow(user: SocialUser, incoming: Boolean) {
                 Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(t("Accept"))
             }
         } else TextButton(onClick = { scope.launch { graph.social.remove(user.id)?.let { graph.toast(it) } } }) { Text(t("Cancel")) }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, t("More")) }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text(t("Block")) }, leadingIcon = { Icon(Icons.Rounded.Block, null) }, onClick = { menu = false; onBlock() })
+            }
+        }
     }
 }
 
 @Composable
-private fun FriendRow(f: Friend, unread: Int, onRemove: () -> Unit) {
+private fun FriendRow(f: Friend, unread: Int, onRemove: () -> Unit, onBlock: () -> Unit) {
     val graph = AppGraph.instance
     var menu by remember { mutableStateOf(false) }
     Column(
@@ -347,6 +384,7 @@ private fun FriendRow(f: Friend, unread: Int, onRemove: () -> Unit) {
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text(t("Taste match")) }, leadingIcon = { Icon(Icons.Rounded.Fingerprint, null) }, onClick = { menu = false; graph.navigator.push(Screen.MusicDna(f.user.id)) })
                     DropdownMenuItem(text = { Text(t("Remove friend")) }, leadingIcon = { Icon(Icons.Rounded.PersonRemove, null) }, onClick = { menu = false; onRemove() })
+                    DropdownMenuItem(text = { Text(t("Block")) }, leadingIcon = { Icon(Icons.Rounded.Block, null) }, onClick = { menu = false; onBlock() })
                 }
             }
         }
@@ -390,7 +428,7 @@ private fun NowPlayingChip(track: Track, label: String, live: Boolean) {
 fun ChatsScreen(padding: PaddingValues) {
     val graph = AppGraph.instance
     val st by graph.social.state.collectAsState()
-    LaunchedEffect(Unit) { graph.social.refreshAsync() }
+    DisposableEffect(Unit) { val stop = graph.social.watch(); onDispose { stop() } }
     BarLazyColumn(contentPadding = padding) {
         item { PageTop(t("Chats")) { IconButton(onClick = { graph.navigator.push(Screen.Friends) }) { Icon(Icons.Rounded.PersonAdd, t("Friends")) } } }
         if (st.status != SocialStatus.READY) { item { StatusBox(st) }; return@BarLazyColumn }
@@ -440,7 +478,8 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
     val st by graph.social.state.collectAsState()
     val me = graph.cloud.state.collectAsState().value.session?.userId
     val friend = st.user(friendId) ?: SocialUser(friendId)
-    val messages = remember(friendId) { mutableStateListOf<ChatMessage>() }
+    val timeline = remember(friendId) { ChatTimeline() }
+    var messages by remember(friendId) { mutableStateOf(emptyList<ChatMessage>()) }
     var loaded by remember(friendId) { mutableStateOf(false) }
     var draft by remember(friendId) { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -450,26 +489,32 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         graph.social.openChat = friendId
         onDispose { if (graph.social.openChat == friendId) graph.social.openChat = null }
     }
-    LaunchedEffect(friendId, st.status) {
-        if (st.status != SocialStatus.READY) return@LaunchedEffect
-        // new messages every few seconds while the chat is open
+    val ready = st.status == SocialStatus.READY
+    LaunchedEffect(friendId, ready) {
+        if (!ready) return@LaunchedEffect
+        // new messages every few seconds while the chat is open and on screen
         while (true) {
-            val after = messages.lastOrNull()?.id ?: 0
-            graph.social.messages(friendId, after)?.let { fresh ->
-                val have = messages.map { it.id }.toSet()
-                val add = fresh.filter { it.id !in have }
-                if (add.isNotEmpty()) { messages.addAll(add); list.animateScrollToItem(0) }
-                if (add.any { it.from == friendId }) graph.social.markRead(friendId)
+            AppForeground.awaitVisible()
+            graph.social.messages(friendId, timeline.nextAfter(me))?.let { fresh ->
+                val added = timeline.addPolled(fresh)
+                messages = timeline.messages
+                if (added.isNotEmpty()) list.animateScrollToItem(0)
+                if (added.any { it.from == friendId }) graph.social.markRead(friendId, freshIncoming = true)
             }
             if (!loaded) { loaded = true; graph.social.markRead(friendId) }
-            delay(4000)
+            delay(timeline.pollDelayMs())
         }
+    }
+    fun sent(m: ChatMessage) {
+        timeline.addSent(m)
+        messages = timeline.messages
+        scope.launch { list.animateScrollToItem(0) }
     }
     fun sendText() {
         val text = draft.trim()
         if (text.isEmpty()) return
         draft = ""
-        scope.launch { graph.social.send(friendId, text)?.let { m -> if (messages.none { it.id == m.id }) messages.add(m); list.animateScrollToItem(0) } ?: run { draft = text } }
+        scope.launch { graph.social.send(friendId, text)?.let(::sent) ?: run { draft = text } }
     }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()).imePadding()) {
@@ -496,7 +541,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             val playing = graph.player.state.collectAsState().value.current
             if (playing != null) IconButton(onClick = {
-                scope.launch { graph.social.send(friendId, track = playing)?.let { m -> messages.add(m); list.animateScrollToItem(0) } }
+                scope.launch { graph.social.send(friendId, track = playing)?.let(::sent) }
             }) { Icon(Icons.Rounded.MusicNote, t("Send the song that's playing")) }
             OutlinedTextField(
                 draft, { draft = it.take(2000) }, modifier = Modifier.weight(1f), maxLines = 4,
@@ -669,7 +714,12 @@ fun MusicDnaScreen(friendId: String?, padding: PaddingValues) {
             item { DnaCard(t("Your Music DNA"), mine) }
             if (mine.artists.isEmpty()) item { MessageBox(Icons.Rounded.Fingerprint, "Not enough listening yet", "Play some music and your DNA fills in.") }
             item {
-                Text(t(if (st.status == SocialStatus.READY) "Friends see this card. It's made on your device from what you play and like." else "Made on your device from what you play and like."),
+                val sharing = app.nocturne.data.DnaRule.sharing(graph.settings.state.collectAsState().value)
+                Text(t(when {
+                    st.status != SocialStatus.READY -> "Made on your device from what you play and like."
+                    sharing -> "Friends see this card. It's made on your device from what you play and like."
+                    else -> "Sharing is off, so friends don't see this card."
+                }),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             }
             if (st.status == SocialStatus.READY && st.friends.isNotEmpty()) {

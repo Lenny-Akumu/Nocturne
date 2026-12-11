@@ -1,10 +1,12 @@
 package app.nocturne.data
 
+import app.nocturne.AppForeground
 import app.nocturne.AppGraph
 import app.nocturne.FileStore
 import app.nocturne.i18n.t
 import app.nocturne.model.Track
 import app.nocturne.nowMillis
+import app.nocturne.secureRandomBytes
 import app.nocturne.sha1Hex
 import app.nocturne.source.arr
 import app.nocturne.source.bool
@@ -22,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -64,11 +68,15 @@ data class SocialState(
     val code: String? = null,
     val friends: List<Friend> = emptyList(),
     val requests: List<FriendRequest> = emptyList(),
-    /** Unread messages by friend id. */
+    /** Unread messages by friend id, as the badges show them (not the chat on screen). */
     val unread: Map<String, Int> = emptyMap(),
     /** Newest message with each friend. */
     val last: Map<String, ChatMessage> = emptyMap(),
+    /** People I blocked (loaded while the friends page is open). */
+    val blocked: List<SocialUser> = emptyList(),
     val error: String? = null,
+    /** Unread by friend id as the server counts them, the open chat included. */
+    val serverUnread: Map<String, Int> = emptyMap(),
 ) {
     val pendingIn: Int get() = requests.count { it.incoming }
     val unreadTotal: Int get() = unread.values.sum()
@@ -84,18 +92,26 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
     private val myId get() = graph.cloud.state.value.session?.userId
     private var profileSent: String? = null
     private var lastWrite = 0L
-    private var lastSent: String? = null
+    private var lastSent: NowPlayingRule.Sent? = null
     private val heartbeat = MutableStateFlow(0)
+    /** Tells this app's rows apart from the same account on another device. */
+    private val device = sha1Hex(secureRandomBytes(16).joinToString(",")).take(12)
+    private val watchers = MutableStateFlow(0)
+    private var idleRounds = 0
 
-    /** Chat on screen right now, so its messages don't pop a toast. */
+    /** Chat on screen right now: its messages don't pop a toast or a badge. */
     var openChat: String? = null
+        set(v) {
+            field = v
+            _state.update { it.copy(unread = Unread.display(it.serverUnread, v)) }
+        }
 
     val ready get() = _state.value.status == SocialStatus.READY
 
     fun start() {
         scope.launch {
             graph.cloud.state.map { it.session?.userId }.distinctUntilChanged().collect { uid ->
-                profileSent = null; lastSent = null
+                profileSent = null; lastSent = null; idleRounds = 0
                 _state.value = SocialState(status = if (uid == null) SocialStatus.SIGNED_OUT else SocialStatus.LOADING)
                 if (uid != null) poke.trySend(Unit)
             }
@@ -103,16 +119,21 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         scope.launch {
             delay(6000)
             while (true) {
+                // nothing to look at in the background, so no polling either
+                AppForeground.awaitVisible()
                 if (myId != null) runCatching { refresh() }
-                val wait = if (_state.value.status == SocialStatus.NOT_SET_UP) 10 * 60_000L else 45_000L
+                val st = _state.value
+                val wait = SocialPoll.delayMs(st.status, st.friends.size, st.requests.size, watchers.value > 0, idleRounds)
                 withTimeoutOrNull(wait) { poke.receive() }
             }
         }
+        // back on screen: catch up right away
+        scope.launch { AppForeground.visible.drop(1).filter { it }.collect { idleRounds = 0; poke.trySend(Unit) } }
         scope.launch { while (true) { delay(4 * 60_000L); if (graph.player.state.value.isPlaying) heartbeat.update { it + 1 } } }
         scope.launch {
             combine(
                 graph.player.state.map { it.current?.key to it.isPlaying }.distinctUntilChanged(),
-                graph.settings.state.map { it.shareListening && !it.pauseHistory }.distinctUntilChanged(),
+                graph.settings.state.map { DnaRule.sharing(it) }.distinctUntilChanged(),
                 _state.map { it.status == SocialStatus.READY }.distinctUntilChanged(),
                 heartbeat,
             ) { a, b, c, d -> listOf(a, b, c, d) }.collectLatest {
@@ -124,22 +145,35 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         }
         scope.launch {
             delay(25_000)
-            while (true) {
-                runCatching { publishDna() }
-                delay(6 * 3600_000L)
+            combine(
+                graph.settings.state.map { DnaRule.sharing(it) }.distinctUntilChanged(),
+                _state.map { it.status == SocialStatus.READY }.distinctUntilChanged(),
+            ) { sharing, ready -> sharing to ready }.collectLatest { (sharing, ready) ->
+                if (!ready) return@collectLatest
+                while (true) {
+                    runCatching { syncDna(sharing) }
+                    if (!sharing) break
+                    delay(6 * 3600_000L)
+                }
             }
         }
     }
 
-    fun refreshAsync() { poke.trySend(Unit) }
+    fun refreshAsync() { idleRounds = 0; poke.trySend(Unit) }
+
+    /** A friends page is open: keep the list fresh. Call the returned function when it closes. */
+    fun watch(): () -> Unit {
+        watchers.update { it + 1 }
+        refreshAsync()
+        return { watchers.update { (it - 1).coerceAtLeast(0) } }
+    }
 
     /** Screenshot tests only: show a made-up state. */
-    internal fun showForQa(s: SocialState) { _state.value = s }
+    internal fun showForQa(s: SocialState) { _state.value = s.copy(serverUnread = s.serverUnread.ifEmpty { s.unread }) }
 
     // --- calls ---
 
-    private fun missing(e: Cloud.CloudError) =
-        e.status == 404 || e.code in setOf("PGRST205", "PGRST202", "PGRST204", "42P01", "42883", "42703")
+    private fun missing(e: Cloud.CloudError) = SocialErrors.missing(e)
 
     /** Runs [block]; a missing table means the account side isn't set up yet. */
     private suspend fun <T> call(block: suspend () -> T): T? = try {
@@ -159,52 +193,49 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
     private suspend fun rest(method: HttpMethod, path: String, body: JsonElement? = null, prefer: String? = null) =
         graph.cloud.rest(method, path, body, prefer)
 
-    /** Same as [call] but tells the screen why it failed. */
+    /** Same as [call] but tells the screen why it failed, in friendly words. */
     private suspend fun act(block: suspend () -> Unit): String? = try {
         block(); null
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Cloud.CloudError) {
-        if (missing(e)) { _state.update { it.copy(status = SocialStatus.NOT_SET_UP) }; t("Friends aren't available yet") }
-        else e.message?.takeIf { it.length < 120 } ?: t("Something went wrong")
     } catch (e: Exception) {
-        e.message ?: t("No connection")
+        if (e is Cloud.CloudError) {
+            if (missing(e)) _state.update { it.copy(status = SocialStatus.NOT_SET_UP) }
+            AppLog.w("social", "${e.status} ${e.code}: ${e.message}")
+        } else AppLog.w("social", e.message ?: "error")
+        SocialErrors.message(e)
     }
 
     // --- profile & friends ---
-
-    private fun myHandle(): String {
-        val cloudName = graph.cloud.state.value.profile?.username.orEmpty()
-        val nick = graph.settings.value.nickname.trim().lowercase().replace(' ', '_').filter { it.isLetterOrDigit() || it == '_' || it == '.' }
-        return cloudName.ifBlank { nick }.take(24)
-    }
 
     private fun myName(): String =
         graph.settings.value.nickname.trim().ifBlank { graph.cloud.state.value.profile?.displayName.orEmpty() }.take(40)
 
     private suspend fun ensureProfile() {
         val uid = myId ?: return
-        val avatar = graph.cloud.state.value.profile?.avatar?.takeIf { it.startsWith("https://") }?.take(500)
-        val sig = "$uid|${myHandle()}|${myName()}|$avatar"
+        val avatar = graph.cloud.state.value.profile?.avatar.httpsOnly()?.take(500)
+        // the handle comes from the account's username on the server; listed here so a rename re-reads it
+        val sig = "$uid|${graph.cloud.state.value.profile?.username}|${myName()}|$avatar"
         if (sig == profileSent && _state.value.code != null) return
-        // never the email: only the handle, the shown name and the photo link
-        val row = rest(HttpMethod.Post, "social_profiles?on_conflict=user_id", buildJsonObject {
-            put("user_id", uid); put("handle", myHandle()); put("display_name", myName().ifBlank { null })
-            put("avatar_url", avatar)
-        }, prefer = "resolution=merge-duplicates,return=representation").arr?.firstOrNull()
+        // never the email: only the shown name and the photo link
+        val row = rest(HttpMethod.Post, "rpc/social_ensure_profile", buildJsonObject {
+            put("p_name", myName().ifBlank { null }); put("p_avatar", avatar)
+        }).arr?.firstOrNull()
         profileSent = sig
-        _state.update { it.copy(code = row.path("friend_code").str ?: it.code, me = SocialUser(uid, myHandle(), myName(), avatar)) }
+        _state.update {
+            it.copy(code = row.path("friend_code").str ?: it.code, me = SocialUser(uid, row.path("handle").str.orEmpty(), myName(), avatar))
+        }
     }
 
     private fun userFrom(e: JsonElement?) = SocialUser(
         id = e.path("user_id").str.orEmpty(),
         handle = e.path("handle").str.orEmpty(),
         name = e.path("display_name").str.orEmpty(),
-        avatar = e.path("avatar_url").str,
+        avatar = e.path("avatar_url").str.httpsOnly(),
     )
 
     private fun trackFrom(e: JsonElement?): Track? =
-        if (e == null || e is JsonNull) null else runCatching { json.decodeFromJsonElement(Track.serializer(), e) }.getOrNull()
+        if (e == null || e is JsonNull) null else runCatching { json.decodeFromJsonElement(Track.serializer(), e).fromFriend() }.getOrNull()
 
     private fun messageFrom(e: JsonElement?) = ChatMessage(
         id = e.path("id").num ?: 0,
@@ -242,19 +273,28 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
             val dna = if (accepted.isEmpty()) emptyMap() else
                 rest(HttpMethod.Get, "music_dna?select=user_id,data&user_id=in.($ids)").arr.orEmpty().mapNotNull { r ->
                     val d = runCatching { json.decodeFromJsonElement(MusicDna.serializer(), r.path("data")!!) }.getOrNull() ?: return@mapNotNull null
-                    r.path("user_id").str.orEmpty() to d
+                    r.path("user_id").str.orEmpty() to d.fromFriend()
                 }.toMap()
             val friends = accepted.map { id -> Friend(users[id] ?: SocialUser(id), now[id], dna[id]) }
                 .sortedWith(compareByDescending<Friend> { it.now?.live() == true }.thenByDescending { it.now?.at ?: 0 })
-            val unread = rest(HttpMethod.Get, "messages?select=sender&recipient=eq.$me&read_ms=is.null&limit=500").arr.orEmpty()
-                .groupingBy { it.path("sender").str.orEmpty() }.eachCount().filterKeys { it != openChat }
-            val last = rest(HttpMethod.Get, "messages?select=id,sender,recipient,kind,body,track,created_ms,read_ms&or=(sender.eq.$me,recipient.eq.$me)&order=id.desc&limit=200").arr.orEmpty()
-                .map(::messageFrom).groupBy { if (it.from == me) it.to else it.from }.mapValues { it.value.first() }
+            // one row per person: their newest message and how many I haven't read
+            val lastRows = rest(HttpMethod.Post, "rpc/social_last_messages", buildJsonObject { }).arr.orEmpty()
+            val last = lastRows.associate { it.path("other").str.orEmpty() to messageFrom(it) }
+            val server = lastRows.associate { it.path("other").str.orEmpty() to (it.path("unread").num ?: 0).toInt() }.filterValues { it > 0 }
+            val blocked = if (watchers.value > 0) rest(HttpMethod.Post, "rpc/social_blocked", buildJsonObject { }).arr.orEmpty().map(::userFrom) else _state.value.blocked
             val before = _state.value
-            _state.update { it.copy(status = SocialStatus.READY, friends = friends, requests = pending, unread = unread, last = last, error = null) }
+            val display = Unread.display(server, openChat)
+            _state.update {
+                it.copy(status = SocialStatus.READY, friends = friends, requests = pending, unread = display, serverUnread = server,
+                    last = last, blocked = blocked, error = null)
+            }
+            val changed = before.friends != friends || before.requests != pending || before.last != last || before.serverUnread != server
+            idleRounds = if (changed) 0 else idleRounds + 1
+            // the open chat got something while the poll there was asleep
+            openChat?.let { if ((server[it] ?: 0) > 0) markRead(it) }
             // a gentle nudge for new things that came while we weren't looking
             if (before.status == SocialStatus.READY) {
-                val newMsg = unread.entries.firstOrNull { (id, n) -> n > (before.unread[id] ?: 0) }
+                val newMsg = display.entries.firstOrNull { (id, n) -> n > (before.unread[id] ?: 0) }
                 if (newMsg != null) graph.toast(t("New message from %s", (users[newMsg.key] ?: SocialUser(newMsg.key)).label))
                 else if (pending.count { it.incoming } > before.pendingIn) graph.toast(t("New friend request"))
             }
@@ -287,6 +327,20 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         refresh()
     }
 
+    /** Ends the friendship or request and keeps them from asking or writing again. */
+    suspend fun block(user: SocialUser): String? = act {
+        rest(HttpMethod.Post, "rpc/social_block", buildJsonObject { put("other", user.id) })
+        _state.update { s -> s.copy(blocked = (listOf(user) + s.blocked).distinctBy { it.id }) }
+        graph.toast(t("%s is blocked", user.label))
+        refresh()
+    }
+
+    suspend fun unblock(user: SocialUser): String? = act {
+        rest(HttpMethod.Post, "rpc/social_unblock", buildJsonObject { put("other", user.id) })
+        _state.update { s -> s.copy(blocked = s.blocked.filter { it.id != user.id }) }
+        graph.toast(t("%s is unblocked", user.label))
+    }
+
     suspend fun resetCode(): String? = act {
         val c = rest(HttpMethod.Post, "rpc/social_reset_code", buildJsonObject { }).str
         _state.update { it.copy(code = c ?: it.code) }
@@ -297,24 +351,35 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
     private suspend fun publishNowPlaying() {
         val me = myId ?: return
         if (_state.value.status != SocialStatus.READY) return
-        val s = graph.settings.value
-        if (!s.shareListening || s.pauseHistory) {
-            if (lastSent != "off") {
-                rest(HttpMethod.Delete, "now_playing?user_id=eq.$me")
-                lastSent = "off"; lastWrite = nowMillis()
-            }
-            return
-        }
         val p = graph.player.state.value
-        val track = p.current?.forFriends() ?: return
-        val sig = "${track.key}|${p.isPlaying}|${heartbeat.value}"
-        if (sig == lastSent) return
-        rest(HttpMethod.Post, "now_playing?on_conflict=user_id", buildJsonObject {
-            put("user_id", me)
-            put("track", json.encodeToJsonElement(Track.serializer(), track))
-            put("playing", p.isPlaying)
-        }, prefer = "resolution=merge-duplicates,return=minimal")
-        lastSent = sig; lastWrite = nowMillis()
+        val track = p.current?.forFriends()
+        val beat = heartbeat.value
+        when (val step = NowPlayingRule.next(DnaRule.sharing(graph.settings.value), track?.key, p.isPlaying, beat, lastSent)) {
+            NowPlayingRule.Step.Nothing -> return
+            NowPlayingRule.Step.Delete -> {
+                rest(HttpMethod.Delete, "now_playing?user_id=eq.$me")
+                lastSent = NowPlayingRule.OFF
+            }
+            is NowPlayingRule.Step.Publish -> {
+                track ?: return
+                // a paused write from here is dropped by the server if another device of mine is playing
+                rest(HttpMethod.Post, "now_playing?on_conflict=user_id", buildJsonObject {
+                    put("user_id", me)
+                    put("track", json.encodeToJsonElement(Track.serializer(), track))
+                    put("playing", step.playing)
+                    put("device", device)
+                }, prefer = "resolution=merge-duplicates,return=minimal")
+                lastSent = NowPlayingRule.Sent(track.key, step.playing, beat)
+            }
+        }
+        lastWrite = nowMillis()
+    }
+
+    /** Before the session goes: friends shouldn't keep seeing a song from a signed-out device. */
+    suspend fun signingOut() {
+        val me = myId ?: return
+        withTimeoutOrNull(4000) { runCatching { rest(HttpMethod.Delete, "now_playing?user_id=eq.$me") } }
+        lastSent = null
     }
 
     // --- Music DNA ---
@@ -324,20 +389,29 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         return Dna.compute(d.plays.take(8000), d.liked, graph.blend.picks(), d.history.map { it.track }, app.nocturne.ui.screens.tzOffsetMin())
     }
 
-    private suspend fun publishDna() {
+    /** Publishes the card while sharing is on, removes it when it goes off. */
+    private suspend fun syncDna(sharing: Boolean) {
         val me = myId ?: return
         if (_state.value.status != SocialStatus.READY) return
-        val dna = myDna()
-        if (dna.artists.isEmpty()) return
-        val body = json.encodeToJsonElement(MusicDna.serializer(), dna)
-        val h = sha1Hex("$me$body")
-        if (FileStore.read(DNA_MARK) == h) return
-        rest(HttpMethod.Post, "music_dna?on_conflict=user_id", buildJsonObject { put("user_id", me); put("data", body) },
-            prefer = "resolution=merge-duplicates,return=minimal")
-        runCatching { FileStore.write(DNA_MARK, h) }
+        // "off" is kept per account, so another account on this device still cleans up its own card
+        val mark = FileStore.read(DNA_MARK)?.trim()?.let { if (it == "off:$me") DnaRule.OFF else it.takeUnless { m -> m.startsWith("off") } }
+        var body: JsonElement? = null
+        val hash = if (!sharing) null else myDna().takeIf { it.artists.isNotEmpty() }?.let {
+            json.encodeToJsonElement(MusicDna.serializer(), it).also { b -> body = b }.let { b -> sha1Hex("$me$b") }
+        }
+        when (DnaRule.action(sharing, mark, hash)) {
+            DnaRule.Action.NOTHING -> {}
+            DnaRule.Action.DELETE -> {
+                rest(HttpMethod.Delete, "music_dna?user_id=eq.$me")
+                runCatching { FileStore.write(DNA_MARK, "off:$me") }
+            }
+            DnaRule.Action.PUBLISH -> {
+                rest(HttpMethod.Post, "music_dna?on_conflict=user_id", buildJsonObject { put("user_id", me); put("data", body!!) },
+                    prefer = "resolution=merge-duplicates,return=minimal")
+                runCatching { FileStore.write(DNA_MARK, hash!!) }
+            }
+        }
     }
-
-    fun publishDnaAsync() { scope.launch { runCatching { FileStore.delete(DNA_MARK); publishDna() } } }
 
     // --- chat ---
 
@@ -370,9 +444,10 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         }
     }
 
-    suspend fun markRead(friend: String) {
-        if ((_state.value.unread[friend] ?: 0) == 0) return
-        _state.update { it.copy(unread = it.unread - friend) }
+    /** [freshIncoming]: new messages from them just showed up in the open chat, so mark even if the counts haven't caught up. */
+    suspend fun markRead(friend: String, freshIncoming: Boolean = false) {
+        if (!Unread.shouldMark(_state.value.serverUnread, friend, freshIncoming)) return
+        _state.update { it.copy(serverUnread = it.serverUnread - friend, unread = it.unread - friend) }
         call { rest(HttpMethod.Post, "rpc/social_mark_read", buildJsonObject { put("other", friend) }) }
     }
 

@@ -177,6 +177,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
 
     suspend fun signOut() {
         val s = _state.value.session ?: return
+        runCatching { graph.social.signingOut() }
         runCatching { raw(HttpMethod.Post, "$URL/auth/v1/logout", s.access, null) }
         clearLocal(forget = true)
     }
