@@ -8,7 +8,8 @@ object Shuffle {
     /** Main artist, used to keep the same artist apart. Songs without one never clash. */
     fun artistOf(t: Track): String = t.artists.firstOrNull()?.name?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "#${t.key}"
 
-    private fun albumOf(t: Track): String = t.albumId ?: t.album?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "#${t.key}"
+    // singles and songs without an album share one group
+    private fun albumOf(t: Track): String = t.albumId ?: t.album?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: ""
 
     /** [tracks] with the one at [firstIndex] kept first and the rest spread out after it. */
     fun startingWith(tracks: List<Track>, firstIndex: Int, random: Random = Random, recent: Set<String> = emptySet()): List<Track> {
@@ -29,11 +30,15 @@ object Shuffle {
         return untangle(order, after?.let(::artistOf))
     }
 
-    // Spotify-style: each artist's songs evenly across 0..1 with a random offset and a little jitter.
-    private fun dither(tracks: List<Track>, random: Random): List<Track> {
-        val placed = ArrayList<Pair<Double, Track>>(tracks.size)
-        for (group in tracks.groupBy(::artistOf).values) {
-            val songs = byAlbum(group, random)
+    // Spotify-style: each artist's songs evenly across 0..1 with a random offset and a little jitter,
+    // and inside an artist the same for albums.
+    private fun dither(tracks: List<Track>, random: Random): List<Track> =
+        evenly(tracks.groupBy(::artistOf).values.map { evenly(it.groupBy(::albumOf).values.map { a -> a.shuffled(random) }, random) }, random)
+
+    private fun evenly(groups: List<List<Track>>, random: Random): List<Track> {
+        if (groups.size == 1) return groups[0]
+        val placed = ArrayList<Pair<Double, Track>>(groups.sumOf { it.size })
+        for (songs in groups) {
             val n = songs.size
             val offset = random.nextDouble() / n
             songs.forEachIndexed { i, t ->
@@ -44,33 +49,34 @@ object Shuffle {
         return placed.sortedBy { it.first }.map { it.second }
     }
 
-    // one artist's songs in random order, taking turns between albums
-    private fun byAlbum(songs: List<Track>, random: Random): List<Track> {
-        val albums = songs.groupBy(::albumOf).values.map { it.shuffled(random).toMutableList() }.shuffled(random)
-        val out = ArrayList<Track>(songs.size)
-        while (out.size < songs.size) for (a in albums) if (a.isNotEmpty()) out += a.removeAt(0)
-        return out
-    }
-
     // Walks the order and takes the earliest song that doesn't repeat the last artist.
     // An artist that would otherwise run out of room goes now. Left as is when no fix exists.
     private fun untangle(order: List<Track>, lastArtist: String?): List<Track> {
-        val counts = order.groupingBy(::artistOf).eachCount().toMutableMap()
+        val items = order.map { it to artistOf(it) }
+        val counts = HashMap<String, Int>()
+        for ((_, a) in items) counts[a] = (counts[a] ?: 0) + 1
         val total = order.size
         val top = counts.values.max()
         val lastCount = lastArtist?.let { counts[it] } ?: 0
         if (top > (total + 1) / 2 || lastCount > total / 2) return order
-        val left = order.toMutableList()
+        // artists by how many songs they have left, so the biggest is found without scanning them all
+        val byCount = Array(top + 1) { HashSet<String>() }
+        for ((a, c) in counts) byCount[c] += a
+        var maxC = top
+        val left = ArrayDeque(items)
         val out = ArrayList<Track>(total)
         var last = lastArtist
         while (left.isNotEmpty()) {
             val remaining = left.size
-            val forced = counts.entries.firstOrNull { it.value * 2 > remaining && it.key != last }?.key
-            val i = if (forced != null) left.indexOfFirst { artistOf(it) == forced }
-            else left.indexOfFirst { artistOf(it) != last }.takeIf { it >= 0 } ?: 0
-            val t = left.removeAt(i)
-            val a = artistOf(t)
-            counts[a] = counts.getValue(a) - 1
+            while (maxC > 0 && byCount[maxC].isEmpty()) maxC--
+            val forced = if (maxC * 2 > remaining) byCount[maxC].firstOrNull { it != last } else null
+            val i = if (forced != null) left.indexOfFirst { it.second == forced }
+            else left.indexOfFirst { it.second != last }.takeIf { it >= 0 } ?: 0
+            val (t, a) = left.removeAt(i)
+            val c = counts.getValue(a)
+            byCount[c] -= a
+            counts[a] = c - 1
+            if (c > 1) byCount[c - 1] += a
             out += t
             last = a
         }

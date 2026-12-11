@@ -316,7 +316,7 @@ class PlayerController(
             val kept = s.queue.filterIndexed { i, t -> i == s.index || t.key !in keys }
             val idx = kept.indexOfFirst { it === c }.takeIf { it >= 0 } ?: kept.indexOfFirst { it.key == c.key }.coerceAtLeast(0)
             // shuffled: songs added at the end get spread out too
-            val added = if (!next && s.shuffle && smarter) Shuffle.spread(fresh, after = kept.lastOrNull()) else fresh
+            val added = if (!next && s.shuffle && smarter) Shuffle.spread(fresh, after = kept.lastOrNull(), recent = recentKeys()) else fresh
             val q = kept.toMutableList().apply { if (next) addAll(idx + 1, added) else addAll(added) }
             s.copy(queue = q, index = idx)
         }
@@ -509,7 +509,9 @@ class PlayerController(
                 else listOf(cur) + s.queue.filterIndexed { i, _ -> i != s.index }.shuffled()
                 s.copy(shuffle = true, queue = q, index = 0)
             } else {
-                val base = originalOrder.filter { o -> s.queue.any { it.key == o.key } } + s.queue.filter { q -> originalOrder.none { it.key == q.key } }
+                val inQueue = s.queue.mapTo(HashSet()) { it.key }
+                val inOriginal = originalOrder.mapTo(HashSet()) { it.key }
+                val base = originalOrder.filter { it.key in inQueue } + s.queue.filter { it.key !in inOriginal }
                 s.copy(shuffle = false, queue = base, index = base.indexOfFirst { it.key == cur.key }.coerceAtLeast(0))
             }
         }

@@ -116,4 +116,25 @@ class ShuffleTest {
         assertEquals(rest.size + used.size, out.size)
         assertEquals("p3", out[3].id)
     }
+
+    @Test fun bigQueuesStayFast() {
+        val big = (0 until 20_000).map { t("s$it", "artist$it") }
+        val start = System.nanoTime()
+        val out = Shuffle.spread(big, Random(3))
+        val ms = (System.nanoTime() - start) / 1_000_000
+        sameTracks(big, out)
+        assertTrue(ms < 400, "20k tracks took $ms ms")
+    }
+
+    @Test fun singlesDontAllGoFirst() {
+        val songs = (0 until 10).map { t("single$it", "A") } + (0 until 10).map { t("x$it", "A", "X") }
+        var single = 0.0
+        var album = 0.0
+        repeat(300) { seed ->
+            Shuffle.spread(songs, Random(seed)).forEachIndexed { i, tr -> if (tr.id.startsWith("single")) single += i else album += i }
+        }
+        val avgSingle = single / 3000
+        val avgAlbum = album / 3000
+        assertTrue(kotlin.math.abs(avgSingle - avgAlbum) < 2.0, "singles $avgSingle vs album $avgAlbum")
+    }
 }
