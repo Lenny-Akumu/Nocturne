@@ -125,6 +125,8 @@ class PlayerController(
     // a song whose playback broke: it ends the old way, the readied next one may be what broke
     private var noGapless: String? = null
     private var stuckTicks = 0
+    // Quick start: the restored song sits open and paused in the engine; its own start-up events aren't the user's
+    @kotlin.concurrent.Volatile private var preloaded: String? = null
 
     init {
         scope.launch { while (true) { DspControl.extraDelayMs = btDelayMs(); delay(2000) } }
@@ -441,6 +443,7 @@ class PlayerController(
         // flip the button right away; the engine's own event confirms (or corrects) it
         _state.update { it.copy(isPlaying = true) }
         userPaused = false
+        preloaded = null
         if (loadingKey != null) { pendingPlay = true; return }
         // play on a song that already ran out: go on (or start it over at the end of the queue)
         val d = engine.durationMs
@@ -859,6 +862,7 @@ class PlayerController(
         loadJob?.cancel()
         loadingKey = null
         loadedKey = null
+        preloaded = null
         overlap = null
         armedKey = null
         engine.stop()
@@ -1042,6 +1046,7 @@ class PlayerController(
             return
         }
         loadJob?.cancel()
+        preloaded = null
         if (extKey != null) { if (external?.handles(track) == true && !synced) { extJob?.cancel(); extKey = null } else stopExternal() }
         retried = false
         val gen = ++loadGen
@@ -1267,6 +1272,7 @@ class PlayerController(
     }
 
     override fun onEnded() {
+        if (preloaded != null) return
         // the crossfade, the stuck-end check and the engine can all report one end, and late:
         // only the first report for the song that is loaded now counts
         val gen = loadGen
@@ -1296,6 +1302,8 @@ class PlayerController(
     override fun onError(error: Throwable) {
         val gen0 = loadGen
         scope.launch {
+            // the paused restored song failed before anyone pressed play: drop it quietly, play loads it the usual way
+            if (preloaded != null && gen0 == loadGen) { preloaded = null; loadedKey = null; engine.stop(); return@launch }
             // the engine was already stopped for another song: an error from the old stream
             if (gen0 != loadGen || loadingKey != null) return@launch
             noGapless = _state.value.current?.key
@@ -1328,12 +1336,13 @@ class PlayerController(
     }
 
     override fun onPlayingChanged(playing: Boolean) {
+        if (preloaded != null) return
         if (playing) failStreak = 0
         _state.update { it.copy(isPlaying = playing, isBuffering = if (playing) false else it.isBuffering) }
         if (!playing) save(now = true)
     }
 
-    override fun onBufferingChanged(buffering: Boolean) = _state.update { it.copy(isBuffering = buffering) }
+    override fun onBufferingChanged(buffering: Boolean) { if (preloaded == null) _state.update { it.copy(isBuffering = buffering) } }
 
     @kotlin.concurrent.Volatile private var saveJob: Job? = null
 
@@ -1358,7 +1367,7 @@ class PlayerController(
         // main thread: resolve() offloads the network itself, its caches are plain maps
         scope.launch {
             delay(400)
-            if (loadingKey != null || loadedKey != null) return@launch
+            if (loadingKey != null || (loadedKey != null && loadedKey != preloaded)) return@launch
             val lib = library.state.value
             // the songs you're most likely to start with: what's queued, the last few played, the newest likes.
             // Their stream links are cached (3 h, kept across launches), so tapping one starts at once.
@@ -1383,8 +1392,22 @@ class PlayerController(
         if (settings.value.resumeOnStart) loadCurrent(saved.positionMs, true)
         // resolve the song that's up first right away, in the background, so pressing play is instant
         else scope.launch {
-            _state.value.current?.let { runCatching { resolve(it) } }
+            val t = _state.value.current ?: return@launch
+            val stream = runCatching { resolve(t) }.getOrNull() ?: return@launch
+            if (settings.value.has(app.nocturne.data.Feature.QUICK_START)) preload(t, stream)
         }
+    }
+
+    // Quick start: open the restored song paused (connection made, first audio buffered), so Play only unpauses it.
+    private fun preload(track: Track, stream: ResolvedStream) {
+        val s = _state.value
+        if (!engine.preloads || outside || synced || vocalWanted() || external?.handles(track) == true) return
+        if (s.current?.key != track.key || s.isPlaying || loadingKey != null || loadedKey != null) return
+        preloaded = track.key
+        userPaused = true
+        engine.load(stream, track, s.positionMs, false)
+        audioTrack = track
+        loadedKey = track.key
     }
 
     companion object {

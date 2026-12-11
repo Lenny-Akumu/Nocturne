@@ -21,6 +21,8 @@ interface AudioEngine {
     val fake: Boolean get() = false
     /** Audio already handed to the device but not heard yet, ms (positions run ahead of the speaker by this). */
     val outputLatencyMs: Long get() = 0
+    /** A paused load is cheap and silent here, so a restored song can be opened before Play is pressed. */
+    val preloads: Boolean get() = false
     fun clearCache(): Long = 0
     val positionMs: Long
     val durationMs: Long
