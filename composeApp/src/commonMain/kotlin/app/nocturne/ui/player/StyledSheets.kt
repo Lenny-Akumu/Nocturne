@@ -2,6 +2,8 @@ package app.nocturne.ui.player
 
 import androidx.compose.foundation.layout.widthIn
 import app.nocturne.ui.wheelRoot
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speaker
 import app.nocturne.data.enabled
@@ -755,7 +757,7 @@ internal fun StyledMenuFrame(style: DesignStyle, onDismiss: () -> Unit, content:
 }
 
 @Composable
-internal fun StyledMenuHeader(style: DesignStyle, track: app.nocturne.model.Track) {
+internal fun StyledMenuHeader(style: DesignStyle, track: app.nocturne.model.Track, trailing: (@Composable () -> Unit)? = null) {
     val cs = MaterialTheme.colorScheme
     val (accent, sub) = when (style) {
         DesignStyle.LINUX -> Color.White to Color.White.copy(alpha = 0.6f)
@@ -770,6 +772,7 @@ internal fun StyledMenuHeader(style: DesignStyle, track: app.nocturne.model.Trac
             Text(track.title, color = accent, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(track.artistNames + " · " + track.source.label.lowercase(), color = sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
     }
     when (style) {
         DesignStyle.LINUX -> Box(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
@@ -808,6 +811,52 @@ internal fun StyledMenuRow(style: DesignStyle, icon: androidx.compose.ui.graphic
             Spacer(Modifier.width(10.dp))
             Text(label.lowercase(), color = if (destructive) TPink else if (hovered) TPink else Color(0xFFCDD6F4), style = MaterialTheme.typography.bodyMedium)
         }
+    }
+}
+
+// Colors of the quick-action tiles: background, border, shape, icon, text.
+private class QuickLook(val bg: Color, val border: Color?, val shape: androidx.compose.ui.graphics.Shape, val icon: Color, val text: Color, val lower: Boolean)
+
+@Composable
+private fun quickLook(style: DesignStyle, hovered: Boolean): QuickLook = when (style) {
+    DesignStyle.LINUX -> QuickLook(Color.White.copy(alpha = if (hovered) 0.14f else 0.08f), null, RoundedCornerShape(14.dp), LPink, Color.White, false)
+    DesignStyle.ARCH -> QuickLook(if (hovered) GBg1 else Color.Transparent, if (hovered) GYellow else GBg1, androidx.compose.ui.graphics.RectangleShape, GYellow, MaterialTheme.colorScheme.onSurface, true)
+    else -> QuickLook(if (hovered) TSurface else Color.Transparent, TSurface, RoundedCornerShape(6.dp), TPink, Color(0xFFCDD6F4), true)
+}
+
+/** A big quick-action button (icon over label) for the track menu, per design. */
+@Composable
+internal fun StyledQuickTile(style: DesignStyle, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+    val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val k = quickLook(style, hovered)
+    Column(
+        modifier.clip(k.shape).background(k.bg).then(if (k.border != null) Modifier.border(1.dp, k.border, k.shape) else Modifier)
+            .hoverable(hover).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        app.nocturne.ui.kit.Icon(icon, null, Modifier.size(22.dp), tint = k.icon)
+        Text(if (k.lower) label.lowercase() else label, color = k.text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Round like toggle for the track menu header, per design. */
+@Composable
+internal fun StyledMenuLike(style: DesignStyle, liked: Boolean, label: String, onClick: () -> Unit) {
+    val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    val k = quickLook(style, hovered)
+    val shape = if (style == DesignStyle.LINUX) CircleShape else k.shape
+    Box(
+        Modifier.size(40.dp).clip(shape).background(k.bg).then(if (k.border != null) Modifier.border(1.dp, k.border, shape) else Modifier)
+            .hoverable(hover).clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        app.nocturne.ui.kit.Icon(
+            if (liked) androidx.compose.material.icons.Icons.Rounded.Favorite else androidx.compose.material.icons.Icons.Rounded.FavoriteBorder,
+            label, Modifier.size(20.dp), tint = k.icon,
+        )
     }
 }
 

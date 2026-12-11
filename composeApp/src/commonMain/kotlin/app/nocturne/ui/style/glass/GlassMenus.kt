@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.nocturne.ui.LocalInGlassSource
 import app.nocturne.ui.LocalGlass
@@ -80,7 +81,7 @@ fun Modifier.glassTouchTracker(): Modifier = pointerInput(Unit) {
 // iOS context menu: blurred dim backdrop, glass panel anchored at [anchor] that springs out of it (scale + blur),
 // shrinks back on dismiss and then calls [onGone]. Without an anchor it rises from the bottom like an action sheet.
 @Composable
-fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, onGone: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, onGone: () -> Unit, width: Dp = 260.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = remember { Animatable(0f) }
     val gone by rememberUpdatedState(onGone)
     LaunchedEffect(visible) {
@@ -106,7 +107,7 @@ fun GlassMenuOverlay(visible: Boolean, anchor: Offset?, onDismiss: () -> Unit, o
                 )
                 .pointerInput(visible) { if (visible) detectTapGestures { onDismiss() } },
         )
-        val menuW = minOf(260.dp, maxWidth - 32.dp)
+        val menuW = minOf(width, maxWidth - 32.dp)
         val maxH = maxHeight - 40.dp
         Layout(
             content = {

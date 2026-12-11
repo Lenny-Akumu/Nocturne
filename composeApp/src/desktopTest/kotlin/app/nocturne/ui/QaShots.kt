@@ -98,7 +98,7 @@ class QaShots {
                         val end = System.currentTimeMillis() + (System.getenv("QA_WAIT")?.toLong() ?: 1400L)
                         var img = scene.render(System.nanoTime())
                         while (System.currentTimeMillis() < end) { Thread.sleep(40); img = scene.render(System.nanoTime()) }
-                        // QA_INPUT="click:x,y;scroll:x,y,dy" pokes the screen before the shot
+                        // QA_INPUT="click:x,y;rclick:x,y;scroll:x,y,dy" pokes the screen before the shot (rclick = right click)
                         System.getenv("QA_INPUT")?.split(";")?.forEach { step ->
                             val (kind, args) = step.split(":")
                             val n = args.split(",").map { it.toFloat() }
@@ -107,6 +107,10 @@ class QaShots {
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true), button = androidx.compose.ui.input.pointer.PointerButton.Primary)
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                            } else if (kind == "rclick") {
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = androidx.compose.ui.input.pointer.PointerButtons(isSecondaryPressed = true), button = androidx.compose.ui.input.pointer.PointerButton.Secondary)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Secondary)
                             } else {
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
                                 repeat(10) { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, at, scrollDelta = androidx.compose.ui.geometry.Offset(0f, n[2] / 10)) ; img = scene.render(System.nanoTime()) }
