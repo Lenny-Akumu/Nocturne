@@ -815,6 +815,7 @@ internal object Pl {
         "Unread: %s" to "Nieprzeczytane: %s",
         "Play from" to "Odtwarzaj z",
         "Not found on %s" to "Brak w %s",
+        "Only a 30-second preview is available on %s" to "W %s jest dostępny tylko 30-sekundowy podgląd",
         "Current" to "Bieżący",
         "Sign in to add friends" to "Zaloguj się, aby dodawać znajomych",
         "Friends, chat and Music DNA use your Nocturne account." to "Znajomi, czat i muzyczne DNA działają na twoim koncie Nocturne.",

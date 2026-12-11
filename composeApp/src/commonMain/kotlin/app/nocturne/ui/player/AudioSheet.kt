@@ -109,7 +109,10 @@ fun AudioSheet(onDismiss: () -> Unit) {
         Column(Modifier.demo("sheet_close", onDismiss).windowHeightCap(0.88f).navigationBarsPadding().scrollWithBar(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
             Text(t("Versions"), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
-            VersionPicker(settings.playbackSpeed, settings.reverb) { sp, rv -> graph.settings.update { it.copy(playbackSpeed = sp, reverb = rv ?: it.reverb) } }
+            VersionPicker(settings.playbackSpeed, settings.reverb) { sp, rv, preset ->
+                // a preset's speed plays as that version; one set by hand is plain speed
+                graph.settings.update { it.copy(playbackSpeed = sp, reverb = rv ?: it.reverb, versionSpeed = when (preset) { true -> sp; false -> 0f; null -> it.versionSpeed }) }
+            }
             Spacer(Modifier.height(20.dp))
             var fxOpen by rememberSaveable { mutableStateOf(app.nocturne.ui.PromoShot.open == "eqfx") }
             val chevron by animateFloatAsState(if (fxOpen) 180f else 0f)
@@ -398,11 +401,11 @@ private enum class Side { SLOWER, ORIGINAL, FASTER }
 
 /** Slower / Original / Faster, then the versions of that side and a fine-tune slider within it. */
 @Composable
-private fun VersionPicker(speed: Float, reverb: Float, onPick: (speed: Float, reverb: Float?) -> Unit) {
+private fun VersionPicker(speed: Float, reverb: Float, onPick: (speed: Float, reverb: Float?, preset: Boolean?) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val side = when { speed < 0.995f -> Side.SLOWER; speed > 1.005f -> Side.FASTER; else -> Side.ORIGINAL }
     // the preset's echo goes with it, a reverb set by hand stays
-    fun go(v: TrackVersion) = onPick(v.speed, if (TrackVersion.SLOWED_REVERB.matches(speed, reverb) || v == TrackVersion.SLOWED_REVERB) v.reverb else null)
+    fun go(v: TrackVersion) = onPick(v.speed, if (TrackVersion.SLOWED_REVERB.matches(speed, reverb) || v == TrackVersion.SLOWED_REVERB) v.reverb else null, true)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val tight = maxWidth < 340.dp
         Row(
@@ -436,13 +439,13 @@ private fun VersionPicker(speed: Float, reverb: Float, onPick: (speed: Float, re
     }
     // the tallest side is laid out invisibly underneath, so the sheet doesn't jump when you switch
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.alpha(0f).clearAndSetSemantics {}) { SideBody(Side.SLOWER, 0.8f, 0f, false) { _, _ -> } }
+        Box(Modifier.alpha(0f).clearAndSetSemantics {}) { SideBody(Side.SLOWER, 0.8f, 0f, false) { _, _, _ -> } }
         SideBody(side, speed, reverb, true, onPick)
     }
 }
 
 @Composable
-private fun SideBody(side: Side, speed: Float, reverb: Float, live: Boolean, onPick: (Float, Float?) -> Unit) {
+private fun SideBody(side: Side, speed: Float, reverb: Float, live: Boolean, onPick: (Float, Float?, Boolean?) -> Unit) {
     val cs = MaterialTheme.colorScheme
     val options = when (side) { Side.SLOWER -> TrackVersion.slower; Side.FASTER -> TrackVersion.faster; Side.ORIGINAL -> listOf(TrackVersion.ORIGINAL) }
     Column {
@@ -455,8 +458,8 @@ private fun SideBody(side: Side, speed: Float, reverb: Float, live: Boolean, onP
                 if (i > 0) androidx.compose.material3.HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.5f))
                 Row(
                     Modifier.fillMaxWidth().background(if (on) cs.primary.copy(alpha = 0.08f) else androidx.compose.ui.graphics.Color.Transparent)
-                        .selectable(selected = on, enabled = live, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(v.speed, v.reverb) }
-                        .then(if (live) Modifier.demo("ver_" + v.name) { onPick(v.speed, v.reverb) } else Modifier)
+                        .selectable(selected = on, enabled = live, role = androidx.compose.ui.semantics.Role.RadioButton) { onPick(v.speed, v.reverb, true) }
+                        .then(if (live) Modifier.demo("ver_" + v.name) { onPick(v.speed, v.reverb, true) } else Modifier)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -477,7 +480,7 @@ private fun SideBody(side: Side, speed: Float, reverb: Float, live: Boolean, onP
             Text(if (side == Side.ORIGINAL) t("Speed") else t("Fine-tune"), style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             if (loose) Text(
                 " · " + t("Reverb") + " ${(reverb * 100).roundToInt()}%", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant,
-                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = live) { onPick(speed, 0f) },
+                modifier = Modifier.clip(MaterialTheme.shapes.small).clickable(enabled = live) { onPick(speed, 0f, null) },
             )
             Spacer(Modifier.weight(1f))
             Text(speedText(fine), style = MaterialTheme.typography.labelLarge, color = cs.primary)
@@ -485,7 +488,7 @@ private fun SideBody(side: Side, speed: Float, reverb: Float, live: Boolean, onP
         Slider(
             value = fine,
             onValueChange = { fine = ((it * 20).roundToInt() / 20f).coerceIn(range) },
-            onValueChangeFinished = { onPick(fine, null) },
+            onValueChangeFinished = { onPick(fine, null, false) },
             valueRange = range,
             enabled = live,
             steps = (((range.endInclusive - range.start) * 20).roundToInt() - 1).coerceAtLeast(0),

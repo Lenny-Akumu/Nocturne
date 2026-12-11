@@ -29,6 +29,7 @@ import app.nocturne.i18n.t
 import app.nocturne.model.Source
 import app.nocturne.model.Track
 import app.nocturne.model.isOnline
+import app.nocturne.player.PlayerController
 import app.nocturne.ui.components.SourceBadge
 import app.nocturne.ui.kit.AlertDialog
 import app.nocturne.ui.kit.CircularProgressIndicator
@@ -69,17 +70,31 @@ fun SourceSwitchPicker(track: Track, onDismiss: () -> Unit) {
     val graph = AppGraph.instance
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<Source?>(null) }
-    var missed by remember { mutableStateOf(emptySet<Source>()) }
+    // services that can't take the song, with why
+    var missed by remember { mutableStateOf(emptyMap<Source, String>()) }
     val targets = remember(track.key) { switchTargets(track) }
     val pick: (Source) -> Unit = pick@{ s ->
         if (busy != null) return@pick
         if (s == track.source) { onDismiss(); return@pick }
         busy = s
         scope.launch {
-            val ok = runCatching { graph.player.switchSource(s) }.getOrDefault(false)
+            // closing the picker cancels the lookup: that's not a miss
+            val result = try {
+                graph.player.switchSource(s)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PlayerController.Switch.NOT_FOUND
+            }
             busy = null
+            val why = when (result) {
+                PlayerController.Switch.DONE -> { onDismiss(); return@launch }
+                PlayerController.Switch.PREVIEW_ONLY -> t("Only a 30-second preview is available on %s", s.label)
+                PlayerController.Switch.NOT_FOUND -> t("Not found on %s", s.label)
+            }
             // the toast sits under the full player: say it in the picker too
-            if (ok) onDismiss() else { missed = missed + s; graph.toast(t("Not found on %s", s.label)) }
+            missed = missed + (s to why)
+            graph.toast(why)
         }
     }
     val style = LocalDesignStyle.current
@@ -88,7 +103,7 @@ fun SourceSwitchPicker(track: Track, onDismiss: () -> Unit) {
             StyledMenuHeader(style, track)
             targets.forEach { s ->
                 val icon = when { s == track.source -> Icons.Rounded.Check; s == busy -> Icons.Rounded.HourglassTop; else -> Icons.Rounded.SwapHoriz }
-                val label = when { s == busy -> s.label + " …"; s in missed -> t("Not found on %s", s.label); else -> s.label }
+                val label = when { s == busy -> s.label + " …"; s in missed -> missed.getValue(s); else -> s.label }
                 StyledMenuRow(style, icon, label, s in missed) { pick(s) }
             }
         }
@@ -102,7 +117,7 @@ fun SourceSwitchPicker(track: Track, onDismiss: () -> Unit) {
                 targets.forEach { s ->
                     ListItem(
                         headlineContent = { Text(s.label) },
-                        supportingContent = if (s in missed) ({ Text(t("Not found on %s", s.label), color = MaterialTheme.colorScheme.error) }) else null,
+                        supportingContent = missed[s]?.let { why -> { Text(why, color = MaterialTheme.colorScheme.error) } },
                         leadingContent = { SourceBadge(s, size = 24.dp) },
                         trailingContent = when {
                             s == busy -> ({ CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) })

@@ -815,6 +815,7 @@ internal object Tr {
         "Unread: %s" to "Okunmamış: %s",
         "Play from" to "Şuradan çal",
         "Not found on %s" to "%s üzerinde bulunamadı",
+        "Only a 30-second preview is available on %s" to "%s üzerinde yalnızca 30 saniyelik önizleme var",
         "Current" to "Geçerli",
         "Sign in to add friends" to "Arkadaş eklemek için giriş yap",
         "Friends, chat and Music DNA use your Nocturne account." to "Arkadaşlar, sohbet ve Müzik DNA'sı Nocturne hesabını kullanır.",

@@ -1598,6 +1598,7 @@ internal object Uk {
         "Unread: %s" to "Непрочитаних: %s",
         "Play from" to "Грати з",
         "Not found on %s" to "Не знайдено в %s",
+        "Only a 30-second preview is available on %s" to "На %s доступне лише 30-секундне прев’ю",
         "Current" to "Поточний",
         "Sign in to add friends" to "Увійди, щоб додавати друзів",
         "Friends, chat and Music DNA use your Nocturne account." to "Друзі, чат і музична ДНК працюють через твій акаунт Nocturne.",

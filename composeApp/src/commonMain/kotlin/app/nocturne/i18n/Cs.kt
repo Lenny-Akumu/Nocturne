@@ -815,6 +815,7 @@ internal object Cs {
         "Unread: %s" to "Nepřečtené: %s",
         "Play from" to "Přehrát z",
         "Not found on %s" to "Na %s nenalezeno",
+        "Only a 30-second preview is available on %s" to "Na %s je k dispozici jen 30sekundová ukázka",
         "Current" to "Aktuální",
         "Sign in to add friends" to "Přihlas se a přidávej přátele",
         "Friends, chat and Music DNA use your Nocturne account." to "Přátelé, chat a hudební DNA běží přes tvůj účet Nocturne.",

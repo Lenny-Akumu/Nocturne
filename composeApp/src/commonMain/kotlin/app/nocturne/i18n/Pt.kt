@@ -815,6 +815,7 @@ internal object Pt {
         "Unread: %s" to "Não lidas: %s",
         "Play from" to "Tocar de",
         "Not found on %s" to "Não encontrado em %s",
+        "Only a 30-second preview is available on %s" to "No %s só há uma prévia de 30 segundos",
         "Current" to "Atual",
         "Sign in to add friends" to "Entre para adicionar amigos",
         "Friends, chat and Music DNA use your Nocturne account." to "Amigos, chat e DNA musical usam sua conta Nocturne.",

@@ -815,6 +815,7 @@ internal object Zh {
         "Unread: %s" to "未读：%s",
         "Play from" to "播放来源",
         "Not found on %s" to "%s 上找不到",
+        "Only a 30-second preview is available on %s" to "%s 上只有 30 秒试听",
         "Current" to "当前",
         "Sign in to add friends" to "登录后添加好友",
         "Friends, chat and Music DNA use your Nocturne account." to "好友、聊天和音乐 DNA 需要使用你的 Nocturne 账号。",

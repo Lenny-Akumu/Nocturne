@@ -368,7 +368,7 @@ private fun LinuxAudio(onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                LinuxLine(t("Speed"), speedFrac(settings.playbackSpeed), "${settings.playbackSpeed}×") { f -> graph.settings.update { it.copy(playbackSpeed = speedOf(f)) } }
+                LinuxLine(t("Speed"), speedFrac(settings.playbackSpeed), "${settings.playbackSpeed}×") { f -> graph.settings.update { it.copy(playbackSpeed = speedOf(f), versionSpeed = 0f) } }
                 LinuxLine(t("Crossfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec} s") { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
         }
@@ -516,7 +516,7 @@ private fun ArchAudio(onDismiss: () -> Unit) {
             Text("card: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text(presetLabel(settings.eqPreset), color = GOrange, style = MaterialTheme.typography.bodyMedium)
             Text("   speed: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            Text("${settings.playbackSpeed}x", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(playbackSpeed = if (it.playbackSpeed >= 2f) 0.5f else speedOf(speedFrac(it.playbackSpeed) + 1f / 30)) } })
+            Text("${settings.playbackSpeed}x", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(playbackSpeed = if (it.playbackSpeed >= 2f) 0.5f else speedOf(speedFrac(it.playbackSpeed) + 1f / 30), versionSpeed = 0f) } })
             Text("   xfade: ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Text("${settings.crossfadeSec}s", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clickable { graph.settings.update { it.copy(crossfadeSec = (it.crossfadeSec + 1) % 13) } })
             Spacer(Modifier.width(12.dp))
@@ -708,7 +708,7 @@ private fun TerminalAudio(onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                TermMeter(t("speed"), speedFrac(settings.playbackSpeed), "${settings.playbackSpeed}x", TPeach) { f -> graph.settings.update { it.copy(playbackSpeed = speedOf(f)) } }
+                TermMeter(t("speed"), speedFrac(settings.playbackSpeed), "${settings.playbackSpeed}x", TPeach) { f -> graph.settings.update { it.copy(playbackSpeed = speedOf(f), versionSpeed = 0f) } }
                 TermMeter(t("xfade"), settings.crossfadeSec / 12f, "${settings.crossfadeSec}s", TBlue) { f -> graph.settings.update { it.copy(crossfadeSec = (f * 12).roundToInt()) } }
             }
         }
@@ -888,7 +888,7 @@ private fun StyledFx(
         heading(t("Versions"))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             app.nocturne.player.TrackVersion.entries.forEach { v ->
-                chip(v.label, v.matches(settings.playbackSpeed, settings.reverb)) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb) } }
+                chip(v.label, v.matches(settings.playbackSpeed, settings.reverb)) { graph.settings.update { it.copy(playbackSpeed = v.speed, reverb = v.reverb, versionSpeed = v.speed) } }
             }
         }
         heading(t("Effects"))

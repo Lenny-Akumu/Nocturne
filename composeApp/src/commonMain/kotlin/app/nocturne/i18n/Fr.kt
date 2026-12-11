@@ -815,6 +815,7 @@ internal object Fr {
         "Unread: %s" to "Non lus : %s",
         "Play from" to "Écouter depuis",
         "Not found on %s" to "Introuvable sur %s",
+        "Only a 30-second preview is available on %s" to "Seul un extrait de 30 secondes est disponible sur %s",
         "Current" to "Actuel",
         "Sign in to add friends" to "Connecte-toi pour ajouter des amis",
         "Friends, chat and Music DNA use your Nocturne account." to "Amis, discussions et ADN musical utilisent ton compte Nocturne.",
