@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.trackMenuClick
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,7 +148,7 @@ private fun ArchNow(onExpand: () -> Unit) {
     val player by AppGraph.instance.player.state.collectAsState()
     val track = player.current
     TuiBox("[4] ${t("now")}") {
-        Column(Modifier.clickable(enabled = track != null, onClick = onExpand)) {
+        Column(Modifier.trackMenuClick(track, onClick = onExpand)) {
             Artwork(track?.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape)
             Spacer(Modifier.height(10.dp))
             if (track == null) Text(t("Nothing playing"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -198,7 +199,7 @@ private fun ArchPlayback() {
     val p = graph.player
     val player by p.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
-    TuiBox("[${t("playback")}]", Modifier.fillMaxWidth().clickable(enabled = player.current != null) { graph.navigator.playerExpanded = true }) {
+    TuiBox("[${t("playback")}]", Modifier.fillMaxWidth().trackMenuClick(player.current) { graph.navigator.playerExpanded = true }) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (player.isBuffering) spinnerFrame() else if (player.isPlaying) "❚❚" else "▶", color = archGreen(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clickable { p.toggle() }.padding(end = 6.dp))

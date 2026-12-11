@@ -1,5 +1,6 @@
 package app.nocturne.ui.style.glass
 
+import app.nocturne.ui.components.onRightClick
 import app.nocturne.ui.demo
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -129,6 +130,8 @@ fun GlassSurface(
     Box(
         // click first: the press shrink must not shrink the area that takes the click
         modifier
+            // desktop right-click does what a long-press does
+            .then(if (onLongClick != null) Modifier.onRightClick(onLongClick) else Modifier)
             .then(
                 if (onClick != null) Modifier.combinedClickable(
                     interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription,

@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.trackMenuClick
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -181,7 +182,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
                 val e = list[i]
                 val playing = player.current?.id == e.url
                 val done = Podcasts.progress(e)
-                Column(Modifier.fillMaxWidth().clickable { Podcasts.play(sub, list, i) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Column(Modifier.fillMaxWidth().trackMenuClick(Podcasts.toTrack(sub, e)) { Podcasts.play(sub, list, i) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(e.published, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)

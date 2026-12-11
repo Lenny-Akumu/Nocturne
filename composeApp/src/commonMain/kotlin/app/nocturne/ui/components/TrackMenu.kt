@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import app.nocturne.i18n.t
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,6 +103,23 @@ class MenuExtra(val icon: ImageVector, val label: String, val onClick: () -> Uni
 
 val LocalTrackMenu = staticCompositionLocalOf<(Track, TrackMenuContext) -> Unit> { { _, _ -> } }
 
+/** Tap runs [onClick]; right-click or long-press opens the track menu for [track] (inert while null). */
+@Composable
+fun Modifier.trackMenuClick(track: Track?, ctx: TrackMenuContext = TrackMenuContext(), onClick: () -> Unit): Modifier {
+    if (track == null) return this
+    val menu = LocalTrackMenu.current
+    return onRightClick { menu(track, ctx) }
+        .combinedClickable(onClick = onClick, onLongClick = { menu(track, ctx) })
+}
+
+/**
+ * Asks the main window's menu host to open the menu for a track. For the desktop pill
+ * and lyrics widget, which live in their own windows outside the host.
+ */
+object TrackMenuRequest {
+    var pending by mutableStateOf<Track?>(null)
+}
+
 // True while the track menu sheet is up (the full player hides its video under sheets).
 var trackMenuOpen by mutableStateOf(false)
     private set
@@ -134,6 +152,13 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
         Box(Modifier.glassTouchTracker()) { content() }
     }
     LaunchedEffect(target != null) { trackMenuOpen = target != null }
+    TrackMenuRequest.pending?.let { asked ->
+        LaunchedEffect(asked) {
+            TrackMenuRequest.pending = null
+            GlassTouch.last = null // no touch point in this window: centre the Glass menu
+            target = asked to TrackMenuContext(); closing = false
+        }
+    }
 
     target?.let { (track, ctx) ->
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -161,6 +186,8 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     else graph.toast(t("Already playing"))
                 }
                 val startRadio: () -> Unit = { close(); graph.player.startRadio(track) }
+                // a podcast episode has nothing to build a radio from
+                val radioOk = !track.isPodcast
                 val suggest = if (graph.party.chatAvailable) MenuAction(Icons.Rounded.HowToVote, "Suggest to the session") { close(); graph.party.suggest(track); graph.toast(t("Suggested to the session")) } else null
                 val addToPlaylist = MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist") { playlistPicker = listOf(track); close() }
                 val extras = ctx.extras.map { e -> MenuAction(e.icon, e.label) { close(); e.onClick() } }
@@ -194,7 +221,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                 if (quickMenu) {
                     QuickTrackMenu(
                         track, liked, like.onClick,
-                        quick = listOf(playNext, addToQueue, addToPlaylist, MenuAction(Icons.Rounded.Radio, "Radio", onClick = startRadio)),
+                        quick = listOfNotNull(playNext, addToQueue, addToPlaylist, if (radioOk) MenuAction(Icons.Rounded.Radio, "Radio", onClick = startRadio) else null),
                         rows = extras + listOfNotNull(suggest) + artists.map { a -> MenuAction(Icons.Rounded.Person, t("Go to %s", a.name), raw = true) { goArtist(a) } } +
                             listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink, sendFriend) + removals,
                         notInterested = notInterested,
@@ -214,7 +241,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                         }
                     }
                     if (glass) GlassMenuGap() else if (!own) HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                    val list = listOf(like, notInterested, playNext, addToQueue, MenuAction(Icons.Rounded.Radio, "Start radio", onClick = startRadio)) +
+                    val list = listOfNotNull(like, notInterested, playNext, addToQueue, if (radioOk) MenuAction(Icons.Rounded.Radio, "Start radio", onClick = startRadio) else null) +
                         listOfNotNull(suggest, addToPlaylist) + extras +
                         artists.map { a -> MenuAction(Icons.Rounded.Person, t("Go to %s", a.name)) { goArtist(a) } } +
                         listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink, sendFriend) + removals

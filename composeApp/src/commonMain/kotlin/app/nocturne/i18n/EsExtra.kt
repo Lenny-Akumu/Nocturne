@@ -291,6 +291,8 @@ internal object EsExtra {
         "%s subscribers" to "%s suscriptores",
         "%s tracks" to "%s pistas",
         "Show all" to "Ver todo",
+        "Expanded" to "Expandido",
+        "Collapsed" to "Contraído",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne puede reconocer la letra mientras suena la canción y guardarla. Requiere una descarga única de %s MB.",
         "Listening for the words…" to "Escuchando la letra…",
         "Words recognized as the song plays, saved as its lyrics" to "Letra reconocida mientras suena la canción, guardada como su letra",

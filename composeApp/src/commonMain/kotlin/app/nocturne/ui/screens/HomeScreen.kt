@@ -106,7 +106,8 @@ fun HomeScreen(contentPadding: PaddingValues) {
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var refreshing by remember { mutableStateOf(false) }
     var recommended by remember { mutableStateOf<List<app.nocturne.model.Track>>(emptyList()) }
-    var reload by rememberSaveable { mutableIntStateOf(0) }
+    // plain remember: a refresh asked for on one visit must not rerun when coming back
+    var reload by remember { mutableIntStateOf(0) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val homeRefresh = graph.navigator.homeRefresh
     var handledRefresh by remember { mutableIntStateOf(homeRefresh) }

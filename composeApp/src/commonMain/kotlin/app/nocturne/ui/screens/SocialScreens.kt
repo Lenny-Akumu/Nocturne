@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.ui.components.onRightClick
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -403,6 +404,7 @@ private fun NowPlayingChip(track: Track, label: String, live: Boolean) {
     Row(
         Modifier.padding(start = 60.dp).fillMaxWidth().clip(pxRound(14.dp))
             .background(if (live) cs.primaryContainer else cs.surfaceContainerHigh)
+            .onRightClick { if (track.playableForFriend) menu(track, TrackMenuContext()) }
             .combinedClickable(onClick = { SocialUi.play(track) }, onLongClick = { if (track.playableForFriend) menu(track, TrackMenuContext()) })
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -571,7 +573,7 @@ private fun Bubble(m: ChatMessage, mine: Boolean) {
             when (m.kind) {
                 "track" -> m.track?.let { tr ->
                     Row(
-                        Modifier.clip(pxRound(12.dp)).combinedClickable(onClick = { SocialUi.play(tr) }, onLongClick = { if (tr.playableForFriend) menu(tr, TrackMenuContext()) }),
+                        Modifier.clip(pxRound(12.dp)).onRightClick { if (tr.playableForFriend) menu(tr, TrackMenuContext()) }.combinedClickable(onClick = { SocialUi.play(tr) }, onLongClick = { if (tr.playableForFriend) menu(tr, TrackMenuContext()) }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Artwork(tr.artworkUrl, Modifier.size(52.dp), pxRound(10.dp))
@@ -818,6 +820,7 @@ private fun SongLine(track: Track, onSend: (() -> Unit)?) {
     val menu = LocalTrackMenu.current
     Row(
         Modifier.fillMaxWidth().clip(pxRound(12.dp))
+            .onRightClick { if (track.playableForFriend) menu(track, TrackMenuContext()) }
             .combinedClickable(onClick = { SocialUi.play(track) }, onLongClick = { if (track.playableForFriend) menu(track, TrackMenuContext()) }).padding(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

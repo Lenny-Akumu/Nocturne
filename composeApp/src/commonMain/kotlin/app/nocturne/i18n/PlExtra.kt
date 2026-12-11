@@ -291,6 +291,8 @@ internal object PlExtra {
         "%s subscribers" to "%s subskrybentów",
         "%s tracks" to "%s utworów",
         "Show all" to "Pokaż wszystko",
+        "Expanded" to "Rozwinięte",
+        "Collapsed" to "Zwinięte",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne może rozpoznać słowa podczas odtwarzania i zapisać je jako tekst utworu. Wymaga to jednorazowego pobrania %s MB.",
         "Listening for the words…" to "Słucham słów…",
         "Words recognized as the song plays, saved as its lyrics" to "Słowa rozpoznawane podczas odtwarzania, zapisane jako tekst utworu",

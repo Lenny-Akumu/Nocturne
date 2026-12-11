@@ -291,6 +291,8 @@ internal object PtExtra {
         "%s subscribers" to "%s inscritos",
         "%s tracks" to "%s faixas",
         "Show all" to "Mostrar tudo",
+        "Expanded" to "Expandido",
+        "Collapsed" to "Recolhido",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "O Nocturne pode reconhecer a letra enquanto a música toca e salvá-la. É preciso baixar %s MB uma única vez.",
         "Listening for the words…" to "Ouvindo a letra…",
         "Words recognized as the song plays, saved as its lyrics" to "Letra reconhecida enquanto a música toca, salva como letra dela",

@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.components.trackMenuClick
 import app.nocturne.ui.components.BarLazyColumn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -151,7 +152,7 @@ private fun Hero(onExpand: () -> Unit, art: Dp) {
     val player by p.state.collectAsState()
     val track = player.current
     Row(Modifier.fillMaxWidth().height(art), verticalAlignment = Alignment.Bottom) {
-        Box(Modifier.size(art).clickable(enabled = track != null, onClick = onExpand)) {
+        Box(Modifier.size(art).trackMenuClick(track, onClick = onExpand)) {
             Artwork(track?.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(10.dp))
         }
         Spacer(Modifier.width(26.dp))

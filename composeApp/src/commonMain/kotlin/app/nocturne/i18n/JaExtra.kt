@@ -291,6 +291,8 @@ internal object JaExtra {
         "%s subscribers" to "登録者%s人",
         "%s tracks" to "%s曲",
         "Show all" to "すべて表示",
+        "Expanded" to "展開",
+        "Collapsed" to "折りたたみ",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturneは曲の再生中に歌詞を聴き取り、その曲の歌詞として保存できます。初回のみ%s MBのダウンロードが必要です。",
         "Listening for the words…" to "歌詞を聴き取っています…",
         "Words recognized as the song plays, saved as its lyrics" to "再生中に聴き取った歌詞を、その曲の歌詞として保存",

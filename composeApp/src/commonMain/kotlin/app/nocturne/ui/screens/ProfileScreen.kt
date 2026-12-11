@@ -1,5 +1,11 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -108,14 +114,16 @@ fun ProfileScreen(padding: PaddingValues) {
             val sorted = all.sortedByDescending { got[it.id] ?: -1L }
             val cs = MaterialTheme.colorScheme
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val cols = (maxWidth / 160.dp).toInt().coerceIn(2, 6)
+                // the badge grid sits inside 12 dp side padding
+                val cols = ((maxWidth - 24.dp) / 160.dp).toInt().coerceIn(2, 6)
                 // phone: two rows of two; wider: one row
                 val folded = if (cols == 2) 4 else cols
                 val canFold = sorted.size > folded
                 Column(Modifier.fillMaxWidth().animateContentSize()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(pxRound(14.dp))
-                            .then(if (canFold) Modifier.clickable { achievementsOpen = !achievementsOpen } else Modifier)
+                            .then(if (canFold) Modifier.clickable(role = Role.Button) { achievementsOpen = !achievementsOpen }
+                                .semantics { stateDescription = t(if (achievementsOpen) "Expanded" else "Collapsed") } else Modifier)
                             .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -123,14 +131,16 @@ fun ProfileScreen(padding: PaddingValues) {
                         Text("${got.keys.count { k -> all.any { it.id == k } }}/${all.size}", style = MaterialTheme.typography.titleMedium, color = cs.primary)
                         if (canFold) {
                             val turn by animateFloatAsState(if (achievementsOpen) 180f else 0f)
-                            Icon(Icons.Rounded.ExpandMore, t(if (achievementsOpen) "Show less" else "Show all"), Modifier.padding(start = 4.dp).rotate(turn), tint = cs.primary)
+                            // the button below already says "Show all"; don't read it twice
+                            Icon(Icons.Rounded.ExpandMore, null, Modifier.padding(start = 4.dp).rotate(turn), tint = cs.primary)
                         }
                     }
                     val shown = if (achievementsOpen || !canFold) sorted else sorted.take(folded)
                     Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         shown.chunked(cols).forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { a -> Badge(a, a.id in got, Modifier.weight(1f)) }
+                            // a row is as tall as its tallest badge
+                            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { a -> Badge(a, a.id in got, Modifier.weight(1f).fillMaxHeight()) }
                                 repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
@@ -154,7 +164,7 @@ private fun Badge(a: Achievement, on: Boolean, modifier: Modifier) {
     val cs = MaterialTheme.colorScheme
     val shape = pxRound(18.dp)
     Column(
-        modifier.height(138.dp).clip(shape)
+        modifier.heightIn(min = 138.dp).clip(shape)
             .background(if (on) Brush.linearGradient(listOf(cs.primaryContainer, cs.tertiaryContainer)) else Brush.linearGradient(listOf(cs.surfaceContainerHigh, cs.surfaceContainerHigh)))
             .border(1.dp, if (on) cs.primary.copy(alpha = 0.35f) else cs.outlineVariant.copy(alpha = 0.4f), shape)
             .padding(12.dp),
@@ -164,6 +174,6 @@ private fun Badge(a: Achievement, on: Boolean, modifier: Modifier) {
         Text(if (on || !a.secret) t(a.title) else t("Secret"), style = MaterialTheme.typography.titleSmall,
             color = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(if (a.secret && !on) t("Find it yourself") else t(a.hint), style = MaterialTheme.typography.bodySmall,
-            color = (if (on) cs.onPrimaryContainer else cs.onSurfaceVariant).copy(alpha = 0.8f), maxLines = 3, overflow = TextOverflow.Ellipsis)
+            color = (if (on) cs.onPrimaryContainer else cs.onSurfaceVariant).copy(alpha = 0.8f))
     }
 }

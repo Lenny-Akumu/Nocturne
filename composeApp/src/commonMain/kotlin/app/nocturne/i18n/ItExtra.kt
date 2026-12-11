@@ -291,6 +291,8 @@ internal object ItExtra {
         "%s subscribers" to "%s iscritti",
         "%s tracks" to "%s brani",
         "Show all" to "Mostra tutto",
+        "Expanded" to "Espanso",
+        "Collapsed" to "Compresso",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne può riconoscere le parole mentre il brano suona e salvarle come testo. Serve un download una tantum di %s MB.",
         "Listening for the words…" to "In ascolto delle parole…",
         "Words recognized as the song plays, saved as its lyrics" to "Parole riconosciute durante la riproduzione, salvate come testo del brano",

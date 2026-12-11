@@ -291,6 +291,8 @@ internal object FrExtra {
         "%s subscribers" to "%s abonnés",
         "%s tracks" to "%s titres",
         "Show all" to "Tout afficher",
+        "Expanded" to "Développé",
+        "Collapsed" to "Réduit",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne peut reconnaître les paroles pendant la lecture du titre et les conserver. Un téléchargement unique de %s Mo est nécessaire.",
         "Listening for the words…" to "J'écoute les paroles…",
         "Words recognized as the song plays, saved as its lyrics" to "Paroles reconnues pendant la lecture, enregistrées pour le titre",

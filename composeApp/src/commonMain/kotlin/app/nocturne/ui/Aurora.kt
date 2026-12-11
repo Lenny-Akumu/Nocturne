@@ -307,6 +307,7 @@ internal fun AuroraPhoneBar(nav: Navigator, onExpand: () -> Unit, modifier: Modi
             if (track != null) {
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                        .onRightClick { menu(track, app.nocturne.ui.components.TrackMenuContext()) }
                         .combinedClickable(onClick = onExpand, onLongClick = { menu(track, app.nocturne.ui.components.TrackMenuContext()) })
                         .padding(start = 4.dp, end = 2.dp, top = 2.dp, bottom = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,

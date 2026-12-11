@@ -28,18 +28,28 @@ sealed interface Screen {
     data class MusicDna(val friendId: String?) : Screen
 }
 
+/** One spot in the back stack. [id] tells two visits to the same screen apart (keys its saved state). */
+class NavEntry(val screen: Screen, val id: Long)
+
 class Navigator {
     private val tabs = listOf(Screen.Home, Screen.Search, Screen.Library, Screen.Podcasts, Screen.Radio)
-    val stack = mutableStateListOf<Screen>(Screen.Home)
+    // random ids, so state restored after a restart never lands on a different page
+    private fun entry(screen: Screen) = NavEntry(screen, kotlin.random.Random.nextLong())
+    private val entries = mutableStateListOf(entry(Screen.Home))
+    val stack: List<Screen> get() = entries.map { it.screen }
     // screens left with back(), for mouse "forward" on desktop
-    private val ahead = mutableListOf<Screen>()
+    private val ahead = mutableStateListOf<NavEntry>()
 
     var playerExpanded by mutableStateOf(false)
     var homeRefresh by mutableStateOf(0)
 
-    val current: Screen get() = stack.last()
+    val currentEntry: NavEntry get() = entries.last()
+    val current: Screen get() = entries.last().screen
     val currentTab: Screen get() = stack.lastOrNull { it in tabs || it == Screen.Settings } ?: Screen.Home
-    val canGoBack: Boolean get() = playerExpanded || stack.size > 1
+    val canGoBack: Boolean get() = playerExpanded || entries.size > 1
+
+    /** Entries whose page state is still worth keeping: on the stack, or reachable with forward(). */
+    val liveIds: Set<Long> get() = (entries + ahead).mapTo(HashSet()) { it.id }
 
     /** Which way the last move went, for the page transition: 1 deeper, -1 back, 0 a tab switch. */
     var lastMove = 0
@@ -49,7 +59,7 @@ class Navigator {
         lastMove = 1
         playerExpanded = false
         ahead.clear()
-        if (stack.last() != screen) stack.add(screen)
+        if (current != screen) entries.add(entry(screen))
     }
 
     fun selectTab(tab: Screen) {
@@ -59,9 +69,9 @@ class Navigator {
         }
         lastMove = 0
         ahead.clear()
-        stack.clear()
-        if (tab != Screen.Home) stack.add(Screen.Home)
-        stack.add(tab)
+        entries.clear()
+        if (tab != Screen.Home) entries.add(entry(Screen.Home))
+        entries.add(entry(tab))
     }
 
     fun requestCollapse() {
@@ -73,9 +83,9 @@ class Navigator {
             playerExpanded = false
             return true
         }
-        if (stack.size <= 1) return false
+        if (entries.size <= 1) return false
         lastMove = -1
-        ahead.add(stack.removeAt(stack.lastIndex))
+        ahead.add(entries.removeAt(entries.lastIndex))
         return true
     }
 
@@ -83,7 +93,7 @@ class Navigator {
         val next = ahead.removeLastOrNull() ?: return false
         lastMove = 1
         playerExpanded = false
-        stack.add(next)
+        entries.add(next)
         return true
     }
 }

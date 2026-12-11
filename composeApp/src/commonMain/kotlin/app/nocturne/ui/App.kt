@@ -410,8 +410,16 @@ private fun RailItem(tab: Tab, nav: Navigator) {
 internal fun ScreenHost(padding: PaddingValues) {
     val nav = AppGraph.instance.navigator
     val calm = lightEffects()
+    // Each back-stack entry keeps its saved state (scroll, folds) while it can still be returned to.
+    val saved = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val live = nav.liveIds
+    val known = remember { mutableSetOf<Long>() }
+    androidx.compose.runtime.LaunchedEffect(live) {
+        (known - live).forEach(saved::removeState)
+        known.clear(); known += live
+    }
     AnimatedContent(
-        targetState = nav.current,
+        targetState = nav.currentEntry,
         transitionSpec = {
             val ease = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
             val move = nav.lastMove
@@ -429,7 +437,9 @@ internal fun ScreenHost(padding: PaddingValues) {
             }
         },
         label = "screen",
-    ) { screen ->
+    ) { entry ->
+        val screen = entry.screen
+        saved.SaveableStateProvider(entry.id) {
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             val isTab = screen == Screen.Home || screen == Screen.Search || screen == Screen.Library || screen == Screen.Podcasts || screen == Screen.Radio
@@ -468,6 +478,7 @@ internal fun ScreenHost(padding: PaddingValues) {
             }
         }
         if (screen == Screen.Home) SeasonalLayer(Modifier.fillMaxWidth())
+        }
         }
     }
 }

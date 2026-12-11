@@ -106,6 +106,8 @@ import app.nocturne.i18n.t
 import app.nocturne.model.Track
 import app.nocturne.model.formatDuration
 import app.nocturne.ui.components.Artwork
+import app.nocturne.ui.components.TrackMenuRequest
+import app.nocturne.ui.components.onRightClick
 import app.nocturne.ui.theme.NocturneTheme
 import app.nocturne.ui.theme.rememberArtworkSeed
 import kotlinx.coroutines.delay
@@ -380,6 +382,8 @@ private fun Pill(interactive: Boolean, window: java.awt.Window?, canOpen: Boolea
             .clip(shape)
             .background(if (glass) Color(0x8C1C1C22) else Color(0xCC0E0E12))
             .hoverable(hover)
+            // right-click: bring the app forward with the song menu open
+            .then(if (track != null && interactive) Modifier.onRightClick { TrackMenuRequest.pending = track; MainWindow.show() } else Modifier)
             .pointerInput(window) {
                 val w = window ?: return@pointerInput
                 awaitPointerEventScope {
@@ -577,6 +581,8 @@ private fun VerticalPill(
             .clip(shape)
             .background(if (glass) Color(0x8C1C1C22) else Color(0xCC0E0E12))
             .hoverable(hover)
+            // right-click: bring the app forward with the song menu open
+            .then(if (track != null && interactive) Modifier.onRightClick { TrackMenuRequest.pending = track; MainWindow.show() } else Modifier)
             .pointerInput(window) {
                 val w = window ?: return@pointerInput
                 awaitPointerEventScope {

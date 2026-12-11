@@ -1046,6 +1046,8 @@ internal object Uk {
         "%s subscribers" to "%s підписників",
         "%s tracks" to "%s треків",
         "Show all" to "Показати все",
+        "Expanded" to "Розгорнуто",
+        "Collapsed" to "Згорнуто",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne може розпізнати слова, поки грає пісня, і зберегти їх як її текст. Потрібно один раз завантажити %s МБ.",
         "Listening for the words…" to "Слухаю слова…",
         "Words recognized as the song plays, saved as its lyrics" to "Слова розпізнаються під час відтворення і зберігаються як текст пісні",

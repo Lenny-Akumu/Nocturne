@@ -291,6 +291,8 @@ internal object TrExtra {
         "%s subscribers" to "%s abone",
         "%s tracks" to "%s parça",
         "Show all" to "Tümünü göster",
+        "Expanded" to "Genişletildi",
+        "Collapsed" to "Daraltıldı",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne şarkı çalarken sözleri tanıyıp şarkının sözleri olarak kaydedebilir. Bunun için bir kerelik %s MB indirme gerekir.",
         "Listening for the words…" to "Sözler dinleniyor…",
         "Words recognized as the song plays, saved as its lyrics" to "Şarkı çalarken tanınan sözler, şarkının sözleri olarak kaydedilir",

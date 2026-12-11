@@ -291,6 +291,8 @@ internal object CsExtra {
         "%s subscribers" to "%s odběratelů",
         "%s tracks" to "%s skladeb",
         "Show all" to "Zobrazit vše",
+        "Expanded" to "Rozbaleno",
+        "Collapsed" to "Sbaleno",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne umí během přehrávání rozpoznat slova a uložit je jako text skladby. Je potřeba jednorázově stáhnout %s MB.",
         "Listening for the words…" to "Poslouchám slova…",
         "Words recognized as the song plays, saved as its lyrics" to "Slova rozpoznaná během přehrávání, uložená jako text skladby",

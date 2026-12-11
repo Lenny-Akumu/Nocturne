@@ -291,6 +291,8 @@ internal object ZhExtra {
         "%s subscribers" to "%s 位订阅者",
         "%s tracks" to "%s 首曲目",
         "Show all" to "显示全部",
+        "Expanded" to "已展开",
+        "Collapsed" to "已收起",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne 可以在歌曲播放时识别歌词，并保存为这首歌的歌词。需要一次性下载 %s MB。",
         "Listening for the words…" to "正在识别歌词…",
         "Words recognized as the song plays, saved as its lyrics" to "播放时识别的歌词，保存为歌曲歌词",

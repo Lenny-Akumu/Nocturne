@@ -359,11 +359,12 @@ internal fun ArchSongResults(tracks: List<Track>, bottom: Dp, onPlay: (Int) -> U
             }
             if (wide) tracks.getOrNull(preview)?.let { tr ->
                 app.nocturne.ui.TuiBox("[" + t("preview") + "]", Modifier.width(320.dp).fillMaxHeight()) {
-                    Column {
+                    // right-click anywhere in the preview, or long-press the play link, opens the song menu
+                    Column(Modifier.onRightClick { menu(tr, app.nocturne.ui.components.TrackMenuContext()) }) {
                         Artwork(tr.artworkUrl, Modifier.fillMaxWidth().aspectRatio(1f), RectangleShape)
                         Text(tr.title, color = cs.primary, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                         Text(listOfNotNull(tr.artistNames, tr.album).joinToString(" · "), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("[⏎] " + t("play"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp).clickable { onPlay(preview) })
+                        Text("[⏎] " + t("play"), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp).combinedClickable(onClick = { onPlay(preview) }, onLongClick = { menu(tr, app.nocturne.ui.components.TrackMenuContext()) }))
                     }
                 }
             }

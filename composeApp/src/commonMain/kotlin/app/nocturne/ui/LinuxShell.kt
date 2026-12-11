@@ -1,5 +1,7 @@
 package app.nocturne.ui
 
+import app.nocturne.ui.player.queueRow
+import app.nocturne.ui.components.trackMenuClick
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -215,7 +217,7 @@ private fun NowColumn(onExpand: () -> Unit) {
     val library by graph.library.state.collectAsState()
     val track = player.current
     Column(Modifier.fillMaxHeight()) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).clickable(enabled = track != null, onClick = onExpand)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).trackMenuClick(track, onClick = onExpand)) {
             Artwork(track?.artworkUrl, Modifier.fillMaxSize(), RoundedCornerShape(12.dp))
         }
         Spacer(Modifier.height(16.dp))
@@ -363,7 +365,7 @@ private fun UpNext() {
                     Row(
                         Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.05f))
                             .drawBehind { drawRect(accents[n % accents.size], size = Size(3.dp.toPx(), size.height)) }
-                            .clickable { p.skipTo(i) }.padding(start = 12.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
+                            .queueRow(t, i).padding(start = 12.dp, end = 10.dp, top = 9.dp, bottom = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Artwork(t.artworkUrl, Modifier.size(44.dp), RoundedCornerShape(8.dp))

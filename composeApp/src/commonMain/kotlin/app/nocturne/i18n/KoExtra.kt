@@ -291,6 +291,8 @@ internal object KoExtra {
         "%s subscribers" to "구독자 %s명",
         "%s tracks" to "트랙 %s개",
         "Show all" to "모두 보기",
+        "Expanded" to "펼쳐짐",
+        "Collapsed" to "접힘",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne은 곡이 재생되는 동안 가사를 알아듣고 그 곡의 가사로 저장할 수 있어요. 최초 1회 %s MB 다운로드가 필요해요.",
         "Listening for the words…" to "가사를 듣는 중…",
         "Words recognized as the song plays, saved as its lyrics" to "재생 중 인식한 가사를 곡의 가사로 저장",

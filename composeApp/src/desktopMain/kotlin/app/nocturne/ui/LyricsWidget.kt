@@ -41,6 +41,8 @@ import androidx.compose.ui.window.rememberDialogState
 import app.nocturne.AppGraph
 import app.nocturne.i18n.t
 import app.nocturne.ui.components.Artwork
+import app.nocturne.ui.components.TrackMenuRequest
+import app.nocturne.ui.components.onRightClick
 import app.nocturne.ui.theme.NocturneTheme
 
 /** Desktop widget: cover, title and the current lyric line, pinned to a screen corner. */
@@ -85,7 +87,9 @@ fun LyricsWidgetWindow() {
         LaunchedEffect(settings.lyricsWidgetOnTop) { window.isAlwaysOnTop = settings.lyricsWidgetOnTop }
         NocturneTheme(settings, forceDark = true) {
             val shape = RoundedCornerShape(22.dp)
-            Box(Modifier.fillMaxSize().padding(4.dp).clip(shape).background(Color(0xE60E0E12))) {
+            // right-click: bring the app forward with the song menu open
+            Box(Modifier.fillMaxSize().padding(4.dp).clip(shape).background(Color(0xE60E0E12))
+                .onRightClick { TrackMenuRequest.pending = track; app.nocturne.MainWindow.show() }) {
                 Artwork(track.artworkUrl, Modifier.fillMaxSize().blur(40.dp))
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
                 Row(Modifier.fillMaxSize().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

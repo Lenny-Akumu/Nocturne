@@ -291,6 +291,8 @@ internal object DeExtra {
         "%s subscribers" to "%s Abonnenten",
         "%s tracks" to "%s Titel",
         "Show all" to "Alle anzeigen",
+        "Expanded" to "Ausgeklappt",
+        "Collapsed" to "Eingeklappt",
         "Nocturne can pick out the words while the song plays and keep them as its lyrics. It needs a one-time download of %s MB." to "Nocturne kann die Worte erkennen, während der Song läuft, und sie als Songtext speichern. Dafür ist ein einmaliger Download von %s MB nötig.",
         "Listening for the words…" to "Ich höre auf die Worte…",
         "Words recognized as the song plays, saved as its lyrics" to "Worte werden beim Abspielen erkannt und als Songtext gespeichert",
