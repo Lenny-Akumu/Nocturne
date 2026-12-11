@@ -98,6 +98,8 @@ class PlayerController(
     private var synced = false
     private val json = Json { ignoreUnknownKeys = true }
     private val instrumentals = Instrumentals(providers, scope)
+    val matcher = TrackMatcher { providers[it] }
+    private val radioGather = RadioGather(providers, { settings.value.enabledSources }, matcher)
     private var lastVocal = settings.value.vocalRemover
     private var swapJob: Job? = null
     private var audioTrack: Track? = null // what the engine really plays (the instrumental or the track itself)
@@ -127,6 +129,10 @@ class PlayerController(
     private var stuckTicks = 0
     // Quick start: the restored song sits open and paused in the engine; its own start-up events aren't the user's
     @kotlin.concurrent.Volatile private var preloaded: String? = null
+
+    private val loudness = LoudnessMemory({ FileStore.read(LOUDNESS_FILE) }, { FileStore.write(LOUDNESS_FILE, it) })
+    // batched; Persist.flushAll on exit writes what's still pending
+    private val loudnessSave = app.nocturne.data.Persist(LOUDNESS_FILE, 10_000) { loudness.encode() ?: "[]" }
 
     init {
         scope.launch { while (true) { DspControl.extraDelayMs = btDelayMs(); delay(2000) } }
@@ -288,6 +294,40 @@ class PlayerController(
     /** True while the current track's stream is still being resolved (engine still holds no / the previous media). */
     val isLoading: Boolean get() = loadingKey != null
     val isLoaded: Boolean get() = loadedKey != null && loadedKey == _state.value.current?.key
+
+    // switched to another service mid-song: already in the history under its first copy
+    private var noRecord: String? = null
+
+    /** Plays the current song from [target] instead, at the same spot; false when [target] has no sure match. */
+    suspend fun switchSource(target: Source): Boolean {
+        val cur = _state.value.current ?: return false
+        if (cur.source == target) return true
+        if (synced) return false
+        val match = matcher.find(target, cur)?.takeIf { it.source == target } ?: return false
+        replaceCurrent(cur, match)
+        return true
+    }
+
+    private fun replaceCurrent(old: Track, new: Track) {
+        val s = _state.value
+        if (s.current?.key != old.key) return
+        val loading = loadingKey != null
+        val pos = when {
+            loading -> pendingStartMs ?: s.positionMs
+            loadedKey == old.key && !outside -> engine.positionMs
+            else -> s.positionMs
+        }.let { p -> if (new.durationMs > 0) p.coerceAtMost(new.durationMs - 1000).coerceAtLeast(0) else p }
+        val play = if (loading) pendingPlay ?: !userPaused else s.isPlaying
+        _state.update { st ->
+            if (st.current?.key != old.key) return@update st
+            // the new copy may already sit further on in the queue: keep only this one
+            val q = st.queue.mapIndexedNotNull { i, t -> if (i == st.index) new else t.takeIf { it.key != new.key } }
+            st.copy(queue = q, index = q.indexOf(new).coerceAtLeast(0), smartPicks = if (old.key in st.smartPicks) st.smartPicks - old.key + new.key else st.smartPicks)
+        }
+        originalOrder = originalOrder.filter { it.key != new.key }.map { if (it.key == old.key) new else it }
+        noRecord = new.key
+        loadCurrent(pos, play)
+    }
 
     fun startRadio(track: Track) {
         play(listOf(track), title = app.nocturne.i18n.t("Radio • %s", track.title))
@@ -883,10 +923,15 @@ class PlayerController(
     private fun fetchRadio(seed: Track, replace: Boolean, advance: Boolean = false) {
         radioJob?.cancel()
         radioJob = scope.launch {
-            val related = runCatching {
-                withContext(Dispatchers.Default) { providers[seed.source]?.related(seed).orEmpty() }
-            }.getOrDefault(emptyList())
-            val fresh = curate(related)
+            val buckets = runCatching {
+                withContext(Dispatchers.Default) { radioGather.gather(seed) }
+            }.getOrDefault(emptyMap())
+            val curated = buckets.mapValues { curate(it.value) }
+            // enough picks to keep the seed service's share; a refill comes when these run out
+            val own = curated[seed.source].orEmpty().size
+            val limit = (own / RadioMix.SEED_SHARE).toInt().coerceIn(10, 40)
+            val inQueue = _state.value.queue.mapTo(HashSet()) { RadioMix.songKey(it) }
+            val fresh = RadioMix.mix(seed.source, curated, exclude = inQueue, limit = limit)
             if (fresh.isEmpty()) return@launch
             _state.update { s -> s.copy(queue = s.queue + fresh) }
             queueChanged()
@@ -898,6 +943,8 @@ class PlayerController(
         val s = _state.value
         engine.onQueueChanged(s.index > 0, s.hasNext || settings.value.autoplayRadio)
         save()
+        // a readied song that's no longer next is dropped now, not on the next tick
+        armGapless()
         // "play next", reorders and radio refills: the new next song is ready at the handoff too
         if (loadingKey == null && loadedKey != null && s.queue.getOrNull(s.index + 1) != null) prefetchNext()
     }
@@ -1041,6 +1088,7 @@ class PlayerController(
 
     private fun loadCurrent(startMs: Long, playWhenReady: Boolean, startAt: (() -> Long)? = null) {
         val track = _state.value.current ?: return
+        if (noRecord != track.key) noRecord = null
         userPaused = !playWhenReady
         endWatch = null
         remote?.let { r ->
@@ -1098,7 +1146,7 @@ class PlayerController(
                         if (!playWhenReady && play) extSend(ex, "play")
                         if (at != null) extSend(ex, "seek", at)
                         _state.update { it.copy(positionMs = at ?: startMs, isPlaying = play, isBuffering = false, externalName = ex.name) }
-                        if (play) library.recordPlay(track)
+                        if (play && noRecord != track.key) library.recordPlay(track)
                         watchExternal(ex, track, run.map { it.id })
                         val s = _state.value
                         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) fetchRadio(track, replace = false)
@@ -1124,7 +1172,7 @@ class PlayerController(
                 pendingStartMs = null
                 // VLC fires no buffering event for a paused start: don't leave the spinner on
                 _state.update { it.copy(positionMs = start, isBuffering = if (play) it.isBuffering else false) }
-                if (play) library.recordPlay(track)
+                if (play && noRecord != track.key) library.recordPlay(track)
                 prefetchNext()
                 val s = _state.value
                 if (settings.value.autoplayRadio && !synced && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) {
@@ -1147,22 +1195,14 @@ class PlayerController(
     // An instrumental plays under the original track: its loudness is its own.
     private fun ResolvedStream.forAudio(src: Track, shown: Track) = if (src.key == shown.key) this else copy(levelKey = src.key)
 
-    private val loudness = LoudnessMemory({ FileStore.read(LOUDNESS_FILE) }, { FileStore.write(LOUDNESS_FILE, it) })
-    private var loudnessSave: Job? = null
 
     // Even loudness: measured songs are remembered, so next time they start at the right level.
     private fun setUpLoudness() {
         EvenLoudness.enabled = settings.value.has(Feature.EVEN_LOUDNESS)
         EvenLoudness.memory = loudness
-        EvenLoudness.onMeasured = { key, lufs, peak ->
-            scope.launch {
-                loudness.put(key, lufs, peak)
-                if (loudnessSave?.isActive != true) loudnessSave = scope.launch {
-                    delay(10_000)
-                    withContext(Dispatchers.Default) { loudness.flush() }
-                }
-            }
-        }
+        loudness.changed = { loudnessSave.schedule() }
+        scope.launch(Dispatchers.Default) { loudness.warm() }
+        EvenLoudness.onMeasured = { key, lufs, peak -> scope.launch { loudness.put(key, lufs, peak) } }
     }
 
     // Crossfade: the next song starts on a second player under the last [len] ms of this one.
@@ -1205,7 +1245,12 @@ class PlayerController(
             engine.clearNext()
             return
         }
-        val stream = readyStream(next) ?: return
+        val stream = readyStream(next)
+        if (stream == null) {
+            // the next song changed but isn't resolved yet: the old one must not take over
+            if (armedKey != null) { armedKey = null; engine.clearNext() }
+            return
+        }
         armedKey = if (engine.queueNext(stream, next)) next.key else null
     }
 

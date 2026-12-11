@@ -23,7 +23,8 @@ class Blend(private val graph: AppGraph, private val scope: CoroutineScope) {
         }
     }
 
-    private fun picks(): List<Track> {
+    /** Our most played songs; also the songs in Music DNA. */
+    fun picks(): List<Track> {
         val top = graph.library.mostPlayed(25)
         return if (top.size >= 10) top else (top + graph.library.state.value.history.map { it.track }).distinctBy { it.key }.take(25)
     }

@@ -237,7 +237,8 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             r.status.value to r.bodyAsText()
         }
 
-    private suspend fun rest(method: HttpMethod, path: String, body: JsonElement? = null, prefer: String? = null): JsonElement? {
+    /** PostgREST call as the signed-in user (also used by [Social]). */
+    internal suspend fun rest(method: HttpMethod, path: String, body: JsonElement? = null, prefer: String? = null): JsonElement? {
         var (code, text) = raw(method, "$URL/rest/v1/$path", token(), body?.toString(), prefer)
         if (code == 401) {
             authLock.withLock { _state.value.session?.let { saveSession(it.copy(expiresAt = 0)) } }

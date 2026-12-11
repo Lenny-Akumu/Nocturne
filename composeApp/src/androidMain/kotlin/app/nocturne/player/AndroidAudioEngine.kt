@@ -20,7 +20,12 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import android.os.Handler
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import app.nocturne.AppGraph
@@ -76,6 +81,28 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         val proc = FxAudioProcessor().also(::copyFx)
         val p = ExoPlayer.Builder(ctx)
             .setRenderersFactory(object : DefaultRenderersFactory(ctx) {
+                // gapless: the next song's loudness switches in the moment its first audio reaches our processor
+                override fun buildAudioRenderers(
+                    context: Context,
+                    extensionRendererMode: Int,
+                    mediaCodecSelector: MediaCodecSelector,
+                    enableDecoderFallback: Boolean,
+                    audioSink: AudioSink,
+                    eventHandler: Handler,
+                    eventListener: AudioRendererEventListener,
+                    out: ArrayList<Renderer>,
+                ) {
+                    val from = out.size
+                    super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out)
+                    val i = (from until out.size).firstOrNull { out[it].javaClass == MediaCodecAudioRenderer::class.java } ?: return
+                    out[i] = object : MediaCodecAudioRenderer(context, getCodecAdapterFactory(), mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink) {
+                        override fun onProcessedStreamChange() {
+                            super.onProcessedStreamChange()
+                            proc.streamChanged()
+                        }
+                    }
+                }
+
                 override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
@@ -130,6 +157,17 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         override fun seekToNextMediaItem() = controller.next()
         override fun seekToPrevious() = controller.previous()
         override fun seekToPreviousMediaItem() = controller.previous()
+        // a queue tap on the readied song: the controller moves on, not ExoPlayer's own playlist
+        override fun seekTo(mediaItemIndex: Int, positionMs: Long) = when {
+            mediaItemIndex == p.currentMediaItemIndex -> super.seekTo(mediaItemIndex, positionMs)
+            mediaItemIndex > p.currentMediaItemIndex -> controller.next()
+            else -> controller.previous()
+        }
+        override fun seekToDefaultPosition(mediaItemIndex: Int) = when {
+            mediaItemIndex == p.currentMediaItemIndex -> super.seekToDefaultPosition(mediaItemIndex)
+            mediaItemIndex > p.currentMediaItemIndex -> controller.next()
+            else -> controller.previous()
+        }
 
         override fun play() {
             if (p.mediaItemCount == 0 || p.playbackState == Player.STATE_IDLE) controller.resume() else super.play()
@@ -169,7 +207,8 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             if (p !== exo || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
             val t = queued?.takeIf { it.key == mediaItem?.mediaId } ?: return
             queued = null
-            fxOf[p]?.level = queuedLevel
+            // normally switched already, when its audio reached the processor
+            fxOf[p]?.streamChanged()
             // the finished one goes, so the playlist only ever holds what plays now
             p.currentMediaItemIndex.takeIf { it > 0 }?.let { p.removeMediaItems(0, it) }
             listener?.onAdvanced(t)
@@ -240,19 +279,19 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     // gapless: the next song sits in the same player's playlist, ExoPlayer moves on to it without a gap
     private var queued: Track? = null
-    private var queuedLevel: TrackLevel? = null
 
     override fun queueNext(stream: ResolvedStream, track: Track): Boolean = runCatching {
         if (exo.mediaItemCount == 0) return false
         clearNext()
         exo.addMediaItem(item(stream, track))
-        queuedLevel = EvenLoudness.levelFor(stream, track)
+        fxOf[exo]?.readyNext(EvenLoudness.levelFor(stream, track))
         queued = track
         true
     }.getOrDefault(false)
 
     override fun clearNext() {
         queued = null
+        fxOf[exo]?.readyNext(null)
         val p = exo
         val after = p.currentMediaItemIndex + 1
         if (p.mediaItemCount > after) runCatching { p.removeMediaItems(after, p.mediaItemCount) }

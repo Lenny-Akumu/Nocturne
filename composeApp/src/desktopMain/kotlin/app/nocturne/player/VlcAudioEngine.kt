@@ -133,9 +133,9 @@ class VlcAudioEngine : AudioEngine {
         override fun finished(mediaPlayer: MediaPlayer) {
             // gapless: the readied song takes over (when the drain didn't hand off already)
             val handed = synchronized(handLock) {
-                if (draining?.p === mediaPlayer) draining = null
+                if (draining?.p === mediaPlayer) { draining = null; trimLater() }
                 if (mediaPlayer !== player || stale) return
-                handOff(deck ?: return)
+                handOff(deck ?: return, ended = true)
             }
             if (handed) return
             playing = false
@@ -150,6 +150,8 @@ class VlcAudioEngine : AudioEngine {
 
         override fun lengthChanged(mediaPlayer: MediaPlayer, newLength: Long) {
             if (mediaPlayer === player && !stale) length = newLength.coerceAtLeast(0)
+            // the readied song learns its length before it plays; handOff applies it
+            else readied.get()?.takeIf { it.deck.p === mediaPlayer && newLength > 0 }?.length = newLength
         }
 
         override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
@@ -157,6 +159,8 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun error(mediaPlayer: MediaPlayer) {
+            // the readied song can't play: no handoff, the song after this one loads the normal way
+            readied.get()?.takeIf { it.deck.p === mediaPlayer }?.bad = true
             if (mediaPlayer !== player || stale) return
             playing = false
             listener?.onError(IllegalStateException("VLC could not play this stream"))
@@ -330,7 +334,11 @@ class VlcAudioEngine : AudioEngine {
     }
 
     // Gapless: the next song waits, opened and paused, on a spare deck; it starts the moment this one ends.
-    private val readied = java.util.concurrent.atomic.AtomicReference<Pair<Deck, Track>?>(null)
+    private inner class Readied(val deck: Deck, val track: Track) {
+        @Volatile var length = 0L
+        @Volatile var bad = false
+    }
+    private val readied = java.util.concurrent.atomic.AtomicReference<Readied?>(null)
     // the deck whose last bit of audio still plays out after a handoff
     @Volatile private var draining: Deck? = null
     private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "vlc-handoff").apply { isDaemon = true } }
@@ -340,13 +348,16 @@ class VlcAudioEngine : AudioEngine {
         if (ready.count > 0) return false
         val cur = deck ?: return false
         clearNext()
-        val d = decks.firstOrNull { it !== cur && it !== old && it !== draining } ?: newDeck() ?: return false
+        val d = synchronized(this) {
+            val d = freeDeck(cur) ?: return false
+            readied.set(Readied(d, track))
+            d
+        }
         val rate = speed
         val gain = gainOf(level).coerceIn(0f, 2f)
         val options = arrayOf(":http-user-agent=${InnerTube.USER_AGENT}", ":meta-title=${track.title}")
         d.sink.held = true
         d.dsp.song = EvenLoudness.levelFor(stream, track)
-        readied.set(d to track)
         d.p.submit {
             runCatching {
                 d.sink.stage.speed = rate
@@ -363,31 +374,39 @@ class VlcAudioEngine : AudioEngine {
     override fun clearNext() {
         handOffTask?.cancel(false)
         handOffTask = null
-        val (d, _) = readied.getAndSet(null) ?: return
+        val r = readied.getAndSet(null) ?: return
+        val d = r.deck
         d.p.submit { runCatching { d.p.controls().stop() }; d.sink.flush() }
     }
 
     private fun scheduleHandOff(queuedMs: Long) {
         val from = deck ?: return
-        if (readied.get() == null) return
+        if (readied.get()?.bad != false) return
         val wait = (queuedMs - HANDOFF_LEAD_MS).coerceAtLeast(0)
         handOffTask = runCatching { timer.schedule(Runnable { handOff(from) }, wait, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
     }
 
     private val handLock = Any()
 
-    /** Swaps to the readied deck and starts it; false when nothing is readied for [from]. */
-    private fun handOff(from: Deck): Boolean = synchronized(handLock) {
+    /** Swaps to the readied deck and starts it; false when nothing (playable) is readied for [from]. [ended]: [from] has played out. */
+    private fun handOff(from: Deck, ended: Boolean = false): Boolean = synchronized(handLock) {
         if (deck !== from) return false
-        val (d, track) = readied.getAndSet(null) ?: return false
+        val r = readied.getAndSet(null) ?: return false
         handOffTask = null
+        val d = r.deck
+        val track = r.track
+        if (r.bad) {
+            d.p.submit { runCatching { d.p.controls().stop() }; d.sink.flush() }
+            return false
+        }
         trackStartedAt = System.currentTimeMillis()
         val my = ++seq
         mediaSeq = my
         time = 0
-        length = track.durationMs
-        ended = false
-        draining = from
+        length = r.length.takeIf { it > 0 } ?: track.durationMs
+        this.ended = false
+        // still playing its last bit only when handed off ahead of the end
+        draining = if (ended) null else from
         deck = d
         d.dsp.volume = gainOf(level).coerceIn(0f, 2f)
         d.sink.held = false
@@ -432,15 +451,42 @@ class VlcAudioEngine : AudioEngine {
         val cur = deck ?: return false
         endOutgoing()
         clearNext()
-        val next = decks.firstOrNull { it !== cur && it !== draining } ?: newDeck() ?: return false
-        old = cur
-        deck = next
+        val next = synchronized(this) {
+            val next = freeDeck(cur) ?: return false
+            old = cur
+            deck = next
+            next
+        }
         setVolume(0f) // the controller brings it up from silence
         start(next, stream, track, 0, true)
         return true
     }
 
     @Synchronized private fun spareDeck() { if (decks.size < 2) newDeck() }
+
+    // a deck nobody uses now; a third one only while the last song still drains, trimLater drops it again
+    @Synchronized private fun freeDeck(cur: Deck): Deck? {
+        val busy = readied.get()?.deck
+        return decks.firstOrNull { it !== cur && it !== old && it !== draining && it !== busy } ?: newDeck()
+    }
+
+    private fun trimLater() {
+        runCatching { timer.schedule(Runnable { trim() }, 1, java.util.concurrent.TimeUnit.SECONDS) }
+    }
+
+    // back to two decks once the extra one is idle
+    private fun trim() {
+        val drop = synchronized(this) {
+            val busy = readied.get()?.deck
+            val idle = decks.filter { it !== deck && it !== old && it !== draining && it !== busy }
+            idle.takeLast((decks.size - 2).coerceAtLeast(0)).also { decks.removeAll(it) }
+        }
+        drop.forEach { d ->
+            runCatching { d.p.controls().stop() }
+            runCatching { d.p.release() }
+            d.sink.close()
+        }
+    }
 
     @Synchronized private fun newDeck(): Deck? = runCatching {
         val f = factory ?: return null
@@ -467,6 +513,7 @@ class VlcAudioEngine : AudioEngine {
         val d = old ?: return
         old = null
         d.p.submit { runCatching { d.p.controls().stop() }; d.sink.flush() }
+        trimLater()
     }
 
     override fun play() = async { controls().play() }

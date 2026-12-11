@@ -92,6 +92,7 @@ fun ProfileScreen(padding: PaddingValues) {
                 }
             }
         }
+        item { SocialEntry() }
         item { RecapEntry() }
         item {
             Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {

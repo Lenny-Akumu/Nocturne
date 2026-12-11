@@ -139,6 +139,7 @@ class AppGraph(val engine: AudioEngine) {
     val blend = app.nocturne.party.Blend(this, scope)
     val sync = app.nocturne.sync.DeviceSync(this, scope)
     val cloud = app.nocturne.data.Cloud(this, scope)
+    val social = app.nocturne.data.Social(this, scope)
     val dailyMixes = app.nocturne.data.DailyMixes(this)
     val downloads = app.nocturne.data.Downloads(scope) { t -> provider(t.source).stream(t, settings.value.downloadQuality) }.also { d ->
         player.localOverride = { t -> d.uriFor(t) }
@@ -154,6 +155,7 @@ class AppGraph(val engine: AudioEngine) {
         scope.launch { kotlinx.coroutines.delay(4000); runCatching { app.nocturne.data.Recaps.archive(library) } }
         scope.launch { runCatching { app.nocturne.data.LinkedPlaylists.loop(this@AppGraph) } }
         cloud.start()
+        social.start()
         app.nocturne.data.AppLog.i("app", "start · " + app.nocturne.data.Errors.info())
         scope.launch { kotlinx.coroutines.delay(2500); app.nocturne.data.Errors.checkLastCrash() }
         // launcher icon follows the setting after an update changed its default
