@@ -807,5 +807,8 @@ internal object Fr {
         "%s downloaded" to "%s téléchargés",
         "Offline · %s downloaded songs" to "Hors ligne · %s titres téléchargés",
         "Offline · saved copy, songs need a connection" to "Hors ligne · copie enregistrée, les titres nécessitent une connexion",
+        "Only a 30-second preview is available, not the full song" to "Seul un aperçu de 30 secondes est disponible, pas le titre complet",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Recherche, albums et artistes. Les titres sont lus en entier via YouTube Music ; sans correspondance, l’aperçu de 30 secondes est lu.",
+        "Radio" to "Radio",
     )
 }

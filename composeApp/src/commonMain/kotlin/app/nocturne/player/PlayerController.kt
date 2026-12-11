@@ -955,7 +955,8 @@ class PlayerController(
                 }
             }.also { inFlight[key] = it }
         return try {
-            pending.await().also { streamCache[key] = CachedStream(it, nowMillis()); saveStreams() }
+            // previews aren't kept: their links expire and the full song may turn up next time
+            pending.await().also { if (!it.preview) { streamCache[key] = CachedStream(it, nowMillis()); saveStreams() } }
         } finally {
             if (inFlight[key] === pending && !pending.isActive) inFlight.remove(key)
         }

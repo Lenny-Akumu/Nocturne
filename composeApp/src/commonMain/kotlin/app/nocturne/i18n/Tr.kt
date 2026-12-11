@@ -807,5 +807,8 @@ internal object Tr {
         "%s downloaded" to "%s indirildi",
         "Offline · %s downloaded songs" to "Çevrimdışı · %s indirilen şarkı",
         "Offline · saved copy, songs need a connection" to "Çevrimdışı · kayıtlı kopya, şarkılar için bağlantı gerekli",
+        "Only a 30-second preview is available, not the full song" to "Yalnızca 30 saniyelik önizleme var, şarkının tamamı yok",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Arama, albümler ve sanatçılar. Şarkılar YouTube Music üzerinden tam çalar; eşleşme yoksa 30 saniyelik önizleme çalar.",
+        "Radio" to "Radyo",
     )
 }

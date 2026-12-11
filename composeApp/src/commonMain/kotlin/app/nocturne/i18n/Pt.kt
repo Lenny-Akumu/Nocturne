@@ -807,5 +807,8 @@ internal object Pt {
         "%s downloaded" to "%s baixadas",
         "Offline · %s downloaded songs" to "Offline · %s músicas baixadas",
         "Offline · saved copy, songs need a connection" to "Offline · cópia salva, as músicas precisam de conexão",
+        "Only a 30-second preview is available, not the full song" to "Só há uma prévia de 30 segundos, não a música completa",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Busca, álbuns e artistas. As músicas tocam completas pelo YouTube Music; sem correspondência, toca a prévia de 30 segundos.",
+        "Radio" to "Rádio",
     )
 }

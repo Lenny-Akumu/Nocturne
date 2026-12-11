@@ -26,7 +26,8 @@ class DeezerProvider(
 ) : PreviewCatalog(youtube) {
     override val source = Source.DEEZER
 
-    private val previews = app.nocturne.data.Lru<String, String>(3000)
+    // preview links expire (hdnea=exp=…), so each one remembers when it was seen
+    private val previews = app.nocturne.data.Lru<String, Pair<String, Long>>(3000)
     private val isrcs = app.nocturne.data.Lru<String, String>(2000)
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -39,7 +40,7 @@ class DeezerProvider(
     }
 
     private fun keep(items: List<JsonElement>) {
-        items.forEach { e -> val id = e.path("id").num?.toString() ?: return@forEach; e.path("preview").str?.takeIf { it.isNotBlank() }?.let { previews[id] = it } }
+        items.forEach { e -> val id = e.path("id").num?.toString() ?: return@forEach; e.path("preview").str?.takeIf { it.isNotBlank() }?.let { previews[id] = it to app.nocturne.nowMillis() } }
     }
 
     private fun tracksOf(items: List<JsonElement>, album: JsonElement? = null): List<Track> =
@@ -103,11 +104,14 @@ class DeezerProvider(
     }
 
     private suspend fun full(track: Track): JsonElement = get("track/${track.id}").also { t ->
-        t.path("preview").str?.takeIf { it.isNotBlank() }?.let { previews[track.id] = it }
+        t.path("preview").str?.takeIf { it.isNotBlank() }?.let { previews[track.id] = it to app.nocturne.nowMillis() }
         t.path("isrc").str?.let { isrcs[track.id] = it }
     }
 
-    override suspend fun previewUrl(track: Track): String? = previews[track.id] ?: full(track).path("preview").str
+    override suspend fun previewUrl(track: Track): String? {
+        previews[track.id]?.let { (url, at) -> if (fresh(url, at, app.nocturne.nowMillis())) return url }
+        return full(track).path("preview").str?.takeIf { it.isNotBlank() }
+    }
 
     override suspend fun isrc(track: Track): String? = isrcs[track.id] ?: full(track).path("isrc").str
 
@@ -121,10 +125,10 @@ class DeezerProvider(
         )
     }
 
-    override fun canOpen(url: String) = parseLink(url) != null
+    override fun canOpen(url: String) = parseLink(url) != null || isShortLink(url)
 
     override suspend fun open(url: String): MediaEntry? {
-        val (type, id) = parseLink(url) ?: return null
+        val (type, id) = parseLink(url) ?: (if (isShortLink(url)) expand(url)?.let { parseLink(it) } else null) ?: return null
         return when (type) {
             "track" -> parseTrack(full(Track(id, source, "")))?.let { MediaEntry.Song(it) }
             "album" -> MediaEntry.Collection(CollectionRef(id, source, CollectionType.ALBUM, "Album"))
@@ -133,7 +137,23 @@ class DeezerProvider(
         }
     }
 
+    /** Where a share link (deezer.page.link, link.deezer.com/s/…) leads: the redirect's end, or a deezer.com link in the page. */
+    private suspend fun expand(url: String): String? = runCatching {
+        val r = http.get(url.trim().let { if ("://" in it) it else "https://$it" })
+        val end = r.call.request.url.toString()
+        if (parseLink(end) != null) end else linkIn(r.bodyAsText())
+    }.getOrNull()
+
     companion object {
+        private const val PREVIEW_MAX_AGE = 60 * 60_000L
+
+        /** Whether a preview link seen at [savedAt] still works: not past its exp= time (with a minute to spare) nor older than an hour. */
+        fun fresh(url: String, savedAt: Long, now: Long): Boolean {
+            if (now - savedAt > PREVIEW_MAX_AGE) return false
+            val exp = Regex("exp(?:=|%3D)(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull() ?: return true
+            return exp * 1000 - now > 60_000
+        }
+
         /** [album] fills in what an album's own track list leaves out. */
         fun parseTrack(e: JsonElement?, album: JsonElement? = null): Track? {
             if (e.path("type").str.let { it != null && it != "track" }) return null
@@ -188,6 +208,12 @@ class DeezerProvider(
                 e.path("picture_xl").str ?: e.path("picture_big").str,
             )
         }
+
+        fun isShortLink(url: String) = "deezer.page.link/" in url || "link.deezer.com/s/" in url
+
+        /** First deezer.com link to a track, album, playlist or artist in a page. */
+        fun linkIn(html: String): String? =
+            Regex("https?://(?:www\\.)?deezer\\.com/[^\"'\\s<>]+").findAll(html).map { it.value }.firstOrNull { parseLink(it) != null }
 
         /** ("track" | "album" | "playlist" | "artist", id) from a deezer.com link. */
         fun parseLink(url: String): Pair<String, String>? {

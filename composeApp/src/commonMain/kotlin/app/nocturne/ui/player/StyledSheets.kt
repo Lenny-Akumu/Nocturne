@@ -82,6 +82,8 @@ private val GGreen = Color(0xFFB8BB26)
 private val GAqua = Color(0xFF8EC07C)
 private val GOrange get() = app.nocturne.ui.theme.StyledColors.accent ?: Color(0xFFFE8019)
 private val GRed = Color(0xFFFB4934)
+// text on the Arch menus, which stay dark in the light theme too
+private val GFg = Color(0xFFEBDBB2)
 private val GBg get() = app.nocturne.ui.theme.StyledColors.background ?: Color(0xFF1D2021)
 private val GBg1 get() = app.nocturne.ui.theme.StyledColors.card ?: Color(0xFF3C3836)
 private val TBase get() = app.nocturne.ui.theme.StyledColors.background ?: Color(0xFF1E1E2E)
@@ -758,7 +760,6 @@ internal fun StyledMenuFrame(style: DesignStyle, onDismiss: () -> Unit, content:
 
 @Composable
 internal fun StyledMenuHeader(style: DesignStyle, track: app.nocturne.model.Track, trailing: (@Composable () -> Unit)? = null) {
-    val cs = MaterialTheme.colorScheme
     val (accent, sub) = when (style) {
         DesignStyle.LINUX -> Color.White to Color.White.copy(alpha = 0.6f)
         DesignStyle.ARCH -> GYellow to GAqua
@@ -776,14 +777,13 @@ internal fun StyledMenuHeader(style: DesignStyle, track: app.nocturne.model.Trac
     }
     when (style) {
         DesignStyle.LINUX -> Box(Modifier.fillMaxWidth().padding(bottom = 6.dp).height(1.dp).background(Color.White.copy(alpha = 0.1f)))
-        DesignStyle.ARCH -> Text("─".repeat(48), color = cs.onSurfaceVariant, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+        DesignStyle.ARCH -> Text("─".repeat(48), color = GFg.copy(alpha = 0.45f), maxLines = 1, style = MaterialTheme.typography.bodySmall)
         else -> Box(Modifier.fillMaxWidth().padding(bottom = 4.dp).height(1.dp).background(TSurface))
     }
 }
 
 @Composable
 internal fun StyledMenuRow(style: DesignStyle, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, destructive: Boolean, onClick: () -> Unit) {
-    val cs = MaterialTheme.colorScheme
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     when (style) {
@@ -800,7 +800,7 @@ internal fun StyledMenuRow(style: DesignStyle, icon: androidx.compose.ui.graphic
         }
         DesignStyle.ARCH -> Row(Modifier.fillMaxWidth().background(if (hovered) GBg1 else Color.Transparent).hoverable(hover).clickable(onClick = onClick).padding(vertical = 3.dp)) {
             Text(if (hovered) "> " else "  ", color = GYellow, style = MaterialTheme.typography.bodyMedium)
-            Text(label.lowercase(), color = if (destructive) GRed else if (hovered) GYellow else cs.onSurface, style = MaterialTheme.typography.bodyMedium)
+            Text(label.lowercase(), color = if (destructive) GRed else if (hovered) GYellow else GFg, style = MaterialTheme.typography.bodyMedium)
         }
         else -> Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (hovered) TSurface else Color.Transparent).hoverable(hover).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 5.dp),
@@ -820,13 +820,13 @@ private class QuickLook(val bg: Color, val border: Color?, val shape: androidx.c
 @Composable
 private fun quickLook(style: DesignStyle, hovered: Boolean): QuickLook = when (style) {
     DesignStyle.LINUX -> QuickLook(Color.White.copy(alpha = if (hovered) 0.14f else 0.08f), null, RoundedCornerShape(14.dp), LPink, Color.White, false)
-    DesignStyle.ARCH -> QuickLook(if (hovered) GBg1 else Color.Transparent, if (hovered) GYellow else GBg1, androidx.compose.ui.graphics.RectangleShape, GYellow, MaterialTheme.colorScheme.onSurface, true)
+    DesignStyle.ARCH -> QuickLook(if (hovered) GBg1 else Color.Transparent, if (hovered) GYellow else GBg1, androidx.compose.ui.graphics.RectangleShape, GYellow, GFg, true)
     else -> QuickLook(if (hovered) TSurface else Color.Transparent, TSurface, RoundedCornerShape(6.dp), TPink, Color(0xFFCDD6F4), true)
 }
 
 /** A big quick-action button (icon over label) for the track menu, per design. */
 @Composable
-internal fun StyledQuickTile(style: DesignStyle, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun StyledQuickTile(style: DesignStyle, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, text: androidx.compose.ui.text.TextStyle, modifier: Modifier, onClick: () -> Unit) {
     val hover = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val k = quickLook(style, hovered)
@@ -837,7 +837,7 @@ internal fun StyledQuickTile(style: DesignStyle, icon: androidx.compose.ui.graph
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         app.nocturne.ui.kit.Icon(icon, null, Modifier.size(22.dp), tint = k.icon)
-        Text(if (k.lower) label.lowercase() else label, color = k.text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(if (k.lower) label.lowercase() else label, color = k.text, style = text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

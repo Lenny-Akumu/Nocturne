@@ -807,5 +807,8 @@ internal object Ja {
         "%s downloaded" to "%s曲ダウンロード済み",
         "Offline · %s downloaded songs" to "オフライン · ダウンロード済み%s曲",
         "Offline · saved copy, songs need a connection" to "オフライン · 保存済みのコピー、曲の再生には接続が必要です",
+        "Only a 30-second preview is available, not the full song" to "30秒プレビューしかなく、フルバージョンはありません",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "検索、アルバム、アーティスト。曲はYouTube Music経由でフル再生され、一致がない場合は30秒プレビューを再生します。",
+        "Radio" to "ラジオ",
     )
 }

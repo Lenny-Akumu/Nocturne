@@ -807,5 +807,8 @@ internal object Ko {
         "%s downloaded" to "%s곡 다운로드됨",
         "Offline · %s downloaded songs" to "오프라인 · 다운로드한 곡 %s개",
         "Offline · saved copy, songs need a connection" to "오프라인 · 저장된 사본, 곡 재생에는 연결이 필요합니다",
+        "Only a 30-second preview is available, not the full song" to "전체 곡이 아닌 30초 미리듣기만 있습니다",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "검색, 앨범, 아티스트. 곡은 YouTube Music으로 전체 재생되며, 일치하는 곡이 없으면 30초 미리듣기가 재생됩니다.",
+        "Radio" to "라디오",
     )
 }

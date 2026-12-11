@@ -30,11 +30,15 @@ class AppleMusicProvider(
     private val previews = app.nocturne.data.Lru<String, String>(3000)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private fun store() = country().trim().lowercase().takeIf { it.length == 2 } ?: "us"
+    // storefronts of things opened from a link (an album only sold in Japan is only found in "jp")
+    private val stores = app.nocturne.data.Lru<String, String>(500)
 
-    private suspend fun get(path: String): JsonElement {
+    private fun store() = country().trim().lowercase().takeIf { it.length == 2 } ?: "us"
+    private fun storeFor(id: String) = stores[id] ?: store()
+
+    private suspend fun get(path: String, store: String = store()): JsonElement {
         val sep = if ('?' in path) '&' else '?'
-        val r = http.get("https://itunes.apple.com/$path${sep}country=${store()}&media=music")
+        val r = http.get("https://itunes.apple.com/$path${sep}country=$store&media=music")
         if (!r.status.isSuccess()) throw SourceUnavailableException("Apple Music: ${r.status}")
         return json.parseToJsonElement(r.bodyAsText())
     }
@@ -59,8 +63,8 @@ class AppleMusicProvider(
 
     override suspend fun collection(ref: CollectionRef): CollectionPage = when (ref.type) {
         CollectionType.ALBUM -> {
-            val j = get("lookup?id=${ref.id}&entity=song&limit=200")
-            val tracks = parseTracks(j).also { remember(j) }
+            val j = get("lookup?id=${ref.id}&entity=song&limit=200", storeFor(ref.id))
+            val tracks = parseTracks(j).also { remember(j); keepStore(ref.id, it) }
             val head = parseAlbums(j).firstOrNull()
             CollectionPage(
                 (head ?: ref).copy(id = ref.id, subtitle = head?.subtitle ?: ref.subtitle, artworkUrl = head?.artworkUrl ?: ref.artworkUrl),
@@ -69,9 +73,10 @@ class AppleMusicProvider(
             )
         }
         CollectionType.ARTIST -> {
-            val songs = get("lookup?id=${ref.id}&entity=song&limit=50")
-            val albums = runCatching { parseAlbums(get("lookup?id=${ref.id}&entity=album&limit=50")) }.getOrDefault(emptyList())
-            val tracks = parseTracks(songs).also { remember(songs) }
+            val songs = get("lookup?id=${ref.id}&entity=song&limit=50", storeFor(ref.id))
+            val albums = runCatching { parseAlbums(get("lookup?id=${ref.id}&entity=album&limit=50", storeFor(ref.id))) }.getOrDefault(emptyList())
+            val tracks = parseTracks(songs).also { remember(songs); keepStore(ref.id, it) }
+            albums.forEach { a -> stores[ref.id]?.let { stores[a.id] = it } }
             val name = songs.path("results").arr?.firstOrNull { it.path("wrapperType").str == "artist" }.path("artistName").str ?: ref.title
             val genre = songs.path("results").arr?.firstOrNull { it.path("wrapperType").str == "artist" }.path("primaryGenreName").str
             CollectionPage(
@@ -85,10 +90,16 @@ class AppleMusicProvider(
     }
 
     override suspend fun previewUrl(track: Track): String? =
-        previews[track.id] ?: get("lookup?id=${track.id}").path("results", 0, "previewUrl").str?.also { previews[track.id] = it }
+        previews[track.id] ?: get("lookup?id=${track.id}", storeFor(track.id)).path("results", 0, "previewUrl").str?.also { previews[track.id] = it }
+
+    // songs of something opened in another storefront are looked up there too
+    private fun keepStore(parent: String, tracks: List<Track>) {
+        val sf = stores[parent] ?: return
+        tracks.forEach { stores[it.id] = sf }
+    }
 
     override suspend fun details(track: Track): TrackDetails? {
-        val r = get("lookup?id=${track.id}").path("results", 0) ?: return null
+        val r = get("lookup?id=${track.id}", storeFor(track.id)).path("results", 0) ?: return null
         return TrackDetails(
             released = r.path("releaseDate").str?.take(10),
             genre = r.path("primaryGenreName").str,
@@ -97,12 +108,13 @@ class AppleMusicProvider(
         )
     }
 
-    override fun canOpen(url: String) = "music.apple.com/" in url || "itunes.apple.com/" in url && "/album/" in url
+    override fun canOpen(url: String) = parseLink(url) != null
 
     override suspend fun open(url: String): MediaEntry? {
         val link = parseLink(url) ?: return null
+        storefront(url)?.let { stores[link.second] = it }
         return when (link.first) {
-            "song" -> parseTracks(get("lookup?id=${link.second}")).firstOrNull()?.let { MediaEntry.Song(it) }
+            "song" -> parseTracks(get("lookup?id=${link.second}", storeFor(link.second))).firstOrNull()?.let { MediaEntry.Song(it) }
             "album" -> MediaEntry.Collection(CollectionRef(link.second, source, CollectionType.ALBUM, "Album"))
             "artist" -> MediaEntry.Collection(CollectionRef(link.second, source, CollectionType.ARTIST, "Artist"))
             else -> null
@@ -154,12 +166,18 @@ class AppleMusicProvider(
             )
         }
 
-        /** ("song" | "album" | "artist", id) from a music.apple.com link. */
+        /** ("song" | "album" | "artist", id) from a music.apple.com link; null for what the public API can't open (playlists, stations). */
         fun parseLink(url: String): Pair<String, String>? {
             val u = url.trim()
+            if ("music.apple.com/" !in u && "itunes.apple.com/" !in u) return null
+            if (Regex("/(playlist|station|curator|music-video|room)/").containsMatchIn(u)) return null
             Regex("[?&]i=(\\d+)").find(u)?.let { return "song" to it.groupValues[1] }
             val m = Regex("/(song|album|artist)/(?:[^/?#]+/)?(?:id)?(\\d+)").find(u) ?: return null
             return m.groupValues[1] to m.groupValues[2]
         }
+
+        /** The storefront ("us", "jp"…) a link points into, if it names one. */
+        fun storefront(url: String): String? =
+            Regex("(?:music|itunes)\\.apple\\.com/([a-z]{2})(?:/|$|\\?)").find(url.trim().lowercase())?.groupValues?.get(1)
     }
 }

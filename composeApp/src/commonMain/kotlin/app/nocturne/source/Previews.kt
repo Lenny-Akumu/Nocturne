@@ -39,14 +39,24 @@ abstract class PreviewCatalog(private val youtube: YouTubeMusicProvider) : Music
 
     protected open val previewMime = "audio/mpeg"
 
+    protected open suspend fun findMatch(track: Track, isrc: String?): Track? =
+        youtube.bestMatch(track.title, track.artists.firstOrNull()?.name.orEmpty(), track.durationMs, track.artists.map { it.name }, isrc)
+
     suspend fun match(track: Track): Track? {
         matches[track.key]?.let { return it }
         // don't search again for a song that just had no match
         misses[track.key]?.let { if (app.nocturne.nowMillis() - it < 10 * 60_000) return null }
-        val code = runCatching { kotlinx.coroutines.withTimeout(4_000) { isrc(track) } }.getOrNull()
-        val m = runCatching {
-            youtube.bestMatch(track.title, track.artists.firstOrNull()?.name.orEmpty(), track.durationMs, track.artists.map { it.name }, code)
-        }.getOrNull()
+        val code = try {
+            kotlinx.coroutines.withTimeout(4_000) { isrc(track) }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) { null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        val m = try {
+            findMatch(track, code)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // a network hiccup isn't "no match": try again next time
+            return null
+        }
         if (m == null) misses[track.key] = app.nocturne.nowMillis() else matches[track.key] = m
         return m
     }
@@ -60,7 +70,7 @@ abstract class PreviewCatalog(private val youtube: YouTubeMusicProvider) : Music
         val preview = runCatching { previewUrl(track) }.getOrNull()?.takeIf { it.isNotBlank() }
             ?: throw SourceUnavailableException(app.nocturne.i18n.t("No exact copy of “%s” to play", track.title))
         Previews.mark(track, true)
-        return ResolvedStream(preview, mimeType = previewMime)
+        return ResolvedStream(preview, mimeType = previewMime, preview = true)
     }
 
     override suspend fun related(track: Track): List<Track> = match(track)?.let { youtube.related(it) }.orEmpty()

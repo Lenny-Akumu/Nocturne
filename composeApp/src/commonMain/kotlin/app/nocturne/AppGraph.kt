@@ -48,7 +48,8 @@ class AppGraph(val engine: AudioEngine) {
         }
     }
     init {
-        // one time: Apple Music and Deezer on for everyone, then the user's choice wins
+        // one time: Apple Music and Deezer on for everyone, then the user's choice wins.
+        // Both stay per device (never synced), so this can't undo an opt-out made on another device.
         if (!settings.value.catalogSourcesAdded) settings.update {
             it.copy(enabledSources = it.enabledSources + Source.APPLE_MUSIC + Source.DEEZER, catalogSourcesAdded = true)
         }

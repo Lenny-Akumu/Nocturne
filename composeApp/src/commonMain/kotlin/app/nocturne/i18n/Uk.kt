@@ -1590,5 +1590,7 @@ internal object Uk {
         "%s downloaded" to "%s завантажено",
         "Offline · %s downloaded songs" to "Офлайн · %s завантажених пісень",
         "Offline · saved copy, songs need a connection" to "Офлайн · збережена копія, пісням потрібен інтернет",
+        "Only a 30-second preview is available, not the full song" to "Доступне лише 30-секундне прев’ю, а не повна пісня",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Пошук, альбоми й артисти. Пісні грають повністю через YouTube Music, а якщо збігу нема — 30-секундне прев’ю.",
     )
 }

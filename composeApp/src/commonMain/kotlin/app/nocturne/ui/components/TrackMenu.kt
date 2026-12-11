@@ -193,7 +193,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     QuickTrackMenu(
                         track, liked, like.onClick,
                         quick = listOf(playNext, addToQueue, addToPlaylist, MenuAction(Icons.Rounded.Radio, "Radio", onClick = startRadio)),
-                        rows = extras + listOfNotNull(suggest) + artists.map { a -> MenuAction(Icons.Rounded.Person, a.name, raw = true) { goArtist(a) } } +
+                        rows = extras + listOfNotNull(suggest) + artists.map { a -> MenuAction(Icons.Rounded.Person, t("Go to %s", a.name), raw = true) { goArtist(a) } } +
                             listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink) + removals,
                         notInterested = notInterested,
                     )

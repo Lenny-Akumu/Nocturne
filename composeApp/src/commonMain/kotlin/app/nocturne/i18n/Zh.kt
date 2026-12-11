@@ -807,5 +807,8 @@ internal object Zh {
         "%s downloaded" to "已下载 %s 首",
         "Offline · %s downloaded songs" to "离线 · 已下载 %s 首歌曲",
         "Offline · saved copy, songs need a connection" to "离线 · 已保存的副本，播放歌曲需要网络",
+        "Only a 30-second preview is available, not the full song" to "只有 30 秒试听，没有完整歌曲",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "搜索、专辑和艺人。歌曲通过 YouTube Music 完整播放；没有匹配时播放 30 秒试听。",
+        "Radio" to "电台",
     )
 }

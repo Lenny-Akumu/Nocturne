@@ -66,6 +66,7 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
                     runCatching {
                         val stream = resolve(track)
                         if (stream.isHls) error("Streaming-only track")
+                        if (stream.preview) error(previewOnly())
                         val ext = when {
                             stream.mimeType?.contains("webm") == true -> "webm"
                             stream.mimeType?.contains("mp4") == true || stream.mimeType?.contains("m4a") == true -> "m4a"
@@ -110,6 +111,7 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
                 val (file, ext, temp) = if (have != null) Triple(have.path, have.path.substringAfterLast('.', "m4a"), false) else {
                     val stream = resolve(track)
                     if (stream.isHls) error(app.nocturne.i18n.t("This song can only be streamed"))
+                    if (stream.preview) error(previewOnly())
                     val ext = extFor(stream.mimeType)
                     val tmp = "${downloadsDir()}/export-${track.key.hashCode().toUInt()}.$ext"
                     downloadToFile(stream.url, tmp) { }
@@ -120,6 +122,9 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
             }.onFailure { e -> toast(app.nocturne.i18n.t("Couldn't save the file") + ": " + (e.message ?: "")) }
         }
     }
+
+    // a 30 s preview saved as the song would be worse than nothing
+    private fun previewOnly() = app.nocturne.i18n.t("Only a 30-second preview is available, not the full song")
 
     private fun extFor(mime: String?) = when {
         mime?.contains("webm") == true -> "webm"

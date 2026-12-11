@@ -111,6 +111,8 @@ data class ResolvedStream(
     val loudnessDb: Float? = null,
     /** Track whose loudness this audio has, when it isn't the one being shown (an instrumental). */
     val levelKey: String? = null,
+    /** Only the service's 30 s preview, not the full song. */
+    val preview: Boolean = false,
 )
 
 fun compactCount(n: Long): String = when {

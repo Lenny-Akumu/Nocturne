@@ -80,10 +80,10 @@ class QaShots {
         g.player.playQueue(tracks, 3, 42_000, false, "Late night drive")
 
         val out = File(System.getenv("QA_OUT") ?: "build/qa-shots").apply { mkdirs() }
-        val styles = env("QA_STYLES")?.map { DesignStyle.valueOf(it) } ?: DesignStyle.entries
+        val styles = env("QA_STYLES")?.map { DesignStyle.valueOf(it.uppercase()) } ?: DesignStyle.entries
         val themes = env("QA_THEMES") ?: listOf("dark", "light")
         val wanted = env("QA_SCREENS")
-        val sizes = mapOf("phone" to (412 to 900), "desktop" to (1280 to 800), "tall" to (1280 to 1500), "small" to (960 to 600), "narrow" to (600 to 740), "tablet" to (820 to 1180), "tabletland" to (1180 to 820), "wide" to (1920 to 1080), "squat" to (1280 to 560)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it == "phone" || it == "desktop") }
+        val sizes = mapOf("phone" to (412 to 900), "small-phone" to (320 to 720), "desktop" to (1280 to 800), "tall" to (1280 to 1500), "small" to (960 to 600), "narrow" to (600 to 740), "tablet" to (820 to 1180), "tabletland" to (1180 to 820), "wide" to (1920 to 1080), "squat" to (1280 to 560)).filterKeys { env("QA_SIZES")?.contains(it) ?: (it == "phone" || it == "desktop") }
         for ((sizeName, wh) in sizes) {
             System.getenv("QA_WALL")?.let { app.nocturne.data.AppBackground.set(java.io.File(it).readBytes()) }
             val scene = ImageComposeScene(wh.first, wh.second, Density(1f)) { App() }
