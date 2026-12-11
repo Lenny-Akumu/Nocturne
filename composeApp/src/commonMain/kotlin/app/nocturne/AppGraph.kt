@@ -3,6 +3,7 @@ package app.nocturne
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withTimeout
 import app.nocturne.data.AccountsStore
+import app.nocturne.data.has
 import app.nocturne.data.Library
 import app.nocturne.data.SettingsStore
 import app.nocturne.data.Updater
@@ -59,9 +60,9 @@ class AppGraph(val engine: AudioEngine) {
         }
     }
 
-    private val newPipe = createNewPipeBackend().also {
-        it.init(settings.value.contentLanguage, settings.value.contentCountry)
-    }
+    private val newPipe: app.nocturne.source.NewPipeBackend =
+        if (settings.value.has(app.nocturne.data.Feature.QUICK_START)) app.nocturne.source.BackgroundNewPipe(scope, settings.value.contentLanguage, settings.value.contentCountry)
+        else createNewPipeBackend().also { it.init(settings.value.contentLanguage, settings.value.contentCountry) }
     private val innerTube = InnerTube(
         http,
         locale = { settings.value.contentLanguage to settings.value.contentCountry },

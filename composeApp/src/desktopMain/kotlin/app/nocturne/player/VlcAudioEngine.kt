@@ -1,5 +1,6 @@
 package app.nocturne.player
 
+import app.nocturne.data.enabled
 import app.nocturne.model.ResolvedStream
 import app.nocturne.model.Track
 import app.nocturne.source.InnerTube
@@ -174,8 +175,9 @@ class VlcAudioEngine : AudioEngine {
                 val d = Deck(p, sk)
                 decks += d
                 deck = d
-                // the second deck is ready before the first crossfade, so it never stalls the UI
-                newDeck()
+                // the second deck is ready before the first crossfade, so it never stalls the UI.
+                // Quick start: built after the loads already queued, so the first song doesn't wait for it.
+                if (quickAtBoot()) boot.execute { spareDeck() } else newDeck()
             }
         }
     }
@@ -266,6 +268,7 @@ class VlcAudioEngine : AudioEngine {
         fun close() { runCatching { line?.close() }; line = null }
     }
 
+    override val preloads: Boolean get() = true
     override val positionMs: Long get() = time
     override val outputLatencyMs: Long get() = if (dspActive) sink.queuedMs() else 0L
     override val durationMs: Long get() = length
@@ -309,17 +312,23 @@ class VlcAudioEngine : AudioEngine {
         val rate = speed
         d.sink.vari.target = 1.0
         d.sink.flush()
+        val fast = quick()
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")
             add(":meta-title=${track.title}")
-        }.toTypedArray()
+        }
         ended = false
         d.p.submit {
             runCatching {
                 mediaSeq = my
                 d.p.controls().setRate(rate)
-                if (playWhenReady) d.p.media().play(stream.url, *options) else d.p.media().startPaused(stream.url, *options)
+                when {
+                    playWhenReady -> d.p.media().play(stream.url, *options.toTypedArray())
+                    // vlcj's startPaused waits for the stream and then seeks to 0, losing :start-time
+                    fast -> d.p.media().play(stream.url, *(options + ":start-paused").toTypedArray())
+                    else -> d.p.media().startPaused(stream.url, *options.toTypedArray())
+                }
             }
         }
     }
@@ -336,7 +345,9 @@ class VlcAudioEngine : AudioEngine {
         return true
     }
 
-    private fun newDeck(): Deck? = runCatching {
+    @Synchronized private fun spareDeck() { if (decks.size < 2) newDeck() }
+
+    @Synchronized private fun newDeck(): Deck? = runCatching {
         val f = factory ?: return null
         val sk = Sink(newDsp().also { copySettings(it) })
         // with VLC's own output (no Java Sound line) the second deck plays straight to the system too
@@ -457,6 +468,18 @@ class VlcAudioEngine : AudioEngine {
     companion object {
         @Volatile var systemVlc = false
         const val RATE = 48000
+        /** Tests set this; otherwise the Quick start switch decides. */
+        @Volatile internal var quickOverride: Boolean? = null
+
+        fun quick(): Boolean = quickOverride
+            ?: (app.nocturne.AppGraph.ready && runCatching { app.nocturne.data.Feature.QUICK_START.enabled }.getOrDefault(false))
+
+        // the app graph (and its settings) may not exist yet while VLC boots: read the saved switch directly
+        private fun quickAtBoot(): Boolean = quickOverride
+            ?: if (app.nocturne.AppGraph.ready) quick()
+            else runCatching { app.nocturne.FileStore.read("settings.json") }.getOrNull()
+                ?.let { !Regex("\"QUICK_START\"\\s*:\\s*false").containsMatchIn(it) }
+                ?: app.nocturne.data.Feature.QUICK_START.default
 
         /** macOS app: vlc/lib (libvlc.dylib) and vlc/plugins copied from VLC.app. */
         fun macBundledLib(): File? = System.getProperty("compose.application.resources.dir")

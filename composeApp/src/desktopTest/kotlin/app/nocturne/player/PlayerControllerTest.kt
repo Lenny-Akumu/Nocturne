@@ -3,6 +3,7 @@ package app.nocturne.player
 import app.nocturne.AppDirs
 import app.nocturne.data.Library
 import app.nocturne.data.SettingsStore
+import app.nocturne.data.with
 import app.nocturne.model.CollectionPage
 import app.nocturne.model.CollectionRef
 import app.nocturne.model.MediaEntry
@@ -31,7 +32,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /** Engine stand-in. Like VLC, stop() keeps the last position and nothing fires on a paused load. */
-class FakeEngine : AudioEngine {
+class FakeEngine(override val preloads: Boolean = false) : AudioEngine {
     data class Load(val id: String, val startMs: Long, val play: Boolean)
 
     @Volatile var pos = 0L
@@ -53,6 +54,8 @@ class FakeEngine : AudioEngine {
         dur = if (reportsDuration) track.durationMs else 0
         playing = playWhenReady
         if (playWhenReady) { l.onPlayingChanged(true); l.onBufferingChanged(false) }
+        // VLC opening a paused song still reports it playing for a moment, then paused
+        else if (preloads) { l.onBufferingChanged(true); l.onPlayingChanged(true); l.onPlayingChanged(false) }
     }
 
     override fun play() { playing = true; l.onPlayingChanged(true) }
@@ -320,6 +323,48 @@ class PlayerControllerTest {
         on { p2.resume() }
         waitFor("resumed") { e2.loads.isNotEmpty() }
         assertEquals("b" to 61_000L, e2.loads.first().let { it.id to it.startMs })
+    }
+
+    @Test
+    fun quickStartOpensTheRestoredSongPausedSoPlayOnlyUnpauses() {
+        val dir = java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-preload-" + System.nanoTime()).apply { mkdirs() }
+        setup(dir)
+        on { player.play(listOf(t("a"), t("b")), 1) }
+        loaded("b")
+        engine.pos = 42_000
+        on { player.pause() }
+        Thread.sleep(300)
+        scope.coroutineContext[kotlinx.coroutines.Job]!!.children.forEach { it.cancel() }
+
+        val e2 = FakeEngine(preloads = true)
+        val p2 = setup(dir, e2)
+        waitFor("preloaded") { e2.loads.isNotEmpty() }
+        assertEquals(FakeEngine.Load("b", 42_000, false), e2.loads.first())
+        Thread.sleep(300)
+        // its start-up events don't show as playing or buffering
+        assertFalse(p2.state.value.isPlaying)
+        assertFalse(p2.state.value.isBuffering)
+        assertEquals(42_000, p2.state.value.positionMs)
+        on { p2.resume() }
+        waitFor("playing") { p2.state.value.isPlaying && e2.playing }
+        // no second load: play just unpaused it
+        assertEquals(1, e2.loads.size)
+    }
+
+    @Test
+    fun quickStartOffLeavesTheRestoredSongUnloaded() {
+        val dir = java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-preload-off-" + System.nanoTime()).apply { mkdirs() }
+        setup(dir) { it.with(app.nocturne.data.Feature.QUICK_START, false) }
+        on { player.play(listOf(t("a")), 0) }
+        loaded("a")
+        on { player.pause() }
+        Thread.sleep(300)
+        scope.coroutineContext[kotlinx.coroutines.Job]!!.children.forEach { it.cancel() }
+
+        val e2 = FakeEngine(preloads = true)
+        setup(dir, e2) { it.with(app.nocturne.data.Feature.QUICK_START, false) }
+        Thread.sleep(800)
+        assertTrue(e2.loads.isEmpty())
     }
 
     @Test
