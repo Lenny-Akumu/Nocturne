@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.SaveAlt
 import app.nocturne.data.isPodcast
+import app.nocturne.data.on
 import app.nocturne.ui.player.hasOwnPlayer
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
@@ -135,78 +136,89 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val close: () -> Unit = { if (glass) { closing = true } else { target = null } }
         val anchor = remember(track, ctx) { GlassTouch.last }
+        val quickMenu = app.nocturne.data.Feature.QUICK_MENU.on()
         val body: @Composable () -> Unit = {
             Column(if (glass || own) Modifier else Modifier.windowHeightCap(0.9f).scrollWithBar(androidx.compose.foundation.rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
-                if (own) app.nocturne.ui.player.StyledMenuHeader(menuStyle, track)
-                else Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(track.artworkUrl, Modifier.size(56.dp), pxRound(10.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SourceBadge(track.source, size = 14.dp)
-                            Spacer(Modifier.width(6.dp))
-                            Text(track.artistNames, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                        }
-                    }
-                }
-                if (glass) GlassMenuGap() else if (!own) HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 val liked = library.liked.any { it.key == track.key }
-                MenuItem(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from liked" else "Like") {
+                val like = MenuAction(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from liked" else "Like") {
                     graph.toggleLike(track); close()
                 }
-                MenuItem(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); close() }
+                val notInterested = MenuAction(Icons.Rounded.ThumbDownOffAlt, "Not interested") { graph.notInterested(track); close() }
                 // Actions call into AppGraph-scoped objects only: the sheet's own scope dies with it.
-                MenuItem(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") {
+                val playNext = MenuAction(Icons.AutoMirrored.Rounded.PlaylistPlay, "Play next") {
                     close()
                     val wasEmpty = graph.player.state.value.current == null
                     if (graph.player.playNext(listOf(track))) { if (!wasEmpty) graph.toast(t("Will play next")) }
                     else graph.toast(t("Already playing"))
                 }
-                MenuItem(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") {
+                val addToQueue = MenuAction(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue") {
                     close()
                     val wasEmpty = graph.player.state.value.current == null
                     if (graph.player.addToQueue(listOf(track))) { if (!wasEmpty) graph.toast(t("Added to queue")) }
                     else graph.toast(t("Already playing"))
                 }
-                MenuItem(Icons.Rounded.Radio, "Start radio") { close(); graph.player.startRadio(track) }
-                if (graph.party.chatAvailable) MenuItem(Icons.Rounded.HowToVote, "Suggest to the session") { close(); graph.party.suggest(track); graph.toast(t("Suggested to the session")) }
-                MenuItem(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist") { playlistPicker = listOf(track); close() }
-                ctx.extras.forEach { e -> MenuItem(e.icon, e.label) { close(); e.onClick() } }
-                track.artists.filter { it.id != null }.take(4).forEach { artist ->
-                    MenuItem(Icons.Rounded.Person, t("Go to %s", artist.name)) {
-                        close()
-                        graph.navigator.push(Screen.Collection(CollectionRef(artist.id!!, track.source, CollectionType.ARTIST, artist.name)))
-                    }
+                val startRadio: () -> Unit = { close(); graph.player.startRadio(track) }
+                val suggest = if (graph.party.chatAvailable) MenuAction(Icons.Rounded.HowToVote, "Suggest to the session") { close(); graph.party.suggest(track); graph.toast(t("Suggested to the session")) } else null
+                val addToPlaylist = MenuAction(Icons.AutoMirrored.Rounded.PlaylistAdd, "Add to playlist") { playlistPicker = listOf(track); close() }
+                val extras = ctx.extras.map { e -> MenuAction(e.icon, e.label) { close(); e.onClick() } }
+                val artists = track.artists.filter { it.id != null }.take(4)
+                val goArtist: (app.nocturne.model.ArtistRef) -> Unit = { artist ->
+                    close()
+                    graph.navigator.push(Screen.Collection(CollectionRef(artist.id!!, track.source, CollectionType.ARTIST, artist.name)))
                 }
-                if (track.albumId != null && track.album != null) {
-                    MenuItem(Icons.Rounded.Album, "Go to album") {
-                        close()
-                        graph.navigator.push(Screen.Collection(CollectionRef(track.albumId, track.source, CollectionType.ALBUM, track.album, track.artistNames, track.artworkUrl)))
-                    }
-                }
-                if (track.source != app.nocturne.model.Source.LOCAL) {
+                val album = if (track.albumId != null && track.album != null) MenuAction(Icons.Rounded.Album, "Go to album") {
+                    close()
+                    graph.navigator.push(Screen.Collection(CollectionRef(track.albumId, track.source, CollectionType.ALBUM, track.album, track.artistNames, track.artworkUrl)))
+                } else null
+                val download = if (track.source != app.nocturne.model.Source.LOCAL) {
                     val downloads by graph.downloads.items.collectAsState()
-                    if (downloads.containsKey(track.key)) MenuItem(Icons.Rounded.DeleteOutline, "Remove download", destructive = true) { close(); graph.downloads.remove(track) }
-                    else MenuItem(Icons.Rounded.Download, "Download") { close(); graph.downloads.enqueue(listOf(track)); graph.toast(t("Downloading “%s”", track.title)) }
+                    if (downloads.containsKey(track.key)) MenuAction(Icons.Rounded.DeleteOutline, "Remove download", destructive = true) { close(); graph.downloads.remove(track) }
+                    else MenuAction(Icons.Rounded.Download, "Download") { close(); graph.downloads.enqueue(listOf(track)); graph.toast(t("Downloading “%s”", track.title)) }
+                } else null
+                val export = if (track.source != app.nocturne.model.Source.LOCAL || track.isPodcast) {
+                    MenuAction(Icons.Rounded.SaveAlt, app.nocturne.data.exportLabel) { close(); graph.downloads.export(track) { msg -> graph.toast(msg) } }
+                } else null
+                val songInfo = MenuAction(Icons.Rounded.Info, "Song info") { info = track; close() }
+                val nocturneLink = app.nocturne.data.NocturneLinks.of(track)?.let { link ->
+                    MenuAction(Icons.Rounded.Link, "Copy Nocturne link") { clipboard.setText(AnnotatedString(link)); close(); graph.toast(t("Link copied")) }
                 }
-                if (track.source != app.nocturne.model.Source.LOCAL || track.isPodcast) {
-                    MenuItem(Icons.Rounded.SaveAlt, app.nocturne.data.exportLabel) { close(); graph.downloads.export(track) { msg -> graph.toast(msg) } }
-                }
-                MenuItem(Icons.Rounded.Info, "Song info") { info = track; close() }
-                app.nocturne.data.NocturneLinks.of(track)?.let { link ->
-                    MenuItem(Icons.Rounded.Link, "Copy Nocturne link") { clipboard.setText(AnnotatedString(link)); close(); graph.toast(t("Link copied")) }
-                }
-                MenuItem(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
-                if (ctx.playlistId != null || ctx.remotePlaylist != null) {
-                    MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) }
-                }
-                if (ctx.queueIndex != null) {
-                    MenuItem(Icons.Rounded.Delete, "Remove from queue", destructive = true) { close(); removeInContext(track, ctx) }
+                val copyLink = MenuAction(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
+                val removals = listOfNotNull(
+                    if (ctx.playlistId != null || ctx.remotePlaylist != null) MenuAction(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) } else null,
+                    if (ctx.queueIndex != null) MenuAction(Icons.Rounded.Delete, "Remove from queue", destructive = true) { close(); removeInContext(track, ctx) } else null,
+                )
+                if (quickMenu) {
+                    QuickTrackMenu(
+                        track, liked, like.onClick,
+                        quick = listOf(playNext, addToQueue, addToPlaylist, MenuAction(Icons.Rounded.Radio, "Radio", onClick = startRadio)),
+                        rows = extras + listOfNotNull(suggest) + artists.map { a -> MenuAction(Icons.Rounded.Person, a.name, raw = true) { goArtist(a) } } +
+                            listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink) + removals,
+                        notInterested = notInterested,
+                    )
+                } else {
+                    if (own) app.nocturne.ui.player.StyledMenuHeader(menuStyle, track)
+                    else Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Artwork(track.artworkUrl, Modifier.size(56.dp), pxRound(10.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SourceBadge(track.source, size = 14.dp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(track.artistNames, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                        }
+                    }
+                    if (glass) GlassMenuGap() else if (!own) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                    val list = listOf(like, notInterested, playNext, addToQueue, MenuAction(Icons.Rounded.Radio, "Start radio", onClick = startRadio)) +
+                        listOfNotNull(suggest, addToPlaylist) + extras +
+                        artists.map { a -> MenuAction(Icons.Rounded.Person, t("Go to %s", a.name)) { goArtist(a) } } +
+                        listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink) + removals
+                    list.forEach { a -> MenuItem(a.icon, a.label, a.destructive, a.onClick) }
                 }
             }
         }
-        if (glass) GlassMenuOverlay(visible = !closing, anchor = anchor, onDismiss = close, onGone = { target = null; closing = false }) { body() }
+        if (glass) GlassMenuOverlay(visible = !closing, anchor = anchor, onDismiss = close, onGone = { target = null; closing = false }, width = if (quickMenu) 320.dp else 260.dp) { body() }
         else if (own) app.nocturne.ui.player.StyledMenuFrame(menuStyle, close) { body() }
         else ModalBottomSheet(onDismissRequest = close, sheetState = sheet) { body() }
     }
