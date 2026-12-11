@@ -792,6 +792,8 @@ internal object Tr {
         "Spreads out artists and mixes in songs like your likes" to "Sanatçıları dağıtır ve beğenilerine benzer şarkılar ekler",
         "Quick actions menu" to "Hızlı işlemler menüsü",
         "Main actions as big buttons at the top of a song's menu" to "Ana işlemler şarkı menüsünün üstünde büyük düğmeler olarak",
+        "Keep pitch" to "Perdeyi koru",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Hızı değiştirmek notaları değiştirmez (Slowed ve Nightcore her zamanki gibi)",
         "All downloaded songs" to "Tüm indirilen şarkılar",
         "Playlists and albums" to "Çalma listeleri ve albümler",
         "%s downloaded" to "%s indirildi",

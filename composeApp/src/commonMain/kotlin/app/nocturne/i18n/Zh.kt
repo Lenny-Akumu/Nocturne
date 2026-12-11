@@ -792,6 +792,8 @@ internal object Zh {
         "Spreads out artists and mixes in songs like your likes" to "分散同一艺人，并混入与你喜欢的歌曲相似的歌",
         "Quick actions menu" to "快捷操作菜单",
         "Main actions as big buttons at the top of a song's menu" to "主要操作以大按钮显示在歌曲菜单顶部",
+        "Keep pitch" to "保持音调",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "改变速度不会改变音高（Slowed 和 Nightcore 保持原样）",
         "All downloaded songs" to "所有已下载歌曲",
         "Playlists and albums" to "歌单和专辑",
         "%s downloaded" to "已下载 %s 首",

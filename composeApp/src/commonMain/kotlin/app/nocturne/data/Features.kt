@@ -22,6 +22,7 @@ enum class Feature(val title: String, val summary: String, val default: Boolean)
     QUICK_START("Quick start", "Gets the app and the first song going faster", true),
     SMART_SHUFFLE("Smarter shuffle", "Spreads out artists and mixes in songs like your likes", true),
     QUICK_MENU("Quick actions menu", "Main actions as big buttons at the top of a song's menu", true),
+    KEEP_PITCH("Keep pitch", "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)", false),
 }
 
 fun Settings.has(f: Feature): Boolean = features[f.name] ?: f.default

@@ -792,6 +792,8 @@ internal object Ko {
         "Spreads out artists and mixes in songs like your likes" to "같은 아티스트가 연속되지 않게 하고 좋아요와 비슷한 곡을 섞어요",
         "Quick actions menu" to "빠른 작업 메뉴",
         "Main actions as big buttons at the top of a song's menu" to "주요 작업을 곡 메뉴 상단에 큰 버튼으로 표시",
+        "Keep pitch" to "음높이 유지",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "속도를 바꿔도 음높이가 바뀌지 않아요 (Slowed와 Nightcore는 그대로)",
         "All downloaded songs" to "다운로드한 모든 곡",
         "Playlists and albums" to "플레이리스트 및 앨범",
         "%s downloaded" to "%s곡 다운로드됨",

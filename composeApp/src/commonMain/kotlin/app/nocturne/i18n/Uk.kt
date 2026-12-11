@@ -1575,6 +1575,8 @@ internal object Uk {
         "Spreads out artists and mixes in songs like your likes" to "Розносить артистів і підмішує схоже на твої лайки",
         "Quick actions menu" to "Меню швидких дій",
         "Main actions as big buttons at the top of a song's menu" to "Головні дії великими кнопками вгорі меню пісні",
+        "Keep pitch" to "Зберігати висоту тону",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Зміна швидкості не змінює висоту нот (Slowed і Nightcore звучать як завжди)",
         "All downloaded songs" to "Усі завантажені пісні",
         "Playlists and albums" to "Плейлисти й альбоми",
         "%s downloaded" to "%s завантажено",

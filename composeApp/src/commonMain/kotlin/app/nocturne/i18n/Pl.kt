@@ -792,6 +792,8 @@ internal object Pl {
         "Spreads out artists and mixes in songs like your likes" to "Rozkłada wykonawców i dodaje utwory podobne do polubionych",
         "Quick actions menu" to "Menu szybkich akcji",
         "Main actions as big buttons at the top of a song's menu" to "Główne akcje jako duże przyciski na górze menu utworu",
+        "Keep pitch" to "Zachowaj wysokość dźwięku",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Zmiana tempa nie zmienia wysokości nut (Slowed i Nightcore brzmią jak zwykle)",
         "All downloaded songs" to "Wszystkie pobrane utwory",
         "Playlists and albums" to "Playlisty i albumy",
         "%s downloaded" to "Pobrano %s",

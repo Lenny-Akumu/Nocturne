@@ -792,6 +792,8 @@ internal object Ja {
         "Spreads out artists and mixes in songs like your likes" to "同じアーティストが続かないようにし、お気に入りに似た曲を混ぜます",
         "Quick actions menu" to "クイック操作メニュー",
         "Main actions as big buttons at the top of a song's menu" to "主な操作を曲メニューの上部に大きなボタンで表示",
+        "Keep pitch" to "ピッチを保つ",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "速度を変えても音の高さは変わりません（SlowedとNightcoreはいつも通り）",
         "All downloaded songs" to "ダウンロード済みのすべての曲",
         "Playlists and albums" to "プレイリストとアルバム",
         "%s downloaded" to "%s曲ダウンロード済み",

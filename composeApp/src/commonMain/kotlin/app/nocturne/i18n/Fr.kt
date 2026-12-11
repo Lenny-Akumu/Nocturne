@@ -792,6 +792,8 @@ internal object Fr {
         "Spreads out artists and mixes in songs like your likes" to "Espace les artistes et ajoute des titres proches de tes favoris",
         "Quick actions menu" to "Menu d’actions rapides",
         "Main actions as big buttons at the top of a song's menu" to "Les actions principales en gros boutons en haut du menu",
+        "Keep pitch" to "Conserver la hauteur",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Changer la vitesse ne change pas les notes (Slowed et Nightcore gardent leur son)",
         "All downloaded songs" to "Tous les titres téléchargés",
         "Playlists and albums" to "Playlists et albums",
         "%s downloaded" to "%s téléchargés",

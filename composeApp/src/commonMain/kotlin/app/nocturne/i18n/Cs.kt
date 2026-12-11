@@ -792,6 +792,8 @@ internal object Cs {
         "Spreads out artists and mixes in songs like your likes" to "Rozprostře interprety a přimíchá skladby podobné tvým oblíbeným",
         "Quick actions menu" to "Menu rychlých akcí",
         "Main actions as big buttons at the top of a song's menu" to "Hlavní akce jako velká tlačítka nahoře v menu skladby",
+        "Keep pitch" to "Zachovat výšku tónu",
+        "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Změna rychlosti nemění výšku tónů (Slowed a Nightcore zní jako obvykle)",
         "All downloaded songs" to "Všechny stažené skladby",
         "Playlists and albums" to "Playlisty a alba",
         "%s downloaded" to "Staženo %s",
