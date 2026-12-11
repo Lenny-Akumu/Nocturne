@@ -1,7 +1,7 @@
 package app.nocturne.i18n
 
 internal object De {
-    val strings: Map<String, String> by lazy { part0() + part1() + part2() + part3() + part4() + part5() }
+    val strings: Map<String, String> by lazy { part0() + part1() + part2() + part3() + part4() + part5() + DeExtra.strings }
 
     private fun part0() = mapOf(
         "%s minutes" to "%s Minuten",
