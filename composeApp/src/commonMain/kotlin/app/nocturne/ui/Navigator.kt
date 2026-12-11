@@ -21,6 +21,11 @@ sealed interface Screen {
     data class Recap(val id: String) : Screen
     data object VibePad : Screen
     data class Tracks(val title: String, val subtitle: String, val tracks: List<app.nocturne.model.Track>) : Screen
+    data object Friends : Screen
+    data object Chats : Screen
+    data class Chat(val friendId: String) : Screen
+    /** Mine when [friendId] is null, else the taste match with that friend. */
+    data class MusicDna(val friendId: String?) : Screen
 }
 
 class Navigator {

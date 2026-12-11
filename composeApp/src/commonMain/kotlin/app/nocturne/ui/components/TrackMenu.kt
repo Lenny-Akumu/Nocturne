@@ -59,6 +59,7 @@ import app.nocturne.ui.kit.OutlinedTextField
 import androidx.compose.material3.Text
 import app.nocturne.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -185,6 +186,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     MenuAction(Icons.Rounded.Link, "Copy Nocturne link") { clipboard.setText(AnnotatedString(link)); close(); graph.toast(t("Link copied")) }
                 }
                 val copyLink = MenuAction(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
+                val sendFriend = if (graph.cloud.signedIn) MenuAction(Icons.AutoMirrored.Rounded.Send, "Send to a friend") { close(); app.nocturne.ui.screens.SocialUi.sendTrack = track } else null
                 val removals = listOfNotNull(
                     if (ctx.playlistId != null || ctx.remotePlaylist != null) MenuAction(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) } else null,
                     if (ctx.queueIndex != null) MenuAction(Icons.Rounded.Delete, "Remove from queue", destructive = true) { close(); removeInContext(track, ctx) } else null,
@@ -194,7 +196,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                         track, liked, like.onClick,
                         quick = listOf(playNext, addToQueue, addToPlaylist, MenuAction(Icons.Rounded.Radio, "Radio", onClick = startRadio)),
                         rows = extras + listOfNotNull(suggest) + artists.map { a -> MenuAction(Icons.Rounded.Person, a.name, raw = true) { goArtist(a) } } +
-                            listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink) + removals,
+                            listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink, sendFriend) + removals,
                         notInterested = notInterested,
                     )
                 } else {
@@ -215,7 +217,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     val list = listOf(like, notInterested, playNext, addToQueue, MenuAction(Icons.Rounded.Radio, "Start radio", onClick = startRadio)) +
                         listOfNotNull(suggest, addToPlaylist) + extras +
                         artists.map { a -> MenuAction(Icons.Rounded.Person, t("Go to %s", a.name)) { goArtist(a) } } +
-                        listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink) + removals
+                        listOfNotNull(album, download, export, songInfo, nocturneLink, copyLink, sendFriend) + removals
                     list.forEach { a -> MenuItem(a.icon, a.label, a.destructive, a.onClick) }
                 }
             }
@@ -229,6 +231,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
         AddToPlaylistDialog(tracks, onDismiss = { playlistPicker = null })
     }
     info?.let { TrackInfoDialog(it) { info = null } }
+    app.nocturne.ui.screens.SendToFriendHost()
 }
 
 @Composable

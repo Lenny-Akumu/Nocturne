@@ -50,6 +50,30 @@ class QaShots {
         }
     }
 
+    // made-up friends for the social pages (QA_SOCIAL=off shows the signed-out state)
+    private fun social(g: AppGraph) {
+        if (System.getenv("QA_SOCIAL") == "off") return
+        val now = System.currentTimeMillis()
+        val theirs = app.nocturne.data.MusicDna(
+            artists = listOf("Kavinsky", "The Weeknd", "Daft Punk", "M83").map { app.nocturne.data.DnaArtist(it, .25f) },
+            genres = listOf("synthwave", "pop"), energy = .7f, niche = .4f, night = .3f, plays = 900,
+            tracks = tracks.drop(2).take(6) + Track("x1", Source.SOUNDCLOUD, "Turbo Killer", listOf(ArtistRef("Carpenter Brut"))),
+        )
+        val u1 = app.nocturne.data.SocialUser("u1", "mira", "Mira")
+        val u2 = app.nocturne.data.SocialUser("u2", "oleh_k", "Oleh")
+        val u3 = app.nocturne.data.SocialUser("u3", "sam", "Sam")
+        val last = app.nocturne.data.ChatMessage(1, "u1", "me", "track", "", tracks[1], now - 600_000, false)
+        g.social.showForQa(app.nocturne.data.SocialState(
+            status = app.nocturne.data.SocialStatus.READY, me = app.nocturne.data.SocialUser("me", "night_owl", "Me"), code = "K7QH3XPM",
+            friends = listOf(
+                app.nocturne.data.Friend(u1, app.nocturne.data.NowPlaying(tracks[2], true, now - 30_000), theirs),
+                app.nocturne.data.Friend(u2, app.nocturne.data.NowPlaying(tracks[5], false, now - 3 * 3_600_000)),
+            ),
+            requests = listOf(app.nocturne.data.FriendRequest(u3, true)),
+            unread = mapOf("u1" to 2), last = mapOf("u1" to last),
+        ))
+    }
+
     private data class Shot(val name: String, val go: (AppGraph) -> Unit)
 
     private val shots: List<Shot> = buildList {
@@ -58,7 +82,7 @@ class QaShots {
         add(Shot("library") { it.navigator.selectTab(Screen.Library) })
         add(Shot("playlist") { g -> g.navigator.selectTab(Screen.Library); g.navigator.push(Screen.Collection(g.library.playlist("pl1")!!.ref)) })
         add(Shot("player") { it.navigator.selectTab(Screen.Home); it.navigator.playerExpanded = true })
-        add(Shot("stats") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile) })
+        add(Shot("stats") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile) })
         add(Shot("settings") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Settings) })
         SettingsCategory.entries.forEach { c ->
             add(Shot("set-" + c.name.lowercase()) { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Settings); it.navigator.push(Screen.SettingsPage(c)) })
@@ -67,6 +91,10 @@ class QaShots {
         add(Shot("audio") { app.nocturne.ui.PromoShot.open = System.getenv("QA_PROMO") ?: "eq"; it.navigator.selectTab(Screen.Home); it.navigator.playerExpanded = true })
         add(Shot("recap") { g -> g.navigator.selectTab(Screen.Home); app.nocturne.data.Recaps.available(g.library).firstOrNull()?.let { p -> g.navigator.push(Screen.Recap(p.id)) } })
         add(Shot("vibe") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.VibePad) })
+        add(Shot("friends") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Friends) })
+        add(Shot("chats") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Chats) })
+        add(Shot("dna") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.MusicDna(null)) })
+        add(Shot("match") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.MusicDna("u1")) })
     }
 
     @Test
