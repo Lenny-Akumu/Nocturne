@@ -670,6 +670,7 @@ internal object PlExtra {
         "Group playlists into folders in Library" to "Grupuj playlisty w folderach w Bibliotece",
         "Lots of playlists? Group them into folders." to "Dużo playlist? Pogrupuj je w foldery.",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Własne miksy Spotify (Discover Weekly, Daily Mix) nie są dostępne dla innych aplikacji",
+        "Spotify asked to wait a little. Try again in %s s." to "Spotify prosi o chwilę cierpliwości. Spróbuj ponownie za %s s.",
         "Turn on" to "Włącz",
         "Empty folder. Hold a playlist to move it here." to "Pusty folder. Przytrzymaj playlistę, aby ją tu przenieść.",
         "Hold a playlist to move it into a folder" to "Przytrzymaj playlistę, aby przenieść ją do folderu",

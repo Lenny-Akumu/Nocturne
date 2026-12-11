@@ -1421,6 +1421,7 @@ internal object Uk {
         "Group playlists into folders in Library" to "Групуй плейлисти в папки в Бібліотеці",
         "Lots of playlists? Group them into folders." to "Багато плейлистів? Склади їх по папках.",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Власні мікси Spotify (Discover Weekly, Daily Mix) недоступні іншим застосункам",
+        "Spotify asked to wait a little. Try again in %s s." to "Spotify просить трохи зачекати. Спробуй ще раз за %s с.",
         "Turn on" to "Увімкнути",
         "Empty folder. Hold a playlist to move it here." to "Порожня папка. Затисни плейлист, щоб перенести його сюди.",
         "Hold a playlist to move it into a folder" to "Затисни плейлист, щоб перенести його в папку",

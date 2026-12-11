@@ -118,6 +118,14 @@ class PlayerController(
     private var extSkip: String? = null
     private var extSkipAt = 0L
     private val ext: ExternalPlayer? get() = external?.takeIf { extKey != null && extKey == _state.value.current?.key }
+    // a play / start on its way to the other app: what it reports until then is from before
+    private var extBusy = 0
+    // the other app has really reported the current song (not just "loaded paused, nothing sent yet")
+    private var extHeard = false
+    // a command just went out: ask the other app again soon, however slow the polling is
+    @kotlin.concurrent.Volatile private var extPollSoon = false
+    // the song after the other app's one, opened paused here so the handover has no gap
+    @kotlin.concurrent.Volatile private var handoff: String? = null
     private val outside: Boolean get() = remote != null || ext != null
     private var userPaused = false
     private var endWatch: String? = null
@@ -867,15 +875,22 @@ class PlayerController(
         val key = extKey
         val now = nowMillis()
         when (op) {
-            "play" -> { extSince = now; extClock.play(now) }
+            // not heard of there yet (loaded paused): the clock waits for the first report
+            "play" -> { extSince = now; extClock.play(now, hold = !extHeard) }
             "pause" -> extClock.pause(now)
             "seek" -> extClock.seek(ms, now)
         }
-        scope.launch {
-            runCatching { e.command(op, ms, vol) }.onFailure { x ->
-                if (x is kotlinx.coroutines.CancellationException) return@onFailure
-                if (op != "vol") x.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
-                if (op == "play" && key != null && key == extKey) playHere()
+        extPollSoon = true
+        if (op == "play") extBusy++
+        scope.launch(start = kotlinx.coroutines.CoroutineStart.ATOMIC) {
+            try {
+                runCatching { e.command(op, ms, vol) }.onFailure { x ->
+                    if (x is kotlinx.coroutines.CancellationException) return@onFailure
+                    if (op != "vol") x.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
+                    if (op == "play" && key != null && key == extKey) playHere()
+                }
+            } finally {
+                if (op == "play") extBusy--
             }
         }
     }
@@ -893,6 +908,7 @@ class PlayerController(
     private fun stopExternal() {
         val e = external
         extJob?.cancel()
+        handoff = null
         if (extKey != null && e != null) scope.launch { runCatching { e.command("pause") } }
         extKey = null
         _state.update { it.copy(externalName = null) }
@@ -905,40 +921,68 @@ class PlayerController(
             var track = first
             var since = nowMillis()
             var last: ExternalState? = null
-            var heard = nowMillis()
+            // when the reports stopped coming: an outage is judged in time, however slowly we ask
+            var failSince = 0L
             // where the other app is in the run it was given, and a song put into its own queue to come next
             var runAt = run.indexOf(first.id)
             var queued: String? = null
             var queueTried: String? = null
+            // tried, maybe landed (timed out): seeing it come on isn't "something else"
+            var triedId: String? = null
+            var queueJob: Job? = null
+            var prepJob: Job? = null
+            var checkedEnd: String? = null
             var nextPoll = 0L
+            var wasFg = app.nocturne.AppForeground.visible.value
+            // a slow start must not look like "something else plays there"
+            val grace = ex.startWaitMs + 1500
             while (isActive && extKey == track.key) {
                 val fg = app.nocturne.AppForeground.visible.value
+                // back on screen: the real state at once
+                if (fg && !wasFg) nextPoll = 0
+                wasFg = fg
+                if (extPollSoon) { extPollSoon = false; nextPoll = minOf(nextPoll, nowMillis() + 1200) }
                 val tick = if (fg) 500L else 1000L
                 if (nowMillis() >= nextPoll) {
-                    val st = runCatching { ex.poll() }.getOrNull()
+                    var wait = 0L
+                    val st = try { ex.poll() } catch (e: ExternalBusy) { wait = e.retryInMs; null }
+                        catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
                     val at = nowMillis()
-                    if (st == null && _state.value.isPlaying && at - heard > 6000) { playHere(); return@launch }
-                    if (st != null) {
-                        heard = at
+                    val starting = extBusy > 0
+                    when {
+                        wait > 0 -> failSince = 0 // asked to slow down: still there
+                        st == null -> {
+                            if (failSince == 0L) failSince = at
+                            if (!starting && _state.value.isPlaying && at - failSince >= OUTAGE_MS) { playHere(); return@launch }
+                        }
+                        else -> failSince = 0
+                    }
+                    // while a start or play is on its way, only the song itself coming on counts
+                    val fromBefore = starting && !(st?.trackId == track.id && st?.playing == true)
+                    if (st != null && !fromBefore) {
+                        if (st.live && st.trackId == track.id) extHeard = true
                         val nearEnd = last?.let { it.trackId == track.id && it.durationMs - it.positionMs < 5000 } == true
                         if (st.trackId == track.id) {
                             extClock.report(st, at)
                             if (!st.playing && last?.playing == true && st.positionMs < 1000 && nearEnd) { onEnded(); return@launch }
-                        } else if (st.trackId != null && (st.trackId in run || st.trackId == queued)) {
+                        } else if (st.trackId != null && (st.trackId in run || st.trackId == queued || st.trackId == triedId)) {
                             val q = _state.value
                             val nextOne = q.queue.getOrNull(q.index + 1)
                             if (nextOne != null && nextOne.id == st.trackId && nextOne.source == track.source) {
-                                if (st.trackId == queued) queued = null else runAt = run.indexOf(st.trackId)
+                                if (st.trackId == queued || st.trackId == triedId) { queued = null; triedId = null } else runAt = run.indexOf(st.trackId)
                                 track = nextOne
                                 extKey = track.key
                                 loadedKey = track.key
+                                extHeard = true
                                 since = at
+                                // a song readied here for a handover that didn't come
+                                if (handoff != null) { handoff = null; engine.stop() }
                                 extClock.reset(track.id, st.positionMs, st.durationMs.takeIf { it > 0 } ?: track.durationMs, st.playing, at)
                                 _state.update { it.copy(index = q.index + 1, positionMs = st.positionMs, durationMs = track.durationMs, isPlaying = st.playing) }
                                 record(track)
                                 queueChanged()
                             } else { next(); return@launch } // the queue changed meanwhile: start what Nocturne has next
-                        } else if (at - maxOf(since, extSince) > 5000) {
+                        } else if (at - maxOf(since, extSince) > grace) {
                             if (nearEnd) { onEnded(); return@launch }
                             // something else plays there now: let it be
                             extKey = null
@@ -947,15 +991,20 @@ class PlayerController(
                         }
                         last = st
                     }
-                    // a report a second is plenty on screen; in the background only the song changes matter
-                    nextPoll = at + when { fg -> 1000L; extClock.playing -> 3000L; else -> 5000L }
+                    // a report a second is plenty on screen; out of sight only the song changes matter, and paused hardly anything
+                    nextPoll = at + when {
+                        wait > 0 -> wait.coerceAtLeast(1000)
+                        failSince > 0 || starting || fg -> 1000L
+                        extClock.playing -> 3000L
+                        else -> 45_000L
+                    }
                 }
                 val now = nowMillis()
                 if (extClock.trackId != track.id) { delay(tick); continue }
                 val pos = extClock.position(now)
                 _state.update { it.copy(positionMs = pos, durationMs = extClock.durationMs.takeIf { d -> d > 0 } ?: it.durationMs, isPlaying = extClock.playing, isBuffering = false) }
                 val left = extClock.durationMs - pos
-                if (extClock.playing && extClock.durationMs > 0) {
+                if (extClock.playing && extClock.durationMs > 0 && extBusy == 0) {
                     // ask again just after the song should have changed
                     if (left < nextPoll - now) nextPoll = now + left + 400
                     val q = _state.value
@@ -966,19 +1015,43 @@ class PlayerController(
                     }
                     val upcoming = queued ?: run.getOrNull(runAt + 1)
                     val wantThere = want != null && want.id != track.id && want.source == track.source && ex.handles(want)
+                    // a song that plays here next: open it a few seconds early so it starts without a gap
+                    if (want != null && want.key != track.key && !ex.handles(want) && left <= HANDOFF_PREP_MS && handoff != want.key && prepJob?.isActive != true) {
+                        prepJob = prepareHandoff(want, track.key)
+                    }
                     if (!(wantThere && want?.id == upcoming)) {
-                        if (wantThere && queued == null && queueTried != want?.key && left in 2_000..20_000) {
-                            // the queue changed under the run: slip the right song into the other app's own queue
-                            queueTried = want?.key
-                            if (ex.enqueue(want!!)) queued = want.id
-                        } else if (left <= tick + 300) {
+                        if (wantThere && queued == null && queueTried != want?.key && left in ENQUEUE_LATEST..ENQUEUE_EARLIEST) {
+                            // the queue changed under the run: slip the right song into the other app's own queue, late,
+                            // so a skip before the end leaves as little behind there as possible
+                            val w = want!!
+                            val key = track.key
+                            queueTried = w.key
+                            triedId = w.id
+                            // on its own: a slow answer mustn't hold up the clock
+                            queueJob = scope.launch {
+                                val ok = withTimeoutOrNull(ENQUEUE_TIMEOUT_MS) { runCatching { ex.enqueue(w) }.getOrDefault(false) } == true
+                                if (ok && extKey == key) queued = w.id
+                            }
+                        } else if (left <= tick + 300 && queueJob?.isActive != true) {
+                            // ask once more before handing over: the clock may have drifted from the other app
+                            if (checkedEnd != track.key) {
+                                checkedEnd = track.key
+                                val st = runCatching { ex.poll() }.getOrNull()
+                                if (st != null && st.trackId != track.id) { nextPoll = 0; continue }
+                                if (st != null) {
+                                    val at = nowMillis()
+                                    extClock.report(st, at)
+                                    if (extClock.durationMs - extClock.position(at) > tick + 1000) { delay(tick); continue }
+                                }
+                            }
                             // it would go on with something Nocturne doesn't have next: hand over right at the end
-                            delay(left.coerceAtLeast(0))
+                            delay((extClock.durationMs - extClock.position(nowMillis())).coerceAtLeast(0))
                             if (extKey != track.key) return@launch
                             if (upcoming != null && !wantThere && (want == null || !ex.handles(want))) {
                                 scope.launch { runCatching { ex.command("pause") } }
                                 if (want == null) _state.update { it.copy(isPlaying = false) }
                             }
+                            if (want != null && handOver(want)) return@launch
                             onEnded()
                             return@launch
                         }
@@ -987,6 +1060,33 @@ class PlayerController(
                 delay(tick)
             }
         }
+    }
+
+    // the song after the other app's one: resolved and opened paused here, so the handover only has to press play
+    private fun prepareHandoff(next: Track, forKey: String): Job = scope.launch {
+        val stream = runCatching { resolve(next) }.getOrNull() ?: return@launch
+        val s = _state.value
+        if (extKey != forKey || s.current?.key != forKey || remote != null || synced || vocalWanted()) return@launch
+        if (followerOf(s)?.let { s.queue[it].key } != next.key) return@launch
+        handoff = next.key
+        engine.preload(stream, next, 0)
+    }
+
+    // the other app's song ended and the next one is already open here: it just starts
+    private fun handOver(next: Track): Boolean {
+        if (handoff != next.key) return false
+        val s = _state.value
+        val to = followerOf(s) ?: return false
+        if (s.queue[to].key != next.key) return false
+        handoff = null
+        extKey = null
+        // the other app is done here: it mustn't run on into its own picks
+        external?.let { e -> scope.launch { runCatching { e.command("pause") } } }
+        _state.update { it.copy(externalName = null, isPlaying = true) }
+        tookOver(s, to, next)
+        engine.play()
+        prefetchNext()
+        return true
     }
 
     // Reuses the error snackbar for short notices.
@@ -1260,6 +1360,7 @@ class PlayerController(
         }
         loadJob?.cancel()
         preloaded = null
+        handoff = null
         if (extKey != null) { if (external?.handles(track) == true && !synced) { extJob?.cancel(); extKey = null } else stopExternal() }
         retried = false
         val gen = ++loadGen
@@ -1297,6 +1398,8 @@ class PlayerController(
                         extKey = track.key
                         loadedKey = track.key
                         loadingKey = null
+                        // started for real, or only noted (paused) and nothing sent yet
+                        extHeard = playWhenReady
                         extClock.reset(track.id, startMs, track.durationMs, playWhenReady, nowMillis())
                         val play = pendingPlay ?: playWhenReady
                         val at = pendingStartMs
@@ -1487,7 +1590,7 @@ class PlayerController(
     }
 
     override fun onEnded() {
-        if (preloaded != null) return
+        if (preloaded != null || handoff != null) return
         // the crossfade, the stuck-end check and the engine can all report one end, and late:
         // only the first report for the song that is loaded now counts
         val gen = loadGen
@@ -1517,6 +1620,8 @@ class PlayerController(
     override fun onError(error: Throwable) {
         val gen0 = loadGen
         scope.launch {
+            // the song readied for a handover from the other app failed: the handover loads it the usual way
+            if (handoff != null && gen0 == loadGen) { handoff = null; engine.stop(); return@launch }
             // the paused restored song failed before anyone pressed play: drop it quietly, play loads it the usual way
             if (preloaded != null && gen0 == loadGen) { preloaded = null; loadedKey = null; engine.stop(); return@launch }
             // the engine was already stopped for another song: an error from the old stream
@@ -1551,13 +1656,13 @@ class PlayerController(
     }
 
     override fun onPlayingChanged(playing: Boolean) {
-        if (preloaded != null) return
+        if (preloaded != null || handoff != null) return
         if (playing) failStreak = 0
         _state.update { it.copy(isPlaying = playing, isBuffering = if (playing) false else it.isBuffering) }
         if (!playing) save(now = true)
     }
 
-    override fun onBufferingChanged(buffering: Boolean) { if (preloaded == null) _state.update { it.copy(isBuffering = buffering) } }
+    override fun onBufferingChanged(buffering: Boolean) { if (preloaded == null && handoff == null) _state.update { it.copy(isBuffering = buffering) } }
 
     @kotlin.concurrent.Volatile private var saveJob: Job? = null
 
@@ -1636,6 +1741,14 @@ class PlayerController(
         private const val MAX_RADIO = 40
         private const val SLEEP_FADE_MS = 30_000L
         private const val WAKE_FADE_MS = 60_000L
+        // the other app silent this long while playing: it's gone, play here
+        private const val OUTAGE_MS = 6000L
+        // a song for the other app's own queue goes in only this late, so a skip leaves little behind there
+        private const val ENQUEUE_EARLIEST = 5000L
+        private const val ENQUEUE_LATEST = 1200L
+        private const val ENQUEUE_TIMEOUT_MS = 2500L
+        // a song that plays here after the other app's one gets opened this early
+        private const val HANDOFF_PREP_MS = 8000L
     }
 }
 

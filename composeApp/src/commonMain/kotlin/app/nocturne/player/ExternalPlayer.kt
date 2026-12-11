@@ -14,9 +14,15 @@ interface ExternalPlayer {
     suspend fun poll(): ExternalState?
     /** Puts [track] right after the current one there, so it follows without a gap. False when it can't. */
     suspend fun enqueue(track: Track): Boolean = false
+    /** How long a start may take before it gives up; nothing is judged from the reports meanwhile. */
+    val startWaitMs: Long get() = 6000
 }
 
-data class ExternalState(val trackId: String?, val positionMs: Long, val durationMs: Long, val playing: Boolean)
+/** [live] false: what was asked of it, not a report from the other app (loaded paused, nothing sent yet). */
+data class ExternalState(val trackId: String?, val positionMs: Long, val durationMs: Long, val playing: Boolean, val live: Boolean = true)
+
+/** The other app asked to be left alone for [retryInMs] (rate limit): no news, but not gone either. */
+class ExternalBusy(val retryInMs: Long) : Exception("busy for $retryInMs ms")
 
 /**
  * The other app's playback between its slow reports: the position counts on here, and what the user
@@ -34,6 +40,8 @@ class ExternalClock(private val graceMs: Long = 3000, private val jitterMs: Long
     private var wantPlaying: Boolean? = null
     private var wantPlayingUntil = 0L
     private var seekUntil = 0L
+    // started but not heard of yet: the position waits for the first report
+    private var held = false
 
     fun reset(id: String?, ms: Long, duration: Long, playing: Boolean, now: Long) {
         trackId = id
@@ -43,15 +51,17 @@ class ExternalClock(private val graceMs: Long = 3000, private val jitterMs: Long
         this.playing = playing
         wantPlaying = null
         seekUntil = 0
+        held = false
     }
 
     fun position(now: Long): Long {
-        val p = if (playing) anchor + (now - anchorAt).coerceAtLeast(0) else anchor
+        val p = if (playing && !held) anchor + (now - anchorAt).coerceAtLeast(0) else anchor
         return if (durationMs > 0) p.coerceIn(0, durationMs) else p.coerceAtLeast(0)
     }
 
-    fun play(now: Long) = setPlaying(true, now)
-    fun pause(now: Long) = setPlaying(false, now)
+    /** [hold]: the other app hasn't played this song yet, so the clock doesn't run until it reports it. */
+    fun play(now: Long, hold: Boolean = false) { setPlaying(true, now); held = hold }
+    fun pause(now: Long) { setPlaying(false, now); held = false }
 
     private fun setPlaying(on: Boolean, now: Long) {
         anchor = position(now)
@@ -74,6 +84,16 @@ class ExternalClock(private val graceMs: Long = 3000, private val jitterMs: Long
             return true
         }
         if (st.durationMs > 0) durationMs = st.durationMs
+        if (held) {
+            if (!st.playing && now <= wantPlayingUntil) return false
+            held = false
+            wantPlaying = null
+            seekUntil = 0
+            anchor = st.positionMs
+            anchorAt = now
+            playing = st.playing
+            return true
+        }
         wantPlaying?.let { want ->
             if (now > wantPlayingUntil || st.playing == want) wantPlaying = null
             else return false // the pause / play hasn't landed there yet

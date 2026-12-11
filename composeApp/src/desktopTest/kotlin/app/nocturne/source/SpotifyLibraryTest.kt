@@ -13,6 +13,7 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 // Spotify's Web API faked at the HTTP layer: the provider must read every page.
 class SpotifyLibraryTest {
@@ -71,5 +72,108 @@ class SpotifyLibraryTest {
         } finally {
             g.accounts.update { before }
         }
+    }
+
+    // answers per test: status, body and an optional Retry-After
+    private class Reply(val code: Int, val body: String, val retryAfter: Long? = null)
+
+    private fun <T> withProvider(answer: (String, String?) -> Reply, block: suspend (SpotifyProvider, MutableList<String>) -> T): T = runBlocking {
+        AppDirs.root = java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-sp-lib-test").apply { mkdirs() }
+        val g = AppGraph.init(DemoAudioEngine())
+        val calls = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val http = HttpClient(OkHttp) {
+            engine {
+                addInterceptor { chain ->
+                    val url = chain.request().url
+                    calls += url.encodedPath + "?" + url.encodedQuery
+                    val r = answer(url.encodedPath, url.encodedQuery)
+                    Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(r.code).message("x")
+                        .apply { r.retryAfter?.let { header("Retry-After", it.toString()) } }
+                        .body(r.body.toResponseBody("application/json".toMediaType())).build()
+                }
+            }
+        }
+        val before = g.accounts.value
+        g.accounts.update { it.copy(spotifyAccessToken = "tok", spotifyRefreshToken = "refresh", spotifyExpiresAt = nowMillis() + 3_600_000) }
+        try {
+            block(SpotifyProvider(http, { "id" to "" }, { "US" }, g.youtube, g.accounts), calls)
+        } finally {
+            g.accounts.update { before }
+        }
+    }
+
+    private fun ok(path: String, query: String?) = Reply(200, answer(path, query))
+    private val broken = Reply(500, """{"error":{"status":500,"message":"boom"}}""")
+
+    @Test
+    fun aLaterPageThatFailsKeepsWhatWasRead() = withProvider({ path, q ->
+        if (path == "/v1/me/playlists" && q?.contains("offset=50") == true) broken else ok(path, q)
+    }) { sp, _ ->
+        val lib = sp.library()!!
+        assertEquals((0 until 50).map { "pl$it" }, lib.playlists.map { it.id })
+        assertEquals(3, lib.albums.size)
+        assertEquals(60, lib.artists.size)
+    }
+
+    @Test
+    fun failingPlaylistsDontTakeTheRestDown() = withProvider({ path, q ->
+        if (path == "/v1/me/playlists") broken else ok(path, q)
+    }) { sp, _ ->
+        val lib = sp.library()!!
+        assertTrue(lib.playlists.isEmpty())
+        assertEquals(3, lib.albums.size)
+        assertEquals(60, lib.artists.size)
+    }
+
+    @Test
+    fun theLibraryIsKeptForAWhileAndARefreshKeepsWhatFails() {
+        var failing = false
+        withProvider({ path, q -> if (failing && path == "/v1/me/playlists") broken else ok(path, q) }) { sp, calls ->
+            assertEquals(120, sp.library()!!.playlists.size)
+            val n = calls.size
+            // opened again soon: no new requests
+            assertEquals(120, sp.library()!!.playlists.size)
+            assertEquals(n, calls.size)
+            // pulled to refresh while playlists fail: the list from before stays
+            failing = true
+            val lib = sp.library(fresh = true) {}!!
+            assertEquals(120, lib.playlists.size)
+            assertEquals(3, lib.albums.size)
+            assertTrue(calls.size > n)
+        }
+    }
+
+    @Test
+    fun theFirstPageShowsBeforeTheRest() = withProvider({ path, q -> ok(path, q) }) { sp, _ ->
+        val parts = java.util.Collections.synchronizedList(mutableListOf<Int>())
+        val lib = sp.library(fresh = true) { parts += it.playlists.size }!!
+        assertEquals(120, lib.playlists.size)
+        assertTrue(50 in parts && 120 in parts && parts.indexOf(50) < parts.indexOf(120), "pages: $parts")
+    }
+
+    @Test
+    fun retryAfterIsWaitedOutInFull() {
+        var limited = true
+        withProvider({ path, q ->
+            if (path == "/v1/me/albums" && limited) { limited = false; Reply(429, "", retryAfter = 2) } else ok(path, q)
+        }) { sp, _ ->
+            val t0 = System.currentTimeMillis()
+            val lib = sp.library(fresh = true) {}!!
+            assertEquals(3, lib.albums.size)
+            assertTrue(System.currentTimeMillis() - t0 >= 2_000, "waited only ${System.currentTimeMillis() - t0} ms")
+        }
+    }
+
+    @Test
+    fun anEndlessListStopsAtItsPageCap() = withProvider({ path, q ->
+        if (path == "/v1/me/albums") {
+            // every page points at yet another page
+            val off = q?.substringAfter("offset=", "0")?.substringBefore('&')?.toInt() ?: 0
+            Reply(200, page(listOf("""{"album":{"id":"al$off","name":"Album $off","artists":[]}}"""), "https://api.spotify.com/v1/me/albums?offset=${off + 1}&limit=50"))
+        } else ok(path, q)
+    }) { sp, calls ->
+        sp.library(fresh = true) {}
+        // 1000 at most, 50 a page: 22 pages
+        assertEquals(1000 / 50 + 2, calls.count { it.startsWith("/v1/me/albums") })
     }
 }

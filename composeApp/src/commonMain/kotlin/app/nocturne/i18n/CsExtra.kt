@@ -670,6 +670,7 @@ internal object CsExtra {
         "Group playlists into folders in Library" to "Seskupujte playlisty v Knihovně do složek",
         "Lots of playlists? Group them into folders." to "Hodně playlistů? Seskupte je do složek.",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Vlastní mixy Spotify (Discover Weekly, Daily Mix) nejsou dostupné jiným aplikacím",
+        "Spotify asked to wait a little. Try again in %s s." to "Spotify žádá o chvíli strpení. Zkus to znovu za %s s.",
         "Turn on" to "Zapnout",
         "Empty folder. Hold a playlist to move it here." to "Prázdná složka. Podržením playlistu ho sem přesunete.",
         "Hold a playlist to move it into a folder" to "Podržením playlistu ho přesunete do složky",

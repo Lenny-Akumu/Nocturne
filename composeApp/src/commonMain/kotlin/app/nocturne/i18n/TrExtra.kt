@@ -670,6 +670,7 @@ internal object TrExtra {
         "Group playlists into folders in Library" to "Kitaplıkta çalma listelerini klasörlerde grupla",
         "Lots of playlists? Group them into folders." to "Çok mu çalma listesi var? Klasörlerde grupla.",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Spotify'ın kendi mixleri (Discover Weekly, Daily Mix) diğer uygulamalarda kullanılamaz",
+        "Spotify asked to wait a little. Try again in %s s." to "Spotify biraz beklemeni istiyor. %s sn sonra tekrar dene.",
         "Turn on" to "Aç",
         "Empty folder. Hold a playlist to move it here." to "Boş klasör. Buraya taşımak için bir çalma listesine basılı tut.",
         "Hold a playlist to move it into a folder" to "Klasöre taşımak için bir çalma listesine basılı tut",
