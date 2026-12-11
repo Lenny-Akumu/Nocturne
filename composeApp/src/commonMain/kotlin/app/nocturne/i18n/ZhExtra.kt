@@ -667,6 +667,7 @@ internal object ZhExtra {
         "Playlist folders" to "歌单文件夹",
         "Group playlists into folders in Library" to "在音乐库中将歌单分组到文件夹",
         "Lots of playlists? Group them into folders." to "歌单太多？把它们分到文件夹里。",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Spotify 自己的混音歌单（Discover Weekly、Daily Mix）无法在其他应用中使用",
         "Turn on" to "开启",
         "Empty folder. Hold a playlist to move it here." to "空文件夹。长按歌单即可移到这里。",
         "Hold a playlist to move it into a folder" to "长按歌单即可移到文件夹",

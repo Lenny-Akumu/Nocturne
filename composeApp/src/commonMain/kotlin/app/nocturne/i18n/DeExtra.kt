@@ -667,6 +667,7 @@ internal object DeExtra {
         "Playlist folders" to "Playlist-Ordner",
         "Group playlists into folders in Library" to "Playlists in der Mediathek in Ordnern gruppieren",
         "Lots of playlists? Group them into folders." to "Viele Playlists? Gruppiere sie in Ordnern.",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Spotifys eigene Mixe (Discover Weekly, Daily Mix) sind für andere Apps nicht verfügbar",
         "Turn on" to "Einschalten",
         "Empty folder. Hold a playlist to move it here." to "Leerer Ordner. Halte eine Playlist gedrückt, um sie hierher zu verschieben.",
         "Hold a playlist to move it into a folder" to "Halte eine Playlist gedrückt, um sie in einen Ordner zu verschieben",

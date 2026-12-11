@@ -173,11 +173,40 @@ class SpotifyProvider(
 
     override suspend fun library(): AccountLibrary? {
         if (!isSignedIn) return null
-        val playlists = api("me/playlists?limit=50").path("items").arr.orEmpty().mapNotNull { parsePlaylistRef(it) }
-        val albums = runCatching { api("me/albums?limit=50&market=${market()}").path("items").arr.orEmpty().mapNotNull { parseAlbumRef(it.path("album")) } }.getOrDefault(emptyList())
-        val artists = runCatching { api("me/following?type=artist&limit=50").path("artists", "items").arr.orEmpty().mapNotNull { parseArtistRef(it) } }.getOrDefault(emptyList())
-        return AccountLibrary(source, LikedRef, playlists, albums, artists)
+        return coroutineScope {
+            val playlists = async { playlistItems().mapNotNull { parsePlaylistRef(it) }.distinctBy { it.id } }
+            val albums = async {
+                runCatching { paged("me/albums?limit=50&market=${market()}", MAX_ALBUMS).mapNotNull { parseAlbumRef(it.path("album")) }.distinctBy { it.id } }.getOrDefault(emptyList())
+            }
+            // followed artists page by cursor: the `next` link carries `after`
+            val artists = async {
+                runCatching { paged("me/following?type=artist&limit=50", MAX_ARTISTS, wrapper = "artists").mapNotNull { parseArtistRef(it) }.distinctBy { it.id } }.getOrDefault(emptyList())
+            }
+            AccountLibrary(source, LikedRef, playlists.await(), albums.await(), artists.await())
+        }
     }
+
+    // Every page of a list, up to [max] items. Offset lists and cursor lists both give a `next` link;
+    // a cursor list without one still has `cursors.after`.
+    private suspend fun paged(first: String, max: Int, wrapper: String? = null): List<JsonElement> {
+        val out = mutableListOf<JsonElement>()
+        val seen = HashSet<String>()
+        var url: String? = first
+        while (url != null && out.size < max && seen.add(url)) {
+            val page = robust(url).let { if (wrapper != null) it.path(wrapper) else it }
+            val items = page.path("items").arr.orEmpty().filter { it is JsonObject }
+            out += items
+            url = page.path("next").str
+                ?: page.path("cursors", "after").str?.takeIf { items.isNotEmpty() }?.let { after ->
+                    first.substringBefore("?") + "?" + first.substringAfter("?", "").split('&').filterNot { it.startsWith("after=") }.plus("after=${after.encodeURLParameter()}").joinToString("&")
+                }
+        }
+        return out.take(max)
+    }
+
+    // The user's playlists, own and followed; Spotify lists one twice now and then.
+    private suspend fun playlistItems(): List<JsonElement> =
+        paged("me/playlists?limit=50", MAX_PLAYLISTS).distinctBy { it.path("id").str }
 
     private var me: Pair<String, String>? = null
 
@@ -192,16 +221,9 @@ class SpotifyProvider(
     override suspend fun editablePlaylists(): List<CollectionRef> {
         if (!isSignedIn) return emptyList()
         val uid = userId()
-        val out = mutableListOf<CollectionRef>()
-        var page: JsonElement? = api("me/playlists?limit=50")
-        var pages = 0
-        while (page != null && pages++ < 10) {
-            page.path("items").arr.orEmpty()
-                .filter { it.path("owner", "id").str == uid || it.path("collaborative").bool == true }
-                .mapNotNullTo(out) { parsePlaylistRef(it) }
-            page = page.path("next").str?.let { api(it) }
-        }
-        return out
+        return playlistItems()
+            .filter { it.path("owner", "id").str == uid || it.path("collaborative").bool == true }
+            .mapNotNull { parsePlaylistRef(it) }
     }
 
     private suspend fun raw(method: HttpMethod, path: String, body: String?): HttpResponse =
@@ -212,10 +234,14 @@ class SpotifyProvider(
         }
 
     /** Spotify Connect calls (me/player…); the caller reads the status. */
-    /** Changes with every sign-in, so a fresh sign-in gets a fresh try. */
-    internal val session: Int get() = accounts.value.spotifyRefreshToken.hashCode()
-
-    internal suspend fun player(method: HttpMethod, path: String, body: String? = null): HttpResponse = raw(method, path, body)
+    val connectApi: ConnectApi = object : ConnectApi {
+        override val signedIn: Boolean get() = isSignedIn
+        override val session: Int get() = accounts.value.spotifyRefreshToken.hashCode()
+        override suspend fun call(method: HttpMethod, path: String, body: String?): ConnectReply {
+            val r = raw(method, path, body)
+            return ConnectReply(r.status.value, runCatching { r.bodyAsText() }.getOrDefault(""))
+        }
+    }
 
     private suspend fun ok(r: HttpResponse): JsonElement? {
         if (r.status.value == 403) throw SourceUnavailableException("Spotify denied the change. Sign in to Spotify again to allow playlist editing.")
@@ -361,16 +387,8 @@ class SpotifyProvider(
     }
 
     /** The user's playlists (own and followed) for the import picker. */
-    suspend fun myPlaylists(): List<CollectionRef> {
-        if (!isSignedIn) return emptyList()
-        val out = mutableListOf<CollectionRef>()
-        var page: JsonElement? = robust("me/playlists?limit=50")
-        while (page != null && out.size < 500) {
-            page.path("items").arr.orEmpty().mapNotNullTo(out) { parsePlaylistRef(it) }
-            page = page.path("next").str?.let { robust(it) }
-        }
-        return out
-    }
+    suspend fun myPlaylists(): List<CollectionRef> =
+        if (!isSignedIn) emptyList() else playlistItems().mapNotNull { parsePlaylistRef(it) }
 
     /** Playlist or album by link/URI (or "playlist:<id>"); falls back to the public embed page. */
     suspend fun importCollection(link: String, onProgress: (Int, Int?) -> Unit = { _, _ -> }): Pair<String, List<Track>> {
@@ -463,9 +481,8 @@ class SpotifyProvider(
         CollectionType.ALBUM -> {
             val album = api("albums/${ref.id}?market=${market()}")
             val fullRef = parseAlbumRef(album) ?: ref
-            val tracks = album.path("tracks", "items").arr.orEmpty().mapNotNull {
-                parseTrack(it, fallbackArt = fullRef.artworkUrl, album = fullRef.title, albumId = fullRef.id)
-            }
+            // long albums come in pages of 50
+            val tracks = pagedTracks(album.path("tracks"), 2000, fullRef.artworkUrl, fullRef.title, fullRef.id)
             CollectionPage(fullRef, tracks)
         }
         CollectionType.PLAYLIST -> if (ref.id == LikedRef.id) {
@@ -483,8 +500,7 @@ class SpotifyProvider(
             val top = api("artists/${ref.id}/top-tracks?market=${market()}")
                 .path("tracks").arr.orEmpty().mapNotNull { parseTrack(it) }
             val albums = runCatching {
-                api("artists/${ref.id}/albums?include_groups=album,single&limit=20&market=${market()}")
-                    .path("items").arr.orEmpty().mapNotNull { parseAlbumRef(it) }
+                paged("artists/${ref.id}/albums?include_groups=album,single&limit=20&market=${market()}", 60).mapNotNull { parseAlbumRef(it) }.distinctBy { it.id }
             }.getOrDefault(emptyList())
             val stats = listOfNotNull(
                 artist.path("followers", "total").num?.takeIf { it > 0 }?.let { app.nocturne.i18n.t("%s followers", app.nocturne.model.compactCount(it)) },
@@ -713,6 +729,9 @@ class SpotifyProvider(
     companion object {
         val LikedRef = CollectionRef("me:liked", Source.SPOTIFY, CollectionType.PLAYLIST, "Liked Songs", "Spotify")
         private const val PKCE_FILE = "spotify_pkce.txt"
+        private const val MAX_PLAYLISTS = 1000
+        private const val MAX_ALBUMS = 1000
+        private const val MAX_ARTISTS = 1000
         private const val SCOPES = "user-read-private user-read-email user-library-read user-library-modify playlist-read-private " +
             "playlist-read-collaborative playlist-modify-public playlist-modify-private user-top-read user-read-recently-played user-follow-read " +
             "user-read-playback-state user-modify-playback-state"

@@ -111,7 +111,14 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
                         .build()
             })
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
-            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(15_000, 60_000, 800, 2_000).build())
+            // a deeper buffer rides out another app (Spotify syncing, a game) eating the network or CPU for a while;
+            // the start stays quick, only the refill target grows
+            .setLoadControl(
+                DefaultLoadControl.Builder()
+                    .setBufferDurationsMs(30_000, 120_000, 800, 2_500)
+                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .build(),
+            )
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         fxOf[p] = proc

@@ -328,7 +328,9 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 else -> {
                     val top = listOfNotNull(lib.liked) + lib.playlists
                     if (top.isNotEmpty()) item(key = "pl:${src.name}") {
-                        SectionView(Section("${lib.source.label} • ${t("Playlists")}", top.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }
+                        // Spotify keeps its own mixes from other apps: say so once, quietly
+                        val hint = if (src == Source.SPOTIFY) "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" else null
+                        SectionView(Section("${lib.source.label} • ${t("Playlists")}", top.map { MediaEntry.Collection(it) }, source = lib.source), subtitle = hint) { _, _ -> }
                     }
                     if (lib.albums.isNotEmpty()) item(key = "al:${src.name}") {
                         SectionView(Section("${lib.source.label} • ${t("Albums")}", lib.albums.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }

@@ -667,6 +667,7 @@ internal object ItExtra {
         "Playlist folders" to "Cartelle di playlist",
         "Group playlists into folders in Library" to "Raggruppa le playlist in cartelle nella Libreria",
         "Lots of playlists? Group them into folders." to "Tante playlist? Raggruppale in cartelle.",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "I mix di Spotify (Discover Weekly, Daily Mix) non sono disponibili per altre app",
         "Turn on" to "Attiva",
         "Empty folder. Hold a playlist to move it here." to "Cartella vuota. Tieni premuta una playlist per spostarla qui.",
         "Hold a playlist to move it into a folder" to "Tieni premuta una playlist per spostarla in una cartella",

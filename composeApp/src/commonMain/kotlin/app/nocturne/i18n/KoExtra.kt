@@ -667,6 +667,7 @@ internal object KoExtra {
         "Playlist folders" to "플레이리스트 폴더",
         "Group playlists into folders in Library" to "보관함에서 플레이리스트를 폴더로 묶기",
         "Lots of playlists? Group them into folders." to "플레이리스트가 많나요? 폴더로 묶어 보세요.",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Spotify 자체 믹스(Discover Weekly, Daily Mix)는 다른 앱에서 사용할 수 없어요",
         "Turn on" to "켜기",
         "Empty folder. Hold a playlist to move it here." to "빈 폴더예요. 플레이리스트를 길게 눌러 여기로 옮기세요.",
         "Hold a playlist to move it into a folder" to "플레이리스트를 길게 눌러 폴더로 옮기기",

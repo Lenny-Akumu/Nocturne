@@ -667,6 +667,7 @@ internal object FrExtra {
         "Playlist folders" to "Dossiers de playlists",
         "Group playlists into folders in Library" to "Regrouper les playlists en dossiers dans la bibliothèque",
         "Lots of playlists? Group them into folders." to "Beaucoup de playlists ? Regroupez-les en dossiers.",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Les mix de Spotify (Discover Weekly, Daily Mix) ne sont pas accessibles aux autres applis",
         "Turn on" to "Activer",
         "Empty folder. Hold a playlist to move it here." to "Dossier vide. Maintenez une playlist appuyée pour la déplacer ici.",
         "Hold a playlist to move it into a folder" to "Maintenez une playlist appuyée pour la déplacer dans un dossier",

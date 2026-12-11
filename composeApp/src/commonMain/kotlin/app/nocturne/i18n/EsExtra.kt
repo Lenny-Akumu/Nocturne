@@ -667,6 +667,7 @@ internal object EsExtra {
         "Playlist folders" to "Carpetas de playlists",
         "Group playlists into folders in Library" to "Agrupa playlists en carpetas en la Biblioteca",
         "Lots of playlists? Group them into folders." to "¿Muchas playlists? Agrúpalas en carpetas.",
+        "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Las mezclas propias de Spotify (Discover Weekly, Daily Mix) no están disponibles para otras apps",
         "Turn on" to "Activar",
         "Empty folder. Hold a playlist to move it here." to "Carpeta vacía. Mantén pulsada una playlist para moverla aquí.",
         "Hold a playlist to move it into a folder" to "Mantén pulsada una playlist para moverla a una carpeta",

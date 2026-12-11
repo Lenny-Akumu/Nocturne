@@ -111,6 +111,7 @@ class PlayerController(
     private var extKey: String? = null
     private var extJob: Job? = null
     private var extNoticed: String? = null
+    private val extClock = ExternalClock()
     // last time play was asked of the other app; its old song showing up meanwhile isn't "something else"
     private var extSince = 0L
     // played here after the other app let it down: don't hand this one back to it
@@ -861,9 +862,15 @@ class PlayerController(
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
+    // optimistic: the state changes at once, the other app's reports catch up (see ExternalClock)
     private fun extSend(e: ExternalPlayer, op: String, ms: Long = 0, vol: Float = -1f) {
         val key = extKey
-        if (op == "play") extSince = nowMillis()
+        val now = nowMillis()
+        when (op) {
+            "play" -> { extSince = now; extClock.play(now) }
+            "pause" -> extClock.pause(now)
+            "seek" -> extClock.seek(ms, now)
+        }
         scope.launch {
             runCatching { e.command(op, ms, vol) }.onFailure { x ->
                 if (x is kotlinx.coroutines.CancellationException) return@onFailure
@@ -899,40 +906,85 @@ class PlayerController(
             var since = nowMillis()
             var last: ExternalState? = null
             var heard = nowMillis()
+            // where the other app is in the run it was given, and a song put into its own queue to come next
+            var runAt = run.indexOf(first.id)
+            var queued: String? = null
+            var queueTried: String? = null
+            var nextPoll = 0L
             while (isActive && extKey == track.key) {
-                val st = runCatching { ex.poll() }.getOrNull()
-                if (st == null && _state.value.isPlaying && nowMillis() - heard > 6000) { playHere(); return@launch }
-                if (st != null) {
-                    heard = nowMillis()
-                    val nearEnd = last?.let { it.trackId == track.id && it.durationMs - it.positionMs < 5000 } == true
-                    val lastOfRun = run.lastOrNull() == track.id
-                    if (st.trackId == track.id) {
-                        _state.update { it.copy(positionMs = st.positionMs, durationMs = st.durationMs.takeIf { d -> d > 0 } ?: it.durationMs, isPlaying = st.playing, isBuffering = false) }
-                        val left = st.durationMs - st.positionMs
-                        if (lastOfRun && st.playing && left in 1..1200) { delay(left); if (extKey == track.key) onEnded(); return@launch }
-                        if (!st.playing && last?.playing == true && st.positionMs < 1000 && nearEnd) { onEnded(); return@launch }
-                    } else if (st.trackId != null && st.trackId in run) {
-                        val q = _state.value
-                        val nextOne = q.queue.getOrNull(q.index + 1)
-                        if (nextOne != null && nextOne.id == st.trackId && nextOne.source == track.source) {
-                            track = nextOne
-                            extKey = track.key
-                            loadedKey = track.key
-                            since = nowMillis()
-                            _state.update { it.copy(index = q.index + 1, positionMs = st.positionMs, durationMs = track.durationMs, isPlaying = st.playing) }
-                            record(track)
-                            queueChanged()
-                        } else { next(); return@launch } // the queue changed meanwhile: start what Nocturne has next
-                    } else if (nowMillis() - maxOf(since, extSince) > 5000) {
-                        if (nearEnd) { onEnded(); return@launch }
-                        // something else plays there now: let it be
-                        extKey = null
-                        _state.update { it.copy(isPlaying = false, externalName = null) }
-                        return@launch
+                val fg = app.nocturne.AppForeground.visible.value
+                val tick = if (fg) 500L else 1000L
+                if (nowMillis() >= nextPoll) {
+                    val st = runCatching { ex.poll() }.getOrNull()
+                    val at = nowMillis()
+                    if (st == null && _state.value.isPlaying && at - heard > 6000) { playHere(); return@launch }
+                    if (st != null) {
+                        heard = at
+                        val nearEnd = last?.let { it.trackId == track.id && it.durationMs - it.positionMs < 5000 } == true
+                        if (st.trackId == track.id) {
+                            extClock.report(st, at)
+                            if (!st.playing && last?.playing == true && st.positionMs < 1000 && nearEnd) { onEnded(); return@launch }
+                        } else if (st.trackId != null && (st.trackId in run || st.trackId == queued)) {
+                            val q = _state.value
+                            val nextOne = q.queue.getOrNull(q.index + 1)
+                            if (nextOne != null && nextOne.id == st.trackId && nextOne.source == track.source) {
+                                if (st.trackId == queued) queued = null else runAt = run.indexOf(st.trackId)
+                                track = nextOne
+                                extKey = track.key
+                                loadedKey = track.key
+                                since = at
+                                extClock.reset(track.id, st.positionMs, st.durationMs.takeIf { it > 0 } ?: track.durationMs, st.playing, at)
+                                _state.update { it.copy(index = q.index + 1, positionMs = st.positionMs, durationMs = track.durationMs, isPlaying = st.playing) }
+                                record(track)
+                                queueChanged()
+                            } else { next(); return@launch } // the queue changed meanwhile: start what Nocturne has next
+                        } else if (at - maxOf(since, extSince) > 5000) {
+                            if (nearEnd) { onEnded(); return@launch }
+                            // something else plays there now: let it be
+                            extKey = null
+                            _state.update { it.copy(isPlaying = false, externalName = null) }
+                            return@launch
+                        }
+                        last = st
                     }
-                    last = st
+                    // a report a second is plenty on screen; in the background only the song changes matter
+                    nextPoll = at + when { fg -> 1000L; extClock.playing -> 3000L; else -> 5000L }
                 }
-                delay(1000)
+                val now = nowMillis()
+                if (extClock.trackId != track.id) { delay(tick); continue }
+                val pos = extClock.position(now)
+                _state.update { it.copy(positionMs = pos, durationMs = extClock.durationMs.takeIf { d -> d > 0 } ?: it.durationMs, isPlaying = extClock.playing, isBuffering = false) }
+                val left = extClock.durationMs - pos
+                if (extClock.playing && extClock.durationMs > 0) {
+                    // ask again just after the song should have changed
+                    if (left < nextPoll - now) nextPoll = now + left + 400
+                    val q = _state.value
+                    val want = when {
+                        q.sleepAfterTrack -> null
+                        q.repeat == RepeatMode.ONE -> track
+                        else -> followerOf(q)?.let { q.queue[it] }
+                    }
+                    val upcoming = queued ?: run.getOrNull(runAt + 1)
+                    val wantThere = want != null && want.id != track.id && want.source == track.source && ex.handles(want)
+                    if (!(wantThere && want?.id == upcoming)) {
+                        if (wantThere && queued == null && queueTried != want?.key && left in 2_000..20_000) {
+                            // the queue changed under the run: slip the right song into the other app's own queue
+                            queueTried = want?.key
+                            if (ex.enqueue(want!!)) queued = want.id
+                        } else if (left <= tick + 300) {
+                            // it would go on with something Nocturne doesn't have next: hand over right at the end
+                            delay(left.coerceAtLeast(0))
+                            if (extKey != track.key) return@launch
+                            if (upcoming != null && !wantThere && (want == null || !ex.handles(want))) {
+                                scope.launch { runCatching { ex.command("pause") } }
+                                if (want == null) _state.update { it.copy(isPlaying = false) }
+                            }
+                            onEnded()
+                            return@launch
+                        }
+                    }
+                }
+                delay(tick)
             }
         }
     }
@@ -1245,6 +1297,7 @@ class PlayerController(
                         extKey = track.key
                         loadedKey = track.key
                         loadingKey = null
+                        extClock.reset(track.id, startMs, track.durationMs, playWhenReady, nowMillis())
                         val play = pendingPlay ?: playWhenReady
                         val at = pendingStartMs
                         pendingPlay = null
