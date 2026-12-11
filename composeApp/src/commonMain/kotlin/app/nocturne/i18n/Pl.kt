@@ -773,5 +773,12 @@ internal object Pl {
         "Deeper, heavier" to "Głębiej, ciężej",
         "With a hall echo" to "Z pogłosem sali",
         "Higher, faster" to "Wyżej, szybciej",
+        "Too many requests from your network. Try again later or turn off VPN" to "Za dużo zapytań z twojej sieci. Spróbuj później lub wyłącz VPN",
+        "The server refused access (%s)" to "Serwer odmówił dostępu (%s)",
+        "The server is having trouble (%s). Try again later" to "Serwer ma problemy (%s). Spróbuj później",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Nie można znaleźć serwera. Sprawdź połączenie, prywatny DNS lub blokadę reklam",
+        "The server took too long to answer. Check your connection" to "Serwer zbyt długo nie odpowiada. Sprawdź połączenie",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Nie udało się nawiązać bezpiecznego połączenia. Sprawdź datę i godzinę, VPN lub filtr DNS",
+        "No connection. Check your internet" to "Brak połączenia. Sprawdź internet",
     )
 }

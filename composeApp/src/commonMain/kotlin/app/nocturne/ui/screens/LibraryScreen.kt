@@ -273,7 +273,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 errors.remove(p.source)
                 runCatching { p.library() }
                     .onSuccess { lib -> if (lib != null) { onlineCache[p.source] = lib; libs[p.source] = lib } else errors[p.source] = t("Sign in again to see this library") }
-                    .onFailure { e -> if (p.source !in libs) errors[p.source] = e.message ?: t("Failed to load") }
+                    .onFailure { e -> if (p.source !in libs) errors[p.source] = app.nocturne.data.NetErrors.message(e) }
             }
         }
     }

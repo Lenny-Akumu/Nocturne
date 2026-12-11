@@ -16,6 +16,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -90,7 +91,7 @@ class InnerTube(
             }
         }
         val merged = JsonObject(body + body.extra())
-        return http.post("$BASE/$endpoint?prettyPrint=false") {
+        val res = http.post("$BASE/$endpoint?prettyPrint=false") {
             contentType(ContentType.Application.Json)
             header("Origin", "https://music.youtube.com")
             header("Referer", "https://music.youtube.com/")
@@ -105,7 +106,13 @@ class InnerTube(
                 header("X-Origin", ORIGIN)
             }
             setBody(merged.toString())
-        }.also { keepCookies(it) }.bodyAsText()
+        }.also { keepCookies(it) }
+        val text = res.bodyAsText()
+        if (!res.status.isSuccess()) {
+            val why = runCatching { Json.parseToJsonElement(text).path("error", "message").str }.getOrNull()
+            throw app.nocturne.data.HttpStatusError(res.status.value, "YouTube Music: ${why ?: "HTTP ${res.status.value}"}")
+        }
+        return text
     }
 
     private fun authorization(cookie: String, origin: String = ORIGIN): String? {

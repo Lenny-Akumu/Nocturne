@@ -773,5 +773,12 @@ internal object Pt {
         "Deeper, heavier" to "Mais grave, mais pesado",
         "With a hall echo" to "Com eco de sala",
         "Higher, faster" to "Mais agudo, mais rápido",
+        "Too many requests from your network. Try again later or turn off VPN" to "Muitas solicitações da sua rede. Tente mais tarde ou desative a VPN",
+        "The server refused access (%s)" to "O servidor negou o acesso (%s)",
+        "The server is having trouble (%s). Try again later" to "O servidor está com problemas (%s). Tente mais tarde",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Servidor não encontrado. Verifique a conexão, o DNS privado ou o bloqueador de anúncios",
+        "The server took too long to answer. Check your connection" to "O servidor demorou demais para responder. Verifique sua conexão",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Falha na conexão segura. Verifique data e hora, VPN ou filtro DNS",
+        "No connection. Check your internet" to "Sem conexão. Verifique sua internet",
     )
 }

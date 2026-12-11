@@ -160,10 +160,10 @@ fun MaterialHome(
                 val all = library.history.take(20).map { it.track }
                 Shelf(t("Listen again"), all.map { MediaEntry.Song(it) }) { _, i -> onPlay(all, i, t("Listen again")) }
             }
-            if (errors.isNotEmpty() && !sections.isNullOrEmpty()) item {
+            if (errors.isNotEmpty() && sections != null && !(sections.isEmpty() && library.history.isEmpty())) item {
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(errors) { e ->
-                        AssistChip(onClick = onRefresh, label = { Text(e, maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)) })
+                        AssistChip(onClick = onRefresh, label = { Text(e, maxLines = 2) }, leadingIcon = { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)) })
                     }
                 }
             }

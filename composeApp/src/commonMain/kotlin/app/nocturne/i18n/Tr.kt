@@ -773,5 +773,12 @@ internal object Tr {
         "Deeper, heavier" to "Daha derin, daha ağır",
         "With a hall echo" to "Salon yankısıyla",
         "Higher, faster" to "Daha tiz, daha hızlı",
+        "Too many requests from your network. Try again later or turn off VPN" to "Ağından çok fazla istek geldi. Daha sonra dene veya VPN’i kapat",
+        "The server refused access (%s)" to "Sunucu erişimi reddetti (%s)",
+        "The server is having trouble (%s). Try again later" to "Sunucuda sorun var (%s). Daha sonra dene",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Sunucu bulunamadı. Bağlantıyı, Özel DNS’i veya reklam engelleyiciyi kontrol et",
+        "The server took too long to answer. Check your connection" to "Sunucu çok geç yanıt verdi. Bağlantını kontrol et",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Güvenli bağlantı kurulamadı. Tarih ve saati, VPN’i veya DNS filtresini kontrol et",
+        "No connection. Check your internet" to "Bağlantı yok. İnternetini kontrol et",
     )
 }

@@ -199,7 +199,7 @@ fun GlassHome(
                 ShelfHeader(t("Listen again"))
                 Shelf(again.map { MediaEntry.Song(it) }) { i -> play(again, i, t("Listen again")) }
             }
-            if (errors.isNotEmpty() && !sections.isNullOrEmpty()) item(key = "errors") {
+            if (errors.isNotEmpty() && sections != null && !(sections.isEmpty() && library.history.isEmpty())) item(key = "errors") {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
                     errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2) }
                     TextButton(onClick = onRefresh) { Text(t("Retry")) }

@@ -1078,8 +1078,9 @@ class PlayerController(
                 if (gen != loadGen) return@launch
                 loadingKey = null
                 val play = pendingPlay ?: playWhenReady
+                val why = app.nocturne.data.NetErrors.message(e)
                 app.nocturne.data.Errors.playbackFailed(track.title, e.message ?: e::class.simpleName.orEmpty())
-                _state.update { it.copy(isBuffering = false, error = app.nocturne.i18n.t("Can't play “%s”: %s", track.title, e.message ?: e::class.simpleName)) }
+                _state.update { it.copy(isBuffering = false, error = app.nocturne.i18n.t("Can't play “%s”: %s", track.title, why)) }
                 skipFailed(track, gen, play)
             }
         }

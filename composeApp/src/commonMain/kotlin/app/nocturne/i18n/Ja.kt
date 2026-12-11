@@ -773,5 +773,12 @@ internal object Ja {
         "Deeper, heavier" to "深く重く",
         "With a hall echo" to "ホールの響きつき",
         "Higher, faster" to "高く速く",
+        "Too many requests from your network. Try again later or turn off VPN" to "ネットワークからのリクエストが多すぎます。後でもう一度試すか、VPNをオフにしてください",
+        "The server refused access (%s)" to "サーバーがアクセスを拒否しました（%s）",
+        "The server is having trouble (%s). Try again later" to "サーバーに問題があります（%s）。後でもう一度お試しください",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "サーバーが見つかりません。接続、プライベートDNS、広告ブロッカーを確認してください",
+        "The server took too long to answer. Check your connection" to "サーバーの応答が遅すぎます。接続を確認してください",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "安全な接続に失敗しました。日時、VPN、DNSフィルターを確認してください",
+        "No connection. Check your internet" to "接続がありません。インターネットを確認してください",
     )
 }

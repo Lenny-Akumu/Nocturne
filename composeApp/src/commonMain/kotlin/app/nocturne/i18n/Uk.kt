@@ -1556,5 +1556,12 @@ internal object Uk {
         "Deeper, heavier" to "Глибше, важче",
         "With a hall echo" to "З луною залу",
         "Higher, faster" to "Вище, швидше",
+        "Too many requests from your network. Try again later or turn off VPN" to "Забагато запитів із твоєї мережі. Спробуй пізніше або вимкни VPN",
+        "The server refused access (%s)" to "Сервер відмовив у доступі (%s)",
+        "The server is having trouble (%s). Try again later" to "Проблеми на сервері (%s). Спробуй пізніше",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Не вдається знайти сервер. Перевір з’єднання, Private DNS або блокувальник реклами",
+        "The server took too long to answer. Check your connection" to "Сервер надто довго не відповідає. Перевір з’єднання",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Не вдалося встановити захищене з’єднання. Перевір дату й час, VPN або DNS-фільтр",
+        "No connection. Check your internet" to "Немає з’єднання. Перевір інтернет",
     )
 }

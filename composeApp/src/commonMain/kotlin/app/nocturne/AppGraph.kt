@@ -53,6 +53,10 @@ class AppGraph(val engine: AudioEngine) {
             requestTimeoutMillis = 20_000
             connectTimeoutMillis = 10_000
         }
+        install(io.ktor.client.plugins.HttpRequestRetry) {
+            retryOnException(maxRetries = 2, retryOnTimeout = true)
+            exponentialDelay(base = 2.0, maxDelayMs = 4_000)
+        }
     }
 
     private val newPipe = createNewPipeBackend().also {

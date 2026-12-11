@@ -773,5 +773,12 @@ internal object It {
         "Deeper, heavier" to "Più profondo, più pesante",
         "With a hall echo" to "Con eco da sala",
         "Higher, faster" to "Più acuto, più veloce",
+        "Too many requests from your network. Try again later or turn off VPN" to "Troppe richieste dalla tua rete. Riprova più tardi o disattiva la VPN",
+        "The server refused access (%s)" to "Il server ha negato l’accesso (%s)",
+        "The server is having trouble (%s). Try again later" to "Il server ha problemi (%s). Riprova più tardi",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Server non trovato. Controlla la connessione, il DNS privato o l’ad blocker",
+        "The server took too long to answer. Check your connection" to "Il server ci mette troppo a rispondere. Controlla la connessione",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Connessione sicura non riuscita. Controlla data e ora, VPN o filtro DNS",
+        "No connection. Check your internet" to "Nessuna connessione. Controlla internet",
     )
 }

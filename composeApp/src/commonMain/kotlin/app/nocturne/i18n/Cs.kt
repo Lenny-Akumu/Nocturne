@@ -773,5 +773,12 @@ internal object Cs {
         "Deeper, heavier" to "Hlubší, těžší",
         "With a hall echo" to "S ozvěnou sálu",
         "Higher, faster" to "Vyšší, rychlejší",
+        "Too many requests from your network. Try again later or turn off VPN" to "Příliš mnoho požadavků z tvé sítě. Zkus to později nebo vypni VPN",
+        "The server refused access (%s)" to "Server odepřel přístup (%s)",
+        "The server is having trouble (%s). Try again later" to "Server má potíže (%s). Zkus to později",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "Server nelze najít. Zkontroluj připojení, soukromé DNS nebo blokátor reklam",
+        "The server took too long to answer. Check your connection" to "Server odpovídá příliš dlouho. Zkontroluj připojení",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "Zabezpečené připojení selhalo. Zkontroluj datum a čas, VPN nebo DNS filtr",
+        "No connection. Check your internet" to "Žádné připojení. Zkontroluj internet",
     )
 }

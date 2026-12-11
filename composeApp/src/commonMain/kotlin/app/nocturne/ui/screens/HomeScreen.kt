@@ -137,7 +137,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
             graph.enabledProviders().map { p ->
                 async {
                     runCatching { p.home().map { if (it.source == null) it.copy(source = p.source) else it } }.getOrElse {
-                        errs += "${p.source.label}: ${it.message}"
+                        errs += "${p.source.label}: ${app.nocturne.data.NetErrors.message(it)}"
                         emptyList()
                     }
                 }
@@ -243,11 +243,11 @@ fun HomeScreen(contentPadding: PaddingValues) {
                     }
                 }
             }
-            if (errors.isNotEmpty() && !shown.isNullOrEmpty()) {
+            if (errors.isNotEmpty() && shown != null && !(shown.isEmpty() && library.history.isEmpty())) {
                 item {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(errors) { e ->
-                            AssistChip(onClick = { reload++ }, label = { Text(e, maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)) })
+                            AssistChip(onClick = { reload++ }, label = { Text(e, maxLines = 2) }, leadingIcon = { Icon(Icons.Rounded.History, null, Modifier.size(18.dp)) })
                         }
                     }
                 }

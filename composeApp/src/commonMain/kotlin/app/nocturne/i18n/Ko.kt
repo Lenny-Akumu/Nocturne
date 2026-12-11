@@ -773,5 +773,12 @@ internal object Ko {
         "Deeper, heavier" to "깊고 묵직하게",
         "With a hall echo" to "홀 울림 추가",
         "Higher, faster" to "높고 빠르게",
+        "Too many requests from your network. Try again later or turn off VPN" to "네트워크에서 요청이 너무 많습니다. 나중에 다시 시도하거나 VPN을 끄세요",
+        "The server refused access (%s)" to "서버가 접근을 거부했습니다 (%s)",
+        "The server is having trouble (%s). Try again later" to "서버에 문제가 있습니다 (%s). 나중에 다시 시도하세요",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "서버를 찾을 수 없습니다. 연결, 개인 DNS 또는 광고 차단기를 확인하세요",
+        "The server took too long to answer. Check your connection" to "서버 응답이 너무 늦습니다. 연결을 확인하세요",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "보안 연결에 실패했습니다. 날짜와 시간, VPN 또는 DNS 필터를 확인하세요",
+        "No connection. Check your internet" to "연결되지 않았습니다. 인터넷을 확인하세요",
     )
 }

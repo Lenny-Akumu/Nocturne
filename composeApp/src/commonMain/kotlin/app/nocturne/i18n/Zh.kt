@@ -773,5 +773,12 @@ internal object Zh {
         "Deeper, heavier" to "更低沉、更厚重",
         "With a hall echo" to "带大厅回声",
         "Higher, faster" to "更高、更快",
+        "Too many requests from your network. Try again later or turn off VPN" to "来自你网络的请求过多。请稍后再试或关闭 VPN",
+        "The server refused access (%s)" to "服务器拒绝访问（%s）",
+        "The server is having trouble (%s). Try again later" to "服务器出现问题（%s）。请稍后再试",
+        "Can't find the server. Check your connection, Private DNS or ad blocker" to "找不到服务器。请检查网络连接、私人 DNS 或广告拦截器",
+        "The server took too long to answer. Check your connection" to "服务器响应超时。请检查网络连接",
+        "Secure connection failed. Check the date and time, VPN or DNS filter" to "安全连接失败。请检查日期和时间、VPN 或 DNS 过滤",
+        "No connection. Check your internet" to "没有网络连接。请检查网络",
     )
 }
