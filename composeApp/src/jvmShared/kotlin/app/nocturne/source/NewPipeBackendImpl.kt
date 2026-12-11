@@ -113,6 +113,7 @@ class NewPipeBackendImpl : NewPipeBackend {
         val pool = progressive.ifEmpty { candidates.filter { it.deliveryMethod == DeliveryMethod.HLS } }
         val chosen = pick(pool, quality)
         val hls: String? = runCatching { extractor.hlsUrl }.getOrNull()
+        val loudness = youTubeLoudness(extractor, chosen?.itag)
         when {
             chosen != null -> ResolvedStream(
                 url = chosen.content,
@@ -120,11 +121,26 @@ class NewPipeBackendImpl : NewPipeBackend {
                 isHls = chosen.deliveryMethod == DeliveryMethod.HLS,
                 bitrate = chosen.averageBitrate,
                 codec = chosen.codec,
+                loudnessDb = loudness,
             )
-            !hls.isNullOrBlank() -> ResolvedStream(hls, "application/x-mpegURL", isHls = true)
+            !hls.isNullOrBlank() -> ResolvedStream(hls, "application/x-mpegURL", isHls = true, loudnessDb = loudness)
             else -> throw SourceUnavailableException("No audio stream available")
         }
     }
+
+    // NewPipe keeps YouTube's player response to itself; its loudness (playerConfig.audioConfig.loudnessDb,
+    // or the chosen format's own) is read from there. Anything missing just means we measure instead.
+    private fun youTubeLoudness(extractor: Any, itag: Int?): Float? = runCatching {
+        val field = extractor.javaClass.getDeclaredField("playerResponse").apply { isAccessible = true }
+        val root = field.get(extractor) as? Map<*, *> ?: return null
+        fun Map<*, *>.obj(k: String) = this[k] as? Map<*, *>
+        val fromFormat = (root.obj("streamingData")?.get("adaptiveFormats") as? List<*>)
+            ?.filterIsInstance<Map<*, *>>()
+            ?.firstOrNull { itag != null && (it["itag"] as? Number)?.toInt() == itag }
+            ?.get("loudnessDb") as? Number
+        val v = fromFormat ?: root.obj("playerConfig")?.obj("audioConfig")?.get("loudnessDb") as? Number
+        v?.toFloat()?.takeIf { it.isFinite() && it in -40f..40f }
+    }.getOrNull()
 
     private val commentPages: MutableMap<String, Page> = java.util.Collections.synchronizedMap(app.nocturne.data.Lru<String, Page>(400))
 

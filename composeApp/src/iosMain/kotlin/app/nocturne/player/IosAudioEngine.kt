@@ -97,15 +97,17 @@ class IosAudioEngine : AudioEngine {
     override fun overlapTo(stream: ResolvedStream, track: Track): Boolean = runCatching {
         endOutgoing()
         val old = player
+        fadingGain = songGain
         detach() // its end isn't this song's end any more
         player = AVPlayer().apply { volume = 0f }
+        userVolume = 0f // the controller brings it up
         start(stream, track, 0, true)
         fading = old
         true
     }.getOrDefault(false)
 
     override fun setOutgoingVolume(volume: Float) {
-        fading?.volume = volume.coerceIn(0f, 1f)
+        fading?.volume = (volume * fadingGain).coerceIn(0f, 1f)
     }
 
     override fun endOutgoing() {
@@ -117,6 +119,10 @@ class IosAudioEngine : AudioEngine {
 
     private fun start(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         source = stream
+        // even loudness here only from a known value (no measuring), and AVPlayer can't go over 1: cuts only
+        val level = EvenLoudness.levelFor(stream, track)
+        songGain = if (EvenLoudness.enabled && level.known) EvenLoudness.linear(minOf(0f, level.gainDb)) else 1f
+        player.volume = (userVolume * songGain).coerceIn(0f, 1f)
         cached = false
         val local = cacheFile(stream, track)
         if (local != null && app.nocturne.data.fileExists(local)) {
@@ -313,8 +319,13 @@ class IosAudioEngine : AudioEngine {
     override fun levels(): FloatArray? = IosFx.levels()
     override fun spectrum(bands: Int): FloatArray? = IosFx.spectrum(bands)
 
+    private var userVolume = 1f
+    private var songGain = 1f
+    private var fadingGain = 1f
+
     override fun setVolume(volume: Float) {
-        player.volume = volume.coerceIn(0f, 1f)
+        userVolume = volume
+        player.volume = (volume * songGain).coerceIn(0f, 1f)
     }
 
     override fun setPlaybackSpeed(speed: Float) {

@@ -25,7 +25,7 @@ object DspControl {
     fun msSinceBeat(): Long? = beatAt.takeIf { it > 0 }?.let { (dspNanos() - it) / 1_000_000 }
 }
 
-/** Stereo float DSP chain (interleaved L/R, -1..1): EQ → vocal remover → spatial → 8D → normalize → limiter → volume. */
+/** Stereo float DSP chain (interleaved L/R, -1..1): song gain → EQ → vocal remover → spatial → 8D → normalize → limiter → volume. */
 class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
     @Volatile var eqEnabled = false
     @Volatile var eqGains = FloatArray(bands.size)
@@ -35,6 +35,8 @@ class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
     @Volatile var eightD = false
     @Volatile var vocalRemover = false
     @Volatile var volume = 1f
+    /** The playing song's even-loudness gain; measured here when it isn't known yet. */
+    @Volatile var song: TrackLevel? = null
 
     fun setEq(enabled: Boolean, gains: List<Float>, autoPreamp: Boolean = true) {
         eqGains = FloatArray(bands.size) { gains.getOrElse(it) { 0f } }
@@ -91,6 +93,11 @@ class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
     private var sweepNow = 0f
     private var sweepSet = -1f
 
+    private var levelSeen: TrackLevel? = null
+    private var songDb = 0f
+    private var songLin = 1f
+    private val songStep = EvenLoudness.RAMP_DB_PER_SEC * 32 / rate
+
     private var lim = 1f
     private val limRelease = coef(80.0)
     private var vol = 1f
@@ -116,15 +123,29 @@ class Dsp(val rate: Int, val bands: List<Float> = Eq.bands) {
         val wantVol = volume.coerceIn(0f, 2f)
         val wantRev = DspControl.reverb.coerceIn(0f, 1f)
         val wantSweep = DspControl.sweep.coerceIn(0f, 1f)
+        val lv = song
+        val even = lv != null && EvenLoudness.enabled
+        if (even) lv!!.feed(buf, frames, rate)
+        // a new song starts right at its own gain; changes within a song glide
+        if (lv !== levelSeen) {
+            levelSeen = lv
+            if (even) { songDb = lv!!.gainDb; songLin = EvenLoudness.linear(songDb) }
+        }
+        val wantSong = if (even) lv!!.gainDb else 0f
         analyzer.begin(dspNanos())
         var i = 0
         for (n in 0 until frames) {
             if (eqBlock-- <= 0) {
                 eqBlock = 32
                 updateEq(eqTarget, eqOnNow)
+                if (songDb != wantSong) {
+                    songDb = if (abs(wantSong - songDb) <= songStep) wantSong else songDb + if (wantSong > songDb) songStep else -songStep
+                    songLin = EvenLoudness.linear(songDb)
+                }
             }
             var l = buf[i]
             var r = buf[i + 1]
+            if (songLin != 1f) { l *= songLin; r *= songLin }
 
             if (eqActive) {
                 l *= preLin; r *= preLin
@@ -271,6 +292,20 @@ internal class Biquad {
         val a0 = 1 + alpha
         b0 = (1 + cos(w)) / 2 / a0; b1 = -(1 + cos(w)) / a0; b2 = b0
         a1 = -2 * cos(w) / a0; a2 = (1 - alpha) / a0
+    }
+
+    fun highShelf(f: Double, gainDb: Double, q: Double, rate: Int) {
+        val a = 10.0.pow(gainDb / 40)
+        val w = 2 * PI * f.coerceAtMost(rate * 0.45) / rate
+        val c = cos(w)
+        val alpha = sin(w) / (2 * q)
+        val sa = 2 * sqrt(a) * alpha
+        val a0 = (a + 1) - (a - 1) * c + sa
+        b0 = a * ((a + 1) + (a - 1) * c + sa) / a0
+        b1 = -2 * a * ((a - 1) + (a + 1) * c) / a0
+        b2 = a * ((a + 1) + (a - 1) * c - sa) / a0
+        a1 = 2 * ((a - 1) - (a + 1) * c) / a0
+        a2 = ((a + 1) - (a - 1) * c - sa) / a0
     }
 
     fun lowPass(f: Double, rate: Int, q: Double = 0.7071) {

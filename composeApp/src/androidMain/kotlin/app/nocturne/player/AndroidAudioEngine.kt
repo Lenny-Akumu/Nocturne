@@ -186,6 +186,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         endOutgoing()
+        fxOf[exo]?.level = EvenLoudness.levelFor(stream, track)
         exo.setMediaItem(item(stream, track), startPositionMs)
         exo.playWhenReady = playWhenReady
         exo.prepare()
@@ -199,6 +200,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         next.playbackParameters = from.playbackParameters
         next.skipSilenceEnabled = from.skipSilenceEnabled
         next.volume = 0f
+        fxOf[next]?.level = EvenLoudness.levelFor(stream, track)
         focus(from, false)
         focus(next, true)
         next.setMediaItem(item(stream, track), 0)

@@ -309,6 +309,7 @@ class VlcAudioEngine : AudioEngine {
         val rate = speed
         d.sink.vari.target = 1.0
         d.sink.flush()
+        d.dsp.song = EvenLoudness.levelFor(stream, track)
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")

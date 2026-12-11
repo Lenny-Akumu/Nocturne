@@ -14,6 +14,8 @@ class FxAudioProcessor : BaseAudioProcessor() {
     @Volatile var spatial = false
     @Volatile var eightD = false
     @Volatile var vocalRemover = false
+    /** Even-loudness gain of the song this player has; survives the flushes that rebuild [dsp]. */
+    @Volatile var level: TrackLevel? = null
     @Volatile private var dsp: Dsp? = null
     private var floats = FloatArray(0)
 
@@ -28,6 +30,7 @@ class FxAudioProcessor : BaseAudioProcessor() {
         if (size == 0) return
         val d = dsp ?: return
         d.normalize = normalize; d.spatial = spatial; d.eightD = eightD; d.vocalRemover = vocalRemover
+        d.song = level
         val n = size / 2
         if (floats.size < n) floats = FloatArray(n)
         val src = inputBuffer.order(ByteOrder.LITTLE_ENDIAN)
