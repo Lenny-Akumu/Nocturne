@@ -232,6 +232,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         (AppGraph.instance.engine as? AndroidAudioEngine)?.onSessionPlayer = null
+        app.nocturne.data.Persist.flushAll()
         session?.run {
             release()
             session = null

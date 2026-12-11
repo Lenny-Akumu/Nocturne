@@ -128,6 +128,10 @@ class PlayerController(
     // Quick start: the restored song sits open and paused in the engine; its own start-up events aren't the user's
     @kotlin.concurrent.Volatile private var preloaded: String? = null
 
+    private val loudness = LoudnessMemory({ FileStore.read(LOUDNESS_FILE) }, { FileStore.write(LOUDNESS_FILE, it) })
+    // batched; Persist.flushAll on exit writes what's still pending
+    private val loudnessSave = app.nocturne.data.Persist(LOUDNESS_FILE, 10_000) { loudness.encode() ?: "[]" }
+
     init {
         scope.launch { while (true) { DspControl.extraDelayMs = btDelayMs(); delay(2000) } }
         engine.setListener(this)
@@ -892,6 +896,8 @@ class PlayerController(
         val s = _state.value
         engine.onQueueChanged(s.index > 0, s.hasNext || settings.value.autoplayRadio)
         save()
+        // a readied song that's no longer next is dropped now, not on the next tick
+        armGapless()
         // "play next", reorders and radio refills: the new next song is ready at the handoff too
         if (loadingKey == null && loadedKey != null && s.queue.getOrNull(s.index + 1) != null) prefetchNext()
     }
@@ -1141,22 +1147,14 @@ class PlayerController(
     // An instrumental plays under the original track: its loudness is its own.
     private fun ResolvedStream.forAudio(src: Track, shown: Track) = if (src.key == shown.key) this else copy(levelKey = src.key)
 
-    private val loudness = LoudnessMemory({ FileStore.read(LOUDNESS_FILE) }, { FileStore.write(LOUDNESS_FILE, it) })
-    private var loudnessSave: Job? = null
 
     // Even loudness: measured songs are remembered, so next time they start at the right level.
     private fun setUpLoudness() {
         EvenLoudness.enabled = settings.value.has(Feature.EVEN_LOUDNESS)
         EvenLoudness.memory = loudness
-        EvenLoudness.onMeasured = { key, lufs, peak ->
-            scope.launch {
-                loudness.put(key, lufs, peak)
-                if (loudnessSave?.isActive != true) loudnessSave = scope.launch {
-                    delay(10_000)
-                    withContext(Dispatchers.Default) { loudness.flush() }
-                }
-            }
-        }
+        loudness.changed = { loudnessSave.schedule() }
+        scope.launch(Dispatchers.Default) { loudness.warm() }
+        EvenLoudness.onMeasured = { key, lufs, peak -> scope.launch { loudness.put(key, lufs, peak) } }
     }
 
     // Crossfade: the next song starts on a second player under the last [len] ms of this one.
@@ -1199,7 +1197,12 @@ class PlayerController(
             engine.clearNext()
             return
         }
-        val stream = readyStream(next) ?: return
+        val stream = readyStream(next)
+        if (stream == null) {
+            // the next song changed but isn't resolved yet: the old one must not take over
+            if (armedKey != null) { armedKey = null; engine.clearNext() }
+            return
+        }
         armedKey = if (engine.queueNext(stream, next)) next.key else null
     }
 

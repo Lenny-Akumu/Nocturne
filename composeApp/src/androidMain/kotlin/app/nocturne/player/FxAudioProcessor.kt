@@ -14,8 +14,18 @@ class FxAudioProcessor : BaseAudioProcessor() {
     @Volatile var spatial = false
     @Volatile var eightD = false
     @Volatile var vocalRemover = false
-    /** Even-loudness gain of the song this player has; survives the flushes that rebuild [dsp]. */
+    /** Even-loudness gain of the song this player has; survives the flushes that rebuild [dsp]. Setting it drops [readyNext]'s. */
     @Volatile var level: TrackLevel? = null
+        set(v) { next.set(null); field = v }
+    // gapless: the readied song's level, taken over when its audio starts coming through
+    private val next = java.util.concurrent.atomic.AtomicReference<TrackLevel?>(null)
+
+    fun readyNext(l: TrackLevel?) = next.set(l)
+
+    /** The renderer moved on to the next stream: everything from here on is the readied song's. */
+    fun streamChanged() {
+        next.getAndSet(null)?.let { level = it }
+    }
     @Volatile private var dsp: Dsp? = null
     private var floats = FloatArray(0)
 
