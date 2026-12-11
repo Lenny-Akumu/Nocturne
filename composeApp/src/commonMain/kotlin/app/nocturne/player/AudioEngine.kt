@@ -8,6 +8,8 @@ interface EngineListener {
     fun onError(error: Throwable)
     fun onPlayingChanged(playing: Boolean)
     fun onBufferingChanged(buffering: Boolean)
+    /** Gapless: the song readied with [AudioEngine.queueNext] took over at the end of the previous one (no onEnded for that end). */
+    fun onAdvanced(track: Track) {}
 }
 
 enum class AudioFx { NORMALIZE, SPATIAL, EIGHT_D, VOCAL_REMOVER, EQUALIZER }
@@ -40,6 +42,13 @@ interface AudioEngine {
     fun setOutgoingVolume(volume: Float) {}
     /** The faded-out song stops. */
     fun endOutgoing() {}
+    /**
+     * Gapless: readies [stream] to start the moment the current song ends, then reports onAdvanced instead of onEnded.
+     * Replaces whatever was readied before; load, stop and overlapTo drop it. false = this engine can't.
+     */
+    fun queueNext(stream: ResolvedStream, track: Track): Boolean = false
+    /** Drops what queueNext readied; the current song ends normally again. */
+    fun clearNext() {}
     fun setSkipSilence(enabled: Boolean) {}
     fun setPlaybackSpeed(speed: Float) {}
     fun setEqualizer(enabled: Boolean, gains: List<Float>) {}

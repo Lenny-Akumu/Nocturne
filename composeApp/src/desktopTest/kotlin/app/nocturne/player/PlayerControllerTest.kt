@@ -3,6 +3,7 @@ package app.nocturne.player
 import app.nocturne.AppDirs
 import app.nocturne.data.Library
 import app.nocturne.data.SettingsStore
+import app.nocturne.data.with
 import app.nocturne.model.CollectionPage
 import app.nocturne.model.CollectionRef
 import app.nocturne.model.MediaEntry
@@ -48,6 +49,7 @@ class FakeEngine : AudioEngine {
     override fun setListener(listener: EngineListener) { l = listener }
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+        next = null
         loads += Load(track.id, startPositionMs, playWhenReady)
         pos = startPositionMs
         dur = if (reportsDuration) track.durationMs else 0
@@ -57,10 +59,33 @@ class FakeEngine : AudioEngine {
 
     override fun play() { playing = true; l.onPlayingChanged(true) }
     override fun pause() { playing = false; l.onPlayingChanged(false) }
-    override fun stop() { playing = false }
+    override fun stop() { playing = false; next = null }
     override fun seekTo(positionMs: Long) { pos = positionMs }
     override fun setVolume(volume: Float) {}
     override fun release() {}
+
+    /** true: takes a next song for gapless handoff. */
+    @Volatile var gapless = false
+    @Volatile var next: Track? = null
+    val readied = CopyOnWriteArrayList<String>()
+
+    override fun queueNext(stream: ResolvedStream, track: Track): Boolean {
+        if (!gapless) return false
+        next = track
+        readied += track.id
+        return true
+    }
+
+    override fun clearNext() { next = null }
+
+    /** The song played out; a readied one follows on without a reload. */
+    fun finishGapless() {
+        val n = next ?: return finish()
+        next = null
+        pos = 0
+        dur = n.durationMs
+        l.onAdvanced(n)
+    }
 
     /** The song played out. */
     fun finish() {
@@ -100,6 +125,7 @@ class PlayerControllerTest {
     private val provider = FakeProvider()
     private lateinit var settings: SettingsStore
     private lateinit var player: PlayerController
+    private lateinit var library: Library
 
     private fun t(id: String, ms: Long = 200_000) = Track(id, Source.YOUTUBE_MUSIC, id, durationMs = ms)
 
@@ -107,7 +133,8 @@ class PlayerControllerTest {
         AppDirs.root = dir ?: java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-player-" + System.nanoTime()).apply { mkdirs() }
         settings = SettingsStore()
         settings.update { tweak(it.copy(autoplayRadio = false, crossfadeSec = 0)) }
-        return on { PlayerController(engine, mapOf(Source.YOUTUBE_MUSIC to provider), settings, Library(settings), scope) }.also { player = it }
+        library = Library(settings)
+        return on { PlayerController(engine, mapOf(Source.YOUTUBE_MUSIC to provider), settings, library, scope) }.also { player = it }
     }
 
     private fun <T> on(block: () -> T): T = runBlocking(main) { block() }
@@ -342,5 +369,92 @@ class PlayerControllerTest {
         loaded("a")
         engine.finish()
         loaded("b")
+    }
+
+    @Test
+    fun gaplessHandsTheNextSongOverWithoutReloading() {
+        setup()
+        engine.gapless = true
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        Thread.sleep(600)
+        assertTrue(engine.readied.isEmpty(), "readied too early")
+        engine.pos = 185_000
+        waitFor("b readied") { engine.next?.id == "b" }
+        engine.finishGapless()
+        loaded("b")
+        assertEquals(listOf("a"), engine.loads.map { it.id })
+        waitFor("b in history") { library.state.value.history.firstOrNull()?.track?.id == "b" }
+        engine.pos = 190_000
+        waitFor("c readied") { engine.next?.id == "c" }
+    }
+
+    @Test
+    fun gaplessOffOrCrossfadeOnEndsTheOldWay() {
+        setup { it.with(app.nocturne.data.Feature.GAPLESS, false) }
+        engine.gapless = true
+        on { player.play(listOf(t("a"), t("b"))) }
+        loaded("a")
+        engine.pos = 190_000
+        Thread.sleep(800)
+        assertTrue(engine.readied.isEmpty())
+        on { settings.update { it.with(app.nocturne.data.Feature.GAPLESS, true).copy(crossfadeSec = 5) } }
+        engine.pos = 197_000
+        Thread.sleep(600)
+        assertTrue(engine.readied.isEmpty())
+    }
+
+    @Test
+    fun gaplessStepsAsideForRepeatOneAndQueueChanges() {
+        setup()
+        engine.gapless = true
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        engine.pos = 190_000
+        waitFor("b readied") { engine.next?.id == "b" }
+        on { player.move(2, 1) } // a, c, b
+        waitFor("c readied") { engine.next?.id == "c" }
+        on { player.setRepeat(RepeatMode.ONE) }
+        waitFor("cleared") { engine.next == null }
+        engine.finishGapless()
+        waitFor("a again") { engine.loads.size == 2 }
+        assertEquals("a", current)
+    }
+
+    @Test
+    fun skipWhileReadiedLoadsTheChosenSong() {
+        setup()
+        engine.gapless = true
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        engine.pos = 190_000
+        waitFor("b readied") { engine.next?.id == "b" }
+        on { player.skipTo(2) }
+        loaded("c")
+        assertEquals(listOf("a", "c"), engine.loads.map { it.id })
+    }
+
+    @Test
+    fun handoffAfterSleepAfterTrackWasSetStillSleeps() {
+        setup()
+        engine.gapless = true
+        on { player.play(listOf(t("a"), t("b"), t("c"))) }
+        loaded("a")
+        engine.pos = 190_000
+        waitFor("b readied") { engine.next?.id == "b" }
+        // the engine handed off before the controller noticed the setting
+        val b = player.state.value.queue[1]
+        on { player.sleepAfterCurrentTrack(); engine.l.onAdvanced(b) }
+        loaded("b")
+        Thread.sleep(300)
+        assertFalse(player.state.value.isPlaying)
+        assertFalse(engine.loads.last().play)
+    }
+
+    @Test
+    fun armsOnlyInTheLastStretch() {
+        assertFalse(Gapless.armNow(200_000, 100_000))
+        assertTrue(Gapless.armNow(200_000, 200_000 - Gapless.ARM_MS))
+        assertFalse(Gapless.armNow(0, 0))
     }
 }

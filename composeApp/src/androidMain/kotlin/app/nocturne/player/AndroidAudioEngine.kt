@@ -164,6 +164,16 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             }
         }
 
+        // gapless: the readied song followed on in the same player
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (p !== exo || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
+            val t = queued?.takeIf { it.key == mediaItem?.mediaId } ?: return
+            queued = null
+            // the finished one goes, so the playlist only ever holds what plays now
+            p.currentMediaItemIndex.takeIf { it > 0 }?.let { p.removeMediaItems(0, it) }
+            listener?.onAdvanced(t)
+        }
+
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
             if (p !== exo) return
             equalizer?.release()
@@ -186,6 +196,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         endOutgoing()
+        queued = null
         exo.setMediaItem(item(stream, track), startPositionMs)
         exo.playWhenReady = playWhenReady
         exo.prepare()
@@ -193,6 +204,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     override fun overlapTo(stream: ResolvedStream, track: Track): Boolean = runCatching {
         endOutgoing()
+        clearNext()
         val from = exo
         val next = spare ?: build()
         spare = null
@@ -221,6 +233,24 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         p.stop()
         p.clearMediaItems()
         spare = p
+    }
+
+    // gapless: the next song sits in the same player's playlist, ExoPlayer moves on to it without a gap
+    private var queued: Track? = null
+
+    override fun queueNext(stream: ResolvedStream, track: Track): Boolean = runCatching {
+        if (exo.mediaItemCount == 0) return false
+        clearNext()
+        exo.addMediaItem(item(stream, track))
+        queued = track
+        true
+    }.getOrDefault(false)
+
+    override fun clearNext() {
+        queued = null
+        val p = exo
+        val after = p.currentMediaItemIndex + 1
+        if (p.mediaItemCount > after) runCatching { p.removeMediaItems(after, p.mediaItemCount) }
     }
 
     private fun item(stream: ResolvedStream, track: Track): MediaItem {
@@ -255,7 +285,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     override fun play() = exo.play()
     override fun pause() { endOutgoing(); exo.pause() }
-    override fun stop() { endOutgoing(); exo.stop() }
+    override fun stop() { endOutgoing(); clearNext(); exo.stop() }
     override fun seekTo(positionMs: Long) = exo.seekTo(positionMs)
     override fun setVolume(volume: Float) {
         exo.volume = volume

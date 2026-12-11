@@ -126,7 +126,13 @@ class VlcAudioEngine : AudioEngine {
         }
 
         override fun finished(mediaPlayer: MediaPlayer) {
-            if (mediaPlayer !== player || stale) return
+            // gapless: the readied song takes over (when the drain didn't hand off already)
+            val handed = synchronized(handLock) {
+                if (draining?.p === mediaPlayer) draining = null
+                if (mediaPlayer !== player || stale) return
+                handOff(deck ?: return)
+            }
+            if (handed) return
             playing = false
             ended = true
             listener?.onPlayingChanged(false)
@@ -190,6 +196,9 @@ class VlcAudioEngine : AudioEngine {
         private var bytes = ByteArray(0)
         private var mono = FloatArray(0)
         val vari = VariSpeed()
+        // a readied (gapless) deck keeps what it decodes until it takes over
+        @Volatile var held = false
+        private val pending = java.io.ByteArrayOutputStream()
 
         /** Frames written but not played yet, as ms. */
         fun queuedMs(): Long = line?.let { l -> runCatching { (l.bufferSize - l.available()) / 4 * 1000L / RATE }.getOrDefault(0L) } ?: 0L
@@ -240,10 +249,15 @@ class VlcAudioEngine : AudioEngine {
                 bytes[2 * i] = v.toByte()
                 bytes[2 * i + 1] = (v shr 8).toByte()
             }
+            if (held) {
+                if (pending.size() < RATE * 4) pending.write(bytes, 0, m * 2)
+                return
+            }
             if (m == 0 || !open()) return
             val l = line ?: return
             runCatching {
                 if (!l.isRunning) l.start()
+                if (pending.size() > 0) { l.write(pending.toByteArray(), 0, pending.size()); pending.reset() }
                 l.write(bytes, 0, m * 2)
             }.onFailure { // device lost: reopen on the next buffer
                 runCatching { l.close() }
@@ -254,10 +268,15 @@ class VlcAudioEngine : AudioEngine {
         override fun pause(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.stop() } }
         override fun resume(mediaPlayer: MediaPlayer, pts: Long) { runCatching { line?.start() } }
         override fun flush(mediaPlayer: MediaPlayer, pts: Long) = flush()
-        override fun drain(mediaPlayer: MediaPlayer) { runCatching { line?.drain() } }
+        override fun drain(mediaPlayer: MediaPlayer) {
+            // the song ran out: the readied one starts as the last of this one leaves the speaker
+            if (current && !held) scheduleHandOff(queuedMs())
+            runCatching { line?.drain() }
+        }
         override fun setVolume(volume: Float, mute: Boolean) = Unit // gain is applied by dsp
 
         fun flush() {
+            pending.reset()
             runCatching { line?.flush() }
             dsp.reset()
             vari.reset()
@@ -298,7 +317,74 @@ class VlcAudioEngine : AudioEngine {
             return
         }
         endOutgoing()
+        clearNext()
         start(deck ?: return, stream, track, startPositionMs, playWhenReady)
+    }
+
+    // Gapless: the next song waits, opened and paused, on a spare deck; it starts the moment this one ends.
+    private val readied = java.util.concurrent.atomic.AtomicReference<Pair<Deck, Track>?>(null)
+    // the deck whose last bit of audio still plays out after a handoff
+    @Volatile private var draining: Deck? = null
+    private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "vlc-handoff").apply { isDaemon = true } }
+    @Volatile private var handOffTask: java.util.concurrent.ScheduledFuture<*>? = null
+
+    override fun queueNext(stream: ResolvedStream, track: Track): Boolean {
+        if (ready.count > 0) return false
+        val cur = deck ?: return false
+        clearNext()
+        val d = decks.firstOrNull { it !== cur && it !== old && it !== draining } ?: newDeck() ?: return false
+        val rate = speed
+        val gain = gainOf(level).coerceIn(0f, 2f)
+        val options = arrayOf(":http-user-agent=${InnerTube.USER_AGENT}", ":meta-title=${track.title}")
+        d.sink.held = true
+        readied.set(d to track)
+        d.p.submit {
+            runCatching {
+                d.sink.vari.target = 1.0
+                d.sink.flush()
+                d.dsp.volume = gain
+                d.dsp.snapVolume()
+                d.p.controls().setRate(rate)
+                d.p.media().startPaused(stream.url, *options)
+            }
+        }
+        return true
+    }
+
+    override fun clearNext() {
+        handOffTask?.cancel(false)
+        handOffTask = null
+        val (d, _) = readied.getAndSet(null) ?: return
+        d.p.submit { runCatching { d.p.controls().stop() }; d.sink.flush() }
+    }
+
+    private fun scheduleHandOff(queuedMs: Long) {
+        val from = deck ?: return
+        if (readied.get() == null) return
+        val wait = (queuedMs - HANDOFF_LEAD_MS).coerceAtLeast(0)
+        handOffTask = runCatching { timer.schedule(Runnable { handOff(from) }, wait, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
+    }
+
+    private val handLock = Any()
+
+    /** Swaps to the readied deck and starts it; false when nothing is readied for [from]. */
+    private fun handOff(from: Deck): Boolean = synchronized(handLock) {
+        if (deck !== from) return false
+        val (d, track) = readied.getAndSet(null) ?: return false
+        handOffTask = null
+        trackStartedAt = System.currentTimeMillis()
+        val my = ++seq
+        mediaSeq = my
+        time = 0
+        length = track.durationMs
+        ended = false
+        draining = from
+        deck = d
+        d.dsp.volume = gainOf(level).coerceIn(0f, 2f)
+        d.sink.held = false
+        d.p.submit { runCatching { d.p.controls().setRate(speed); d.p.controls().play() } }
+        listener?.onAdvanced(track)
+        return true
     }
 
     private fun start(d: Deck, stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
@@ -308,6 +394,7 @@ class VlcAudioEngine : AudioEngine {
         length = track.durationMs
         val rate = speed
         d.sink.vari.target = 1.0
+        d.sink.held = false
         d.sink.flush()
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
@@ -328,7 +415,8 @@ class VlcAudioEngine : AudioEngine {
         if (ready.count > 0) return false
         val cur = deck ?: return false
         endOutgoing()
-        val next = decks.firstOrNull { it !== cur } ?: newDeck() ?: return false
+        clearNext()
+        val next = decks.firstOrNull { it !== cur && it !== draining } ?: newDeck() ?: return false
         old = cur
         deck = next
         setVolume(0f) // the controller brings it up from silence
@@ -365,10 +453,17 @@ class VlcAudioEngine : AudioEngine {
 
     override fun play() = async { controls().play() }
 
-    override fun pause() { endOutgoing(); async { controls().setPause(true) } }
+    override fun pause() {
+        endOutgoing()
+        // paused while the last bit plays out: the next song waits for the real end
+        handOffTask?.cancel(false)
+        handOffTask = null
+        async { controls().setPause(true) }
+    }
 
     override fun stop() {
         endOutgoing()
+        clearNext()
         seq++
         playing = false
         // the old song's spot would otherwise read as this one's (restored position, "previous" restarting)
@@ -378,6 +473,8 @@ class VlcAudioEngine : AudioEngine {
     }
 
     override fun seekTo(positionMs: Long) {
+        handOffTask?.cancel(false)
+        handOffTask = null
         time = positionMs
         async { controls().setTime(positionMs) }
     }
@@ -457,6 +554,8 @@ class VlcAudioEngine : AudioEngine {
     companion object {
         @Volatile var systemVlc = false
         const val RATE = 48000
+        // about how long a resumed deck takes to be heard
+        private const val HANDOFF_LEAD_MS = 60L
 
         /** macOS app: vlc/lib (libvlc.dylib) and vlc/plugins copied from VLC.app. */
         fun macBundledLib(): File? = System.getProperty("compose.application.resources.dir")
@@ -470,6 +569,7 @@ class VlcAudioEngine : AudioEngine {
 
     override fun release() {
         boot.shutdownNow()
+        timer.shutdownNow()
         decks.forEach { runCatching { it.p.release() }; it.sink.close() }
         factory?.release()
     }
