@@ -58,6 +58,7 @@ import app.nocturne.ui.kit.OutlinedTextField
 import androidx.compose.material3.Text
 import app.nocturne.ui.kit.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -198,6 +199,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
                     MenuItem(Icons.Rounded.Link, "Copy Nocturne link") { clipboard.setText(AnnotatedString(link)); close(); graph.toast(t("Link copied")) }
                 }
                 MenuItem(Icons.Rounded.ContentCopy, "Copy link") { clipboard.setText(AnnotatedString(track.shareUrl())); close(); graph.toast(t("Link copied")) }
+                if (graph.cloud.signedIn) MenuItem(Icons.AutoMirrored.Rounded.Send, "Send to a friend") { close(); app.nocturne.ui.screens.SocialUi.sendTrack = track }
                 if (ctx.playlistId != null || ctx.remotePlaylist != null) {
                     MenuItem(Icons.Rounded.Delete, "Remove from playlist", destructive = true) { close(); removeInContext(track, ctx) }
                 }
@@ -215,6 +217,7 @@ fun TrackMenuHost(content: @Composable () -> Unit) {
         AddToPlaylistDialog(tracks, onDismiss = { playlistPicker = null })
     }
     info?.let { TrackInfoDialog(it) { info = null } }
+    app.nocturne.ui.screens.SendToFriendHost()
 }
 
 @Composable

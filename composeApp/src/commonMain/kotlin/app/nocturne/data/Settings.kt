@@ -223,6 +223,8 @@ data class Settings(
 
     val pauseHistory: Boolean = false,
     val pauseSearchHistory: Boolean = false,
+    /** Friends see what's playing (Nocturne account). */
+    val shareListening: Boolean = true,
 
     val deviceName: String = "",
     val syncLikes: Boolean = true,

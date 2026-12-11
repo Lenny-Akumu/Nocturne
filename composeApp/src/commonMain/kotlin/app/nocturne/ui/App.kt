@@ -460,6 +460,10 @@ internal fun ScreenHost(padding: PaddingValues) {
                     is Screen.Recap -> app.nocturne.ui.screens.RecapScreen(screen.id, inner)
                     is Screen.Tracks -> app.nocturne.ui.screens.TracksScreen(screen, inner)
                     Screen.VibePad -> app.nocturne.ui.screens.VibePadScreen(inner)
+                    Screen.Friends -> app.nocturne.ui.screens.FriendsScreen(inner)
+                    Screen.Chats -> app.nocturne.ui.screens.ChatsScreen(inner)
+                    is Screen.Chat -> app.nocturne.ui.screens.ChatScreen(screen.friendId, inner)
+                    is Screen.MusicDna -> app.nocturne.ui.screens.MusicDnaScreen(screen.friendId, inner)
                 }
             }
         }

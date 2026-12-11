@@ -85,27 +85,10 @@ private fun moodFor(v: Vibe): String {
     return moodWords[row][col]
 }
 
-private val genreWords = listOf(
-    "phonk", "drift phonk", "hardstyle", "hardtekk", "hoodtrap", "trap", "drill", "funk", "brazilian funk", "montagem",
-    "hyperpop", "rage", "emo rap", "rap", "hip hop", "lofi", "lo-fi", "synthwave", "darkwave", "witch house", "nightcore",
-    "dubstep", "drum and bass", "dnb", "techno", "house", "edm", "metalcore", "metal", "rock", "punk", "indie", "pop",
-    "r&b", "jazz", "k-pop", "jpop", "anime", "breakcore", "jersey club", "reggaeton", "afrobeats", "country", "classical",
-)
-
 /** Genres that show up most in your liked songs (titles, albums), best first. */
-private fun likedGenres(liked: List<Track>): List<String> {
-    val counts = HashMap<String, Int>()
-    // liked is newest first
-    liked.take(400).forEach { t ->
-        val text = (t.title + " " + (t.album ?: "")).lowercase()
-        genrePatterns.filter { (_, r) -> r.containsMatchIn(text) }.map { it.first }
-            .let { hits -> hits.filterNot { h -> hits.any { it != h && it.contains(h) } } }
-            .forEach { counts[it] = (counts[it] ?: 0) + 1 }
-    }
-    return counts.entries.filter { it.value >= 2 }.sortedByDescending { it.value }.take(3).map { it.key }
-}
-
-private val genrePatterns by lazy { genreWords.map { g -> g to Regex("\\b" + Regex.escape(g) + "\\b") } }
+// liked is newest first
+private fun likedGenres(liked: List<Track>): List<String> =
+    app.nocturne.data.Dna.genreCounts(liked.take(400)).entries.filter { it.value >= 2 }.sortedByDescending { it.value }.take(3).map { it.key }
 
 private fun queryFor(v: Vibe): String {
     val col = if (v.x < -0.33f) 0 else if (v.x > 0.33f) 2 else 1
