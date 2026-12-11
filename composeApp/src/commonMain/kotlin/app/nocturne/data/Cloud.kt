@@ -381,7 +381,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
 
     private fun syncedSettings(): JsonObject {
         val o = full.encodeToJsonElement(Settings.serializer(), graph.settings.value).jsonObject
-        return JsonObject(o.filterKeys { !isLocalSetting(it) })
+        return CloudMerge.stripDeviceSources(JsonObject(o.filterKeys { !isLocalSetting(it) }))
     }
 
     private fun isLocalSetting(k: String) = k in LOCAL_SETTINGS || k in DESIGN_SETTINGS || k.startsWith("christian") || k.startsWith("window") || k.startsWith("floating")
@@ -442,10 +442,11 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
                 data
             }
             SETTINGS -> {
-                val remote = json.parseToJsonElement(data).jsonObject
+                // Apple Music / Deezer in there came from a version that still synced them: ignored
+                val remote = CloudMerge.stripDeviceSources(json.parseToJsonElement(data).jsonObject)
                 val local = full.encodeToJsonElement(Settings.serializer(), graph.settings.value).jsonObject
                 val mine = syncedSettings()
-                val baseObj = base(kind)?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+                val baseObj = base(kind)?.let { runCatching { CloudMerge.stripDeviceSources(json.parseToJsonElement(it).jsonObject) }.getOrNull() }
                 // keys changed here since the last sync win; everything else comes from the account
                 val keepMine = when (mode) {
                     Mode.REPLACE -> emptyMap()
@@ -453,6 +454,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
                     Mode.FIRST -> emptyMap()
                 }
                 var next = full.decodeFromJsonElement(Settings.serializer(), JsonObject(local + remote.filterKeys { !isLocalSetting(it) } + keepMine))
+                next = CloudMerge.keepDeviceSources(next, graph.settings.value)
                 if (mode == Mode.FIRST) {
                     val cur = graph.settings.value
                     next = next.copy(
@@ -582,7 +584,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             "trayHintShown", "lastSeenVersion", "skippedVersion", "deviceName", "connectedDevice", "stayConnected", "remoteControl",
             "auddToken", "lastfmKey", "lastfmSecret", "lastfmUser", "onboarded", "episodePositions", "alarmOn", "alarmMinute",
             "lyricsWidgetCorner", "lyricsWidgetOnTop", "discordAppId", "halloweenIcon", "winterIcon",
-            "navOrder", "navHidden", "sideMenuWide",
+            "navOrder", "navHidden", "sideMenuWide", "catalogSourcesAdded",
         )
 
         // look & feel is per device: phone and PC keep their own

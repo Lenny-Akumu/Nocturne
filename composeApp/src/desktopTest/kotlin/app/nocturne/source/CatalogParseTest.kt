@@ -7,6 +7,7 @@ import app.nocturne.model.Track
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -131,6 +132,35 @@ class CatalogParseTest {
         assertEquals("playlist" to "908622995", DeezerProvider.parseLink("https://www.deezer.com/fr/playlist/908622995"))
         assertNull(DeezerProvider.parseLink("https://www.deezer.com/en/"))
         assertNull(DeezerProvider.parseLink("https://example.com/track/1"))
+    }
+
+    @Test fun appleLinksKeepTheirStoreAndSkipPlaylists() {
+        assertEquals("jp", AppleMusicProvider.storefront("https://music.apple.com/jp/album/x/1440857781?i=1440858191"))
+        assertEquals("gb", AppleMusicProvider.storefront("https://itunes.apple.com/gb/album/id1440857781"))
+        assertNull(AppleMusicProvider.storefront("https://music.apple.com/song/123"))
+        assertNull(AppleMusicProvider.parseLink("https://music.apple.com/us/station/pure-chill/ra.1460585779"))
+        assertNull(AppleMusicProvider.parseLink("https://music.apple.com/us/playlist/x/pl.u-abc?i=123"))
+        assertNull(AppleMusicProvider.parseLink("https://example.com/album/x/123"))
+    }
+
+    @Test fun deezerShortLinks() {
+        assertTrue(DeezerProvider.isShortLink("https://link.deezer.com/s/30ClGDyuBAgH4uJbOtX5q"))
+        assertTrue(DeezerProvider.isShortLink("https://deezer.page.link/AbCd1234"))
+        assertFalse(DeezerProvider.isShortLink("https://www.deezer.com/track/1"))
+        val page = """<html><meta property="og:url" content="https://www.deezer.com/en/track/3135556?utm_source=x"></html>"""
+        assertEquals("track" to "3135556", DeezerProvider.parseLink(DeezerProvider.linkIn(page)!!))
+        assertNull(DeezerProvider.linkIn("<a href=\"https://www.deezer.com/en/\">"))
+    }
+
+    @Test fun deezerPreviewLinksExpire() {
+        val now = 1_700_000_000_000L
+        val url = { exp: Long -> "https://cdnt-preview.dzcdn.net/api/1/1/a/b/0/c.mp3?hdnea=exp=$exp~acl=/api/1/1/a/b/0/c.mp3*~data=user_id=0~hmac=ff" }
+        assertTrue(DeezerProvider.fresh(url(now / 1000 + 900), now - 60_000, now))
+        assertFalse(DeezerProvider.fresh(url(now / 1000 - 10), now - 60_000, now))
+        assertFalse(DeezerProvider.fresh(url(now / 1000 + 30), now, now))
+        // no exp in it: only an hour
+        assertTrue(DeezerProvider.fresh("https://e-cdns-preview-1.dzcdn.net/stream/x.mp3", now - 10 * 60_000, now))
+        assertFalse(DeezerProvider.fresh("https://e-cdns-preview-1.dzcdn.net/stream/x.mp3", now - 2 * 60 * 60_000, now))
     }
 
     @Test fun shareLinks() {

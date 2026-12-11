@@ -1,8 +1,12 @@
 package app.nocturne.data
 
 import app.nocturne.model.CollectionRef
+import app.nocturne.model.Source
 import app.nocturne.model.Track
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 internal data class LibraryPart(
@@ -107,5 +111,33 @@ internal object CloudMerge {
             if (base == null) maxOf(l, r) else maxOf(l, r, l + r - b)
         }
         return HistoryPart(history, plays, counts, remote.recapArchive + local.recapArchive)
+    }
+
+    /**
+     * Apple Music and Deezer are on or off per device: they never go to the account
+     * (older versions can't read them, and a new device's default must not undo an opt-out elsewhere).
+     */
+    val DEVICE_SOURCES = setOf(Source.APPLE_MUSIC, Source.DEEZER)
+    private val deviceNames = DEVICE_SOURCES.map { it.name }.toSet()
+
+    /** Synced settings JSON without the per-device sources. */
+    fun stripDeviceSources(o: JsonObject): JsonObject {
+        val m = o.toMutableMap()
+        for (k in listOf("enabledSources", "sourceOrder")) {
+            val a = m[k] as? JsonArray ?: continue
+            m[k] = JsonArray(a.filter { (it as? JsonPrimitive)?.content !in deviceNames })
+        }
+        if ((m["defaultSearchSource"] as? JsonPrimitive)?.content in deviceNames) m.remove("defaultSearchSource")
+        return JsonObject(m)
+    }
+
+    /** [next] (what sync made) with this device's own Apple Music / Deezer choices from [cur] put back. */
+    fun keepDeviceSources(next: Settings, cur: Settings): Settings {
+        val enabled = (next.enabledSources - DEVICE_SOURCES + cur.enabledSources.intersect(DEVICE_SOURCES)).ifEmpty { setOf(Source.YOUTUBE_MUSIC) }
+        // device sources keep their place in this device's order
+        val order = next.sourceOrder.filter { it !in DEVICE_SOURCES }.toMutableList()
+        cur.sourceOrder.forEachIndexed { i, s -> if (s in DEVICE_SOURCES && s !in order) order.add(minOf(i, order.size), s) }
+        val search = if (cur.defaultSearchSource in DEVICE_SOURCES || next.defaultSearchSource in DEVICE_SOURCES) cur.defaultSearchSource else next.defaultSearchSource
+        return next.copy(enabledSources = enabled, sourceOrder = order, defaultSearchSource = search)
     }
 }

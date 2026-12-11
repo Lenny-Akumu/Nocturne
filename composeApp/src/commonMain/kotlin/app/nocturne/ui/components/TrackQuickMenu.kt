@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,9 +31,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +61,7 @@ import app.nocturne.ui.style.pixel.pxCircle
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.theme.LocalDarkTheme
 
-/** One track menu entry. [raw] labels (artist names) are shown as given, the rest go through t(). */
+/** One track menu entry. [raw] labels (already translated, like "Go to <artist>") are shown as given, the rest go through t(). */
 internal class MenuAction(val icon: ImageVector, val label: String, val destructive: Boolean = false, val raw: Boolean = false, val onClick: () -> Unit) {
     val text: String get() = if (raw) label else t(label)
 }
@@ -82,8 +89,17 @@ internal fun QuickTrackMenu(track: Track, liked: Boolean, onLike: () -> Unit, qu
         }
         style.hasOwnPlayer() -> Column {
             StyledMenuHeader(style, track) { StyledMenuLike(style, liked, likeLabel, onLike) }
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                quick.forEach { StyledQuickTile(style, it.icon, it.text, Modifier.weight(1f).fillMaxHeight(), it.onClick) }
+            val labels = quick.map { if (style == DesignStyle.LINUX) it.text else it.text.lowercase() }
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                // tile padding 4 dp a side plus the 1 dp border
+                val fit = fitTiles(labels, MaterialTheme.typography.labelMedium, maxWidth, 10.dp)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    quick.chunked(fit.columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { StyledQuickTile(style, it.icon, it.text, fit.style, Modifier.weight(1f).fillMaxHeight(), it.onClick) }
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(4.dp))
             rows.forEach { StyledMenuRow(style, it.icon, it.text, it.destructive, it.onClick) }
@@ -146,13 +162,60 @@ private fun LikeButton(liked: Boolean, label: String, size: Dp, onClick: () -> U
 
 @Composable
 private fun QuickRow(quick: List<MenuAction>, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        quick.forEach { QuickTile(it, Modifier.weight(1f).fillMaxHeight()) }
+    val glass = LocalDesignStyle.current == DesignStyle.GLASS
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val base = if (glass) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp) else MaterialTheme.typography.labelMedium
+        val pad = if (glass) 4.dp else 8.dp
+        val fit = fitTiles(quick.map { it.text }, base, maxWidth, pad + 2.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            quick.chunked(fit.columns).forEach { row ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { QuickTile(it, fit.style, Modifier.weight(1f).fillMaxHeight()) }
+                }
+            }
+        }
     }
 }
 
+/** How the quick tiles go: [columns] per row, captions in [style]. */
+internal class TileFit(val columns: Int, val style: TextStyle)
+
+/**
+ * One text size for all tile captions: the largest (down to 9 sp) at which every label fits
+ * two lines without breaking inside a word ("Грати наступним" on a 320 dp phone).
+ * When one row is too tight even then, the tiles go two per row.
+ * [inset] is a tile's own horizontal padding and border.
+ */
 @Composable
-private fun QuickTile(a: MenuAction, modifier: Modifier) {
+internal fun fitTiles(labels: List<String>, base: TextStyle, rowWidth: Dp, inset: Dp): TileFit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(labels, base, rowWidth, inset, density) {
+        fun at(size: Float) = base.copy(
+            fontSize = size.sp,
+            lineHeight = if (base.lineHeight.isSp && base.fontSize.isSp) (base.lineHeight.value * size / base.fontSize.value).sp else base.lineHeight,
+        )
+        val top = base.fontSize.takeIf { it.isSp }?.value ?: 12f
+        val tries = listOf(labels.size, 2).distinct().filter { it > 0 }
+        for (cols in tries) {
+            val px = with(density) { ((rowWidth - 8.dp * (cols - 1)) / cols - inset).roundToPx() }.coerceAtLeast(1)
+            var size = top
+            while (size >= 9f) {
+                if (labels.all { fits(measurer, it, at(size), px) }) return@remember TileFit(cols, at(size))
+                size -= 0.5f
+            }
+        }
+        TileFit(tries.last(), at(9f))
+    }
+}
+
+private fun fits(m: TextMeasurer, text: String, style: TextStyle, width: Int): Boolean {
+    if (text.split(' ').any { it.isNotEmpty() && m.measure(it, style, softWrap = false, maxLines = 1).size.width > width }) return false
+    return !m.measure(text, style, maxLines = 2, constraints = Constraints(maxWidth = width)).hasVisualOverflow
+}
+
+@Composable
+private fun QuickTile(a: MenuAction, text: TextStyle, modifier: Modifier) {
     val k = tileLook()
     val glass = LocalDesignStyle.current == DesignStyle.GLASS
     Column(
@@ -162,10 +225,7 @@ private fun QuickTile(a: MenuAction, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(if (glass) 6.dp else 8.dp),
     ) {
         Icon(a.icon, null, Modifier.size(if (glass) 22.dp else 24.dp), tint = k.icon)
-        Text(
-            a.text, style = if (glass) MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp) else MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
+        Text(a.text, style = text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -909,5 +909,8 @@ internal object Cs {
         "Song" to "Skladba",
         "No connection" to "Žádné připojení",
         "Joined the Blend" to "Jsi v Blendu",
+        "Only a 30-second preview is available, not the full song" to "Je k dispozici jen 30sekundová ukázka, ne celá skladba",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Vyhledávání, alba a interpreti. Skladby hrají celé přes YouTube Music; bez shody hraje 30sekundová ukázka.",
+        "Radio" to "Rádio",
     )
 }

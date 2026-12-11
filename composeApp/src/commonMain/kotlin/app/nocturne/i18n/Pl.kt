@@ -909,5 +909,8 @@ internal object Pl {
         "Song" to "Utwór",
         "No connection" to "Brak połączenia",
         "Joined the Blend" to "Dołączono do Blend",
+        "Only a 30-second preview is available, not the full song" to "Dostępny jest tylko 30-sekundowy podgląd, nie cały utwór",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Wyszukiwanie, albumy i wykonawcy. Utwory grają w całości przez YouTube Music; gdy nie ma dopasowania, gra 30-sekundowy podgląd.",
+        "Radio" to "Radio",
     )
 }

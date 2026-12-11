@@ -909,5 +909,8 @@ internal object Zh {
         "Song" to "歌曲",
         "No connection" to "无网络连接",
         "Joined the Blend" to "已加入 Blend",
+        "Only a 30-second preview is available, not the full song" to "只有 30 秒试听，没有完整歌曲",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "搜索、专辑和艺人。歌曲通过 YouTube Music 完整播放；没有匹配时播放 30 秒试听。",
+        "Radio" to "电台",
     )
 }

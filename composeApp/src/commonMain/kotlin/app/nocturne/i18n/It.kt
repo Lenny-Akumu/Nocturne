@@ -909,5 +909,8 @@ internal object It {
         "Song" to "Brano",
         "No connection" to "Nessuna connessione",
         "Joined the Blend" to "Sei nel Blend",
+        "Only a 30-second preview is available, not the full song" to "È disponibile solo un’anteprima di 30 secondi, non il brano intero",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Ricerca, album e artisti. I brani suonano interi tramite YouTube Music; se non c’è corrispondenza, parte l’anteprima di 30 secondi.",
+        "Radio" to "Radio",
     )
 }

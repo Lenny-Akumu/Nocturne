@@ -909,5 +909,8 @@ internal object Tr {
         "Song" to "Şarkı",
         "No connection" to "Bağlantı yok",
         "Joined the Blend" to "Blend'e katıldın",
+        "Only a 30-second preview is available, not the full song" to "Yalnızca 30 saniyelik önizleme var, şarkının tamamı yok",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Arama, albümler ve sanatçılar. Şarkılar YouTube Music üzerinden tam çalar; eşleşme yoksa 30 saniyelik önizleme çalar.",
+        "Radio" to "Radyo",
     )
 }

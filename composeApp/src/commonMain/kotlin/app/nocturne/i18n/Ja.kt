@@ -909,5 +909,8 @@ internal object Ja {
         "Song" to "曲",
         "No connection" to "接続がありません",
         "Joined the Blend" to "Blendに参加しました",
+        "Only a 30-second preview is available, not the full song" to "30秒プレビューしかなく、フルバージョンはありません",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "検索、アルバム、アーティスト。曲はYouTube Music経由でフル再生され、一致がない場合は30秒プレビューを再生します。",
+        "Radio" to "ラジオ",
     )
 }

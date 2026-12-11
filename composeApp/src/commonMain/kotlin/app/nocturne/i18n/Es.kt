@@ -909,5 +909,8 @@ internal object Es {
         "Song" to "Canción",
         "No connection" to "Sin conexión",
         "Joined the Blend" to "Te has unido al Blend",
+        "Only a 30-second preview is available, not the full song" to "Solo hay una vista previa de 30 segundos, no la canción completa",
+        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Búsqueda, álbumes y artistas. Las canciones suenan completas a través de YouTube Music; si no hay coincidencia, suena la vista previa de 30 segundos.",
+        "Radio" to "Radio",
     )
 }
