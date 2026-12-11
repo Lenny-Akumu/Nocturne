@@ -24,8 +24,13 @@ object EvenLoudness {
     const val BLIND_BOOST_DB = 3f
     /** Boosts stop where the loudest peak would reach this. */
     const val CEILING_DB = -1f
-    /** Measured songs settle their gain within this much audio; after that it stays put. */
+    /** Measured songs settle their gain within this much audio after the first loud part; after that only cuts. */
     const val SETTLE_SEC = 20f
+    /** A measured song isn't boosted before this much audio above [LOUD_LUFS] (a quiet intro says little). */
+    const val BOOST_AFTER_SEC = 10f
+    const val LOUD_LUFS = -30f
+    /** After settling, a cut still follows when the song turns out this much louder. */
+    const val LATE_CUT_DB = 2f
     /** Gain glides at most this fast, so a change never sounds like a jump. */
     const val RAMP_DB_PER_SEC = 3f
 
@@ -80,9 +85,10 @@ object EvenLoudness {
 
 /**
  * One song's gain. Known up front ([known]) or measured from the first seconds that play:
- * a first guess after 3 s, refined each second until [EvenLoudness.SETTLE_SEC].
+ * a first guess after 3 s, refined each second until [EvenLoudness.SETTLE_SEC] past the first loud part.
+ * Boosts wait for [EvenLoudness.BOOST_AFTER_SEC] of loud audio; until then it's [start] or a cut.
  */
-class TrackLevel(val key: String, knownGainDb: Float?, start: Float = 0f) {
+class TrackLevel(val key: String, knownGainDb: Float?, private val start: Float = 0f) {
     val known = knownGainDb != null
     @Volatile var gainDb: Float = knownGainDb ?: start
         private set
@@ -99,9 +105,19 @@ class TrackLevel(val key: String, knownGainDb: Float?, start: Float = 0f) {
         if (sec < nextCheck) return
         nextCheck = sec + 1f
         val lufs = m.integrated() ?: return
-        if (sec <= EvenLoudness.SETTLE_SEC + 1f) gainDb = EvenLoudness.gainDb(lufs, m.peak)
-        // stored after 10 s, then again every half minute as more of the song is heard
-        if (sec >= 10f && (reportedAt == 0f || sec - reportedAt >= 30f)) {
+        val want = EvenLoudness.gainDb(lufs, m.peak)
+        val loudAt = m.firstLoudSec
+        val settling = loudAt == null || sec <= loudAt + EvenLoudness.SETTLE_SEC + 1f
+        if (settling) {
+            val cap = when {
+                m.loudSeconds >= EvenLoudness.BOOST_AFTER_SEC -> Float.MAX_VALUE
+                loudAt != null -> max(0f, start)
+                else -> start
+            }
+            gainDb = min(want, cap)
+        } else if (want < gainDb - EvenLoudness.LATE_CUT_DB) gainDb = want
+        // stored once 10 s of it were loud (an intro alone would be remembered as the song), then every half minute
+        if (m.loudSeconds >= EvenLoudness.BOOST_AFTER_SEC && (reportedAt == 0f || sec - reportedAt >= 30f)) {
             reportedAt = sec
             EvenLoudness.onMeasured?.let { runCatching { it(key, lufs, m.peak) } }
         }
@@ -126,6 +142,12 @@ class LoudnessMeter(val rate: Int) {
     var peak = 0f
         private set
     val seconds: Float get() = frames.toFloat() / rate
+    private var loudBlocks = 0
+    /** Audio above [EvenLoudness.LOUD_LUFS] so far, s. */
+    val loudSeconds: Float get() = loudBlocks / 10f
+    /** Where the first block above [EvenLoudness.LOUD_LUFS] ended, s; null while it's all quiet. */
+    var firstLoudSec: Float? = null
+        private set
 
     fun feed(buf: FloatArray, frames: Int) {
         var i = 0
@@ -137,18 +159,27 @@ class LoudnessMeter(val rate: Int) {
             val kl = hp.left(shelf.left(l))
             val kr = hp.right(shelf.right(r))
             acc += (kl * kl + kr * kr).toDouble()
-            if (++n >= step) { push(acc / n); acc = 0.0; n = 0 }
+            if (++n >= step) {
+                push(acc / n, this.frames + f + 1)
+                acc = 0.0; n = 0
+            }
             i += 2
         }
         this.frames += frames
     }
 
-    private fun push(ms: Double) {
+    private fun push(ms: Double, at: Long) {
         sub[subs and 3] = ms
         subs++
-        if (subs < 4 || count >= MAX_BLOCKS) return
+        if (subs < 4) return
+        val block = (sub[0] + sub[1] + sub[2] + sub[3]) / 4
+        if (block >= LOUD_GATE) {
+            loudBlocks++
+            if (firstLoudSec == null) firstLoudSec = at.toFloat() / rate
+        }
+        if (count >= MAX_BLOCKS) return
         if (count == blocks.size) blocks = blocks.copyOf(count * 2)
-        blocks[count++] = ((sub[0] + sub[1] + sub[2] + sub[3]) / 4).toFloat()
+        blocks[count++] = block.toFloat()
     }
 
     /** LUFS so far; null before ~1.3 s of audio or when it was all silence. */
@@ -167,20 +198,33 @@ class LoudnessMeter(val rate: Int) {
 
     companion object {
         private const val MAX_BLOCKS = 10 * 60 * 20 // 20 minutes
+        private val LOUD_GATE = 10.0.pow((EvenLoudness.LOUD_LUFS + 0.691) / 10)
     }
 }
 
-/** Measured loudness per song (LUFS, peak), newest last, capped. */
-class LoudnessMemory(private val load: () -> String?, private val save: (String) -> Unit, private val cap: Int = 4000) {
+/** Measured loudness per song (LUFS, peak), newest last, capped. [changed] runs after each put, to schedule a save. */
+class LoudnessMemory(
+    private val load: () -> String?,
+    private val save: (String) -> Unit,
+    private val cap: Int = 4000,
+    var changed: (() -> Unit)? = null,
+) {
     @Serializable
     private class Entry(val k: String, val l: Float, val p: Float = 0f)
 
     private val json = Json { ignoreUnknownKeys = true }
+    // read once; warm() does it off the main thread at startup
+    private val stored by lazy {
+        runCatching {
+            json.decodeFromString(ListSerializer(Entry.serializer()), load() ?: "[]").associate { it.k to (it.l to it.p) }
+        }.getOrDefault(emptyMap())
+    }
     @Volatile private var map: Map<String, Pair<Float, Float>>? = null
 
-    private fun all(): Map<String, Pair<Float, Float>> = map ?: runCatching {
-        json.decodeFromString(ListSerializer(Entry.serializer()), load() ?: "[]").associate { it.k to (it.l to it.p) }
-    }.getOrDefault(emptyMap()).also { map = it }
+    private fun all(): Map<String, Pair<Float, Float>> = map ?: stored
+
+    /** Reads the file now, so the first song doesn't. */
+    fun warm() { all() }
 
     fun get(key: String): Pair<Float, Float>? = all()[key]
 
@@ -190,6 +234,7 @@ class LoudnessMemory(private val load: () -> String?, private val save: (String)
         m[key] = lufs to peak
         while (m.size > cap) m.remove(m.keys.first())
         map = m
+        changed?.invoke()
     }
 
     /** Average gain songs got so far: a better first guess for an unknown one than none. */
@@ -199,8 +244,14 @@ class LoudnessMemory(private val load: () -> String?, private val save: (String)
         return m.values.sumOf { EvenLoudness.gainDb(it.first, it.second.takeIf { p -> p > 0f }).toDouble() }.toFloat() / m.size
     }
 
+    /** What [flush] writes; null when nothing changed since loading. */
+    fun encode(): String? {
+        val m = map ?: return null
+        return json.encodeToString(ListSerializer(Entry.serializer()), m.map { (k, v) -> Entry(k, v.first, v.second) })
+    }
+
     fun flush() {
-        val m = map ?: return
-        runCatching { save(json.encodeToString(ListSerializer(Entry.serializer()), m.map { (k, v) -> Entry(k, v.first, v.second) })) }
+        val text = encode() ?: return
+        runCatching { save(text) }
     }
 }

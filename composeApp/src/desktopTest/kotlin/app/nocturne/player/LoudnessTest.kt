@@ -140,6 +140,64 @@ class LoudnessTest {
         assertEquals(-6f, stored!!.second, 0.6f)
     }
 
+    // feeds [parts] (amp, seconds) through a Dsp; the song's gain after each second of audio
+    private fun gainsOver(level: TrackLevel, vararg parts: Pair<Double, Double>): List<Float> {
+        val dsp = Dsp(rate).apply { song = level }
+        val out = mutableListOf<Float>()
+        for ((amp, sec) in parts) {
+            val buf = sine(amp, 1.0)
+            repeat(sec.toInt()) { run(dsp, buf); out += level.gainDb }
+        }
+        return out
+    }
+
+    @Test
+    fun longQuietIntroIsNotBoosted() {
+        EvenLoudness.enabled = true
+        // 25 s at -40 dBFS, then the song proper at about -6 LUFS
+        val reports = mutableListOf<Float>()
+        EvenLoudness.onMeasured = { _, l, _ -> reports += l }
+        val level = TrackLevel("intro25", null)
+        val g = gainsOver(level, 0.01 to 25.0, 0.5 to 25.0)
+        assertTrue(g.take(25).all { it <= 0f }, "boosted in the intro: $g")
+        assertTrue(g.all { it <= 0f }, "boosted: $g")
+        assertEquals(-8f, level.gainDb, 0.6f)
+        // the intro alone is never remembered as the song's loudness
+        assertTrue(reports.isNotEmpty() && reports.all { it > -10f }, "$reports")
+    }
+
+    @Test
+    fun shortQuietIntroSettlesRightAfterIt() {
+        EvenLoudness.enabled = true
+        val level = TrackLevel("intro8", null)
+        val g = gainsOver(level, 0.01 to 8.0, 0.5 to 30.0)
+        assertTrue(g.all { it <= 0f }, "boosted: $g")
+        // a couple of seconds into the loud part the cut is there
+        assertEquals(-8f, g[10], 0.6f)
+        assertEquals(-8f, level.gainDb, 0.6f)
+    }
+
+    @Test
+    fun quietSongIsBoostedOnlyAfterEnoughOfIt() {
+        EvenLoudness.enabled = true
+        // about -26 LUFS throughout
+        val level = TrackLevel("quiet", null)
+        val g = gainsOver(level, 0.05 to 15.0)
+        assertTrue(g.take(9).all { it <= 0f }, "boosted too early: $g")
+        assertEquals(EvenLoudness.MAX_BOOST_DB, g.last(), 0.6f)
+    }
+
+    @Test
+    fun aLouderPartAfterSettlingStillCuts() {
+        EvenLoudness.enabled = true
+        val level = TrackLevel("late", null)
+        // -20 LUFS for 30 s (settled at +6), then much louder for long enough to drag the average up
+        gainsOver(level, 0.1 to 30.0)
+        assertEquals(6f, level.gainDb, 0.6f)
+        gainsOver(level, 0.9 to 60.0)
+        assertTrue(level.gainDb < 0f, "${level.gainDb}")
+    }
+
     @Test
     fun levelForPrefersSourceThenMemory() {
         EvenLoudness.enabled = true

@@ -466,6 +466,26 @@ class PlayerControllerTest {
     }
 
     @Test
+    fun aRemovedSongIsNotHandedOffWhileTheNewNextOneResolves() {
+        setup()
+        engine.gapless = true
+        provider.slow["d"] = 1500
+        on { player.play(listOf(t("a"), t("b"), t("c"), t("d"))) }
+        loaded("a")
+        engine.pos = 190_000
+        waitFor("b readied") { engine.next?.id == "b" }
+        on { player.playNext(listOf(player.state.value.queue[3])) } // a, d, b, c
+        on { player.removeAt(2) } // a, d, c
+        assertEquals(null, engine.next?.id, "b still readied")
+        Thread.sleep(400)
+        assertEquals(null, engine.next?.id, "b readied again")
+        waitFor("d readied") { engine.next?.id == "d" }
+        engine.finishGapless()
+        loaded("d")
+        assertEquals(listOf("a"), engine.loads.map { it.id })
+    }
+
+    @Test
     fun skipWhileReadiedLoadsTheChosenSong() {
         setup()
         engine.gapless = true
