@@ -668,6 +668,7 @@ internal object JaExtra {
         "Group playlists into folders in Library" to "ライブラリでプレイリストをフォルダにまとめる",
         "Lots of playlists? Group them into folders." to "プレイリストが多いですか？フォルダにまとめましょう。",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Spotify独自のミックス（Discover Weekly、Daily Mix）は他のアプリでは利用できません",
+        "Spotify asked to wait a little. Try again in %s s." to "Spotify から少し待つよう求められました。%s 秒後にもう一度お試しください。",
         "Turn on" to "オンにする",
         "Empty folder. Hold a playlist to move it here." to "空のフォルダです。プレイリストを長押ししてここに移動できます。",
         "Hold a playlist to move it into a folder" to "プレイリストを長押ししてフォルダに移動",

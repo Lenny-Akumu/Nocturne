@@ -668,6 +668,7 @@ internal object PtExtra {
         "Group playlists into folders in Library" to "Agrupe playlists em pastas na Biblioteca",
         "Lots of playlists? Group them into folders." to "Muitas playlists? Agrupe em pastas.",
         "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" to "Os mixes do próprio Spotify (Discover Weekly, Daily Mix) não estão disponíveis para outros apps",
+        "Spotify asked to wait a little. Try again in %s s." to "O Spotify pediu para esperar um pouco. Tente de novo em %s s.",
         "Turn on" to "Ativar",
         "Empty folder. Hold a playlist to move it here." to "Pasta vazia. Toque e segure uma playlist para movê-la para cá.",
         "Hold a playlist to move it into a folder" to "Toque e segure uma playlist para movê-la para uma pasta",

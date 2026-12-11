@@ -298,16 +298,23 @@ private fun OnlineLibrary(padding: PaddingValues) {
     val sources = providers.map { it.source }
     // reload on sign-in changes only: the account record also changes when session cookies are refreshed
     val who = listOf(accounts.youtubeSignedIn, accounts.spotifySignedIn, accounts.soundcloudUserId)
+    var refreshing by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(who, retry) {
-        providers.forEach { p ->
+        // pull or Retry reads again; opening the tab takes a recent copy
+        val fresh = retry > 0
+        refreshing = fresh
+        providers.map { p ->
             launch {
                 errors.remove(p.source)
-                runCatching { p.library() }
+                // the first page of each list shows at once, the rest adds on
+                runCatching { p.library(fresh) { part -> libs[p.source] = part } }
                     .onSuccess { lib -> if (lib != null) { onlineCache[p.source] = lib; libs[p.source] = lib } else errors[p.source] = t("Sign in again to see this library") }
                     .onFailure { e -> if (p.source !in libs) errors[p.source] = app.nocturne.data.NetErrors.message(e) }
             }
-        }
+        }.forEach { it.join() }
+        refreshing = false
     }
+    app.nocturne.ui.components.RefreshBox(isRefreshing = refreshing, onRefresh = { retry++ }, modifier = Modifier.fillMaxSize()) {
     BarLazyColumn(contentPadding = padding) {
         sources.forEach { src ->
             val lib = libs[src]
@@ -341,6 +348,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 }
             }
         }
+    }
     }
 }
 

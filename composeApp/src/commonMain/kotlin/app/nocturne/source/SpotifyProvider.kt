@@ -160,6 +160,7 @@ class SpotifyProvider(
         saveTokens(json.parseToJsonElement(response.bodyAsText()))
         accounts.update { it.copy(spotifyClientId = id) }
         me = null
+        libCache = null
         val profile = runCatching { api("me") }.getOrNull()
         accounts.update {
             it.copy(
@@ -169,44 +170,96 @@ class SpotifyProvider(
         }
     }
 
-    fun signOut() = accounts.update { it.copy(spotifyAccessToken = "", spotifyRefreshToken = "", spotifyExpiresAt = 0, spotifyName = null, spotifyAvatar = null) }
-
-    override suspend fun library(): AccountLibrary? {
-        if (!isSignedIn) return null
-        return coroutineScope {
-            val playlists = async { playlistItems().mapNotNull { parsePlaylistRef(it) }.distinctBy { it.id } }
-            val albums = async {
-                runCatching { paged("me/albums?limit=50&market=${market()}", MAX_ALBUMS).mapNotNull { parseAlbumRef(it.path("album")) }.distinctBy { it.id } }.getOrDefault(emptyList())
-            }
-            // followed artists page by cursor: the `next` link carries `after`
-            val artists = async {
-                runCatching { paged("me/following?type=artist&limit=50", MAX_ARTISTS, wrapper = "artists").mapNotNull { parseArtistRef(it) }.distinctBy { it.id } }.getOrDefault(emptyList())
-            }
-            AccountLibrary(source, LikedRef, playlists.await(), albums.await(), artists.await())
-        }
+    fun signOut() {
+        libCache = null
+        accounts.update { it.copy(spotifyAccessToken = "", spotifyRefreshToken = "", spotifyExpiresAt = 0, spotifyName = null, spotifyAvatar = null) }
     }
 
+    override suspend fun library(): AccountLibrary? = library(fresh = false) {}
+
+    // the last full read, kept 10 minutes like the other services' lists
+    private class LibCache(val at: Long, val lib: AccountLibrary)
+    @kotlin.concurrent.Volatile private var libCache: LibCache? = null
+
+    override suspend fun library(fresh: Boolean, partial: (AccountLibrary) -> Unit): AccountLibrary? {
+        if (!isSignedIn) return null
+        libCache?.takeIf { !fresh && nowMillis() - it.at < LIB_TTL }?.let { return it.lib }
+        val old = libCache?.lib
+        var playlists = old?.playlists
+        var albums = old?.albums
+        var artists = old?.artists
+        val emitLock = Mutex()
+        suspend fun emit() = emitLock.withLock {
+            partial(AccountLibrary(source, LikedRef, playlists.orEmpty(), albums.orEmpty(), artists.orEmpty()))
+        }
+        // one list: its first page shows at once, the rest add on; a list that fails keeps what was there
+        suspend fun read(first: String, max: Int, wrapper: String?, kept: List<CollectionRef>?, parse: (JsonElement) -> CollectionRef?, set: (List<CollectionRef>) -> Unit): Throwable? =
+            try {
+                val p = paged(first, max, wrapper) { sofar ->
+                    val got = sofar.mapNotNull(parse).distinctBy { it.id }
+                    // a refresh doesn't shrink what's on screen while it reads
+                    if (kept == null || got.size >= kept.size) { set(got); emit() }
+                }
+                val got = p.items.mapNotNull(parse).distinctBy { it.id }
+                // a page failed on the way: the last full read beats half of it
+                set(if (!p.complete && kept != null && kept.size > got.size) kept else got)
+                if (p.complete) null else p.error
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                set(kept.orEmpty())
+                e
+            }
+        val errors = coroutineScope {
+            listOf(
+                async { read("me/playlists?limit=50", MAX_PLAYLISTS, null, old?.playlists, ::parsePlaylistRef) { playlists = it } },
+                async { read("me/albums?limit=50&market=${market()}", MAX_ALBUMS, null, old?.albums, { parseAlbumRef(it.path("album")) }) { albums = it } },
+                // followed artists page by cursor: the `next` link carries `after`
+                async { read("me/following?type=artist&limit=50", MAX_ARTISTS, "artists", old?.artists, ::parseArtistRef) { artists = it } },
+            ).map { it.await() }
+        }
+        if (errors.all { it != null } && old == null) throw errors.first()!!
+        val lib = AccountLibrary(source, LikedRef, playlists.orEmpty(), albums.orEmpty(), artists.orEmpty())
+        // something was missing: worth another try soon, not in 10 minutes
+        libCache = LibCache(if (errors.any { it != null }) nowMillis() - LIB_TTL + 60_000 else nowMillis(), lib)
+        return lib
+    }
+
+    private class Paged(val items: List<JsonElement>, val complete: Boolean, val error: Throwable? = null)
+
     // Every page of a list, up to [max] items. Offset lists and cursor lists both give a `next` link;
-    // a cursor list without one still has `cursors.after`.
-    private suspend fun paged(first: String, max: Int, wrapper: String? = null): List<JsonElement> {
+    // a cursor list without one still has `cursors.after`. A later page that fails ends it with what was read.
+    private suspend fun paged(first: String, max: Int, wrapper: String? = null, onPage: suspend (List<JsonElement>) -> Unit = {}): Paged {
         val out = mutableListOf<JsonElement>()
         val seen = HashSet<String>()
+        val limit = Regex("[?&]limit=(\\d+)").find(first)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 } ?: 20
+        val cap = max / limit + 2
+        var pages = 0
         var url: String? = first
-        while (url != null && out.size < max && seen.add(url)) {
-            val page = robust(url).let { if (wrapper != null) it.path(wrapper) else it }
+        while (url != null && out.size < max && pages < cap && seen.add(url)) {
+            val page = try {
+                robust(url).let { if (wrapper != null) it.path(wrapper) else it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (pages == 0) throw e
+                return Paged(out.take(max), complete = false, error = e)
+            }
+            pages++
             val items = page.path("items").arr.orEmpty().filter { it is JsonObject }
             out += items
+            onPage(out.take(max))
             url = page.path("next").str
                 ?: page.path("cursors", "after").str?.takeIf { items.isNotEmpty() }?.let { after ->
                     first.substringBefore("?") + "?" + first.substringAfter("?", "").split('&').filterNot { it.startsWith("after=") }.plus("after=${after.encodeURLParameter()}").joinToString("&")
                 }
         }
-        return out.take(max)
+        return Paged(out.take(max), complete = true)
     }
 
     // The user's playlists, own and followed; Spotify lists one twice now and then.
     private suspend fun playlistItems(): List<JsonElement> =
-        paged("me/playlists?limit=50", MAX_PLAYLISTS).distinctBy { it.path("id").str }
+        paged("me/playlists?limit=50", MAX_PLAYLISTS).items.distinctBy { it.path("id").str }
 
     private var me: Pair<String, String>? = null
 
@@ -239,7 +292,7 @@ class SpotifyProvider(
         override val session: Int get() = accounts.value.spotifyRefreshToken.hashCode()
         override suspend fun call(method: HttpMethod, path: String, body: String?): ConnectReply {
             val r = raw(method, path, body)
-            return ConnectReply(r.status.value, runCatching { r.bodyAsText() }.getOrDefault(""))
+            return ConnectReply(r.status.value, runCatching { r.bodyAsText() }.getOrDefault(""), r.headers["Retry-After"]?.trim()?.toLongOrNull())
         }
     }
 
@@ -312,11 +365,18 @@ class SpotifyProvider(
         val url = if (path.startsWith("http")) path else "https://api.spotify.com/v1/$path"
         var tries = 0
         while (true) {
+            // Spotify said how long to wait: every call waits it out, not just the one that got the 429
+            val wait = waitUntil - nowMillis()
+            if (wait > 0) {
+                if (wait > MAX_WAIT_MS) throw SourceUnavailableException(t("Spotify asked to wait a little. Try again in %s s.", (wait + 999) / 1000))
+                delay(wait)
+            }
             val response = http.get(url) { header("Authorization", "Bearer ${accessToken()}") }
             val code = response.status.value
-            if (code == 429 && tries++ < 3) {
-                delay((response.headers["Retry-After"]?.toLongOrNull() ?: 2).coerceIn(1, 15) * 1000)
-                continue
+            if (code == 429) {
+                val after = response.headers["Retry-After"]?.trim()?.toLongOrNull()?.coerceAtLeast(1) ?: 2
+                waitUntil = maxOf(waitUntil, nowMillis() + after * 1000)
+                if (tries++ < 3) continue
             }
             if (code == 401 && isSignedIn && tries++ < 1) { // stale access token: force a refresh once
                 accounts.update { it.copy(spotifyExpiresAt = 0) }
@@ -339,11 +399,14 @@ class SpotifyProvider(
         }
     }
 
+    @kotlin.concurrent.Volatile private var waitUntil = 0L
+
     // api() with an overall deadline. Retries live in one place: api() waits out 429s,
     // the HTTP client retries 5xx and dropped connections.
     private suspend fun robust(path: String): JsonElement =
         try {
-            withTimeout(30_000) { api(path) }
+            // a wait Spotify asked for doesn't count against the deadline
+            withTimeout(30_000 + (waitUntil - nowMillis()).coerceIn(0, MAX_WAIT_MS)) { api(path) }
         } catch (e: TimeoutCancellationException) {
             throw SourceUnavailableException(t("Spotify is not responding. Check your connection and try again."))
         }
@@ -358,14 +421,18 @@ class SpotifyProvider(
         onProgress: (Int, Int?) -> Unit = { _, _ -> },
     ): List<Track> {
         val tracks = mutableListOf<Track>()
+        // a looping or endless `next` stops here
+        val seen = HashSet<String>()
+        val cap = max / (first.path("limit").num?.toInt()?.takeIf { it > 0 } ?: 20) + 2
+        var pages = 0
         var page = first
-        while (page != null && tracks.size < max) {
+        while (page != null && tracks.size < max && pages++ < cap) {
             page.path("items").arr.orEmpty().mapNotNullTo(tracks) { item ->
                 val e = item.path("track") as? JsonObject ?: item.path("item") as? JsonObject ?: item
                 if (e.path("type").str == "episode") null else parseTrack(e, fallbackArt, album, albumId)
             }
             onProgress(tracks.size, page.path("total").num?.toInt())
-            page = page.path("next").str?.let { robust(it) }
+            page = page.path("next").str?.takeIf { seen.add(it) }?.let { robust(it) }
         }
         return tracks.distinctBy { it.id }
     }
@@ -500,7 +567,7 @@ class SpotifyProvider(
             val top = api("artists/${ref.id}/top-tracks?market=${market()}")
                 .path("tracks").arr.orEmpty().mapNotNull { parseTrack(it) }
             val albums = runCatching {
-                paged("artists/${ref.id}/albums?include_groups=album,single&limit=20&market=${market()}", 60).mapNotNull { parseAlbumRef(it) }.distinctBy { it.id }
+                paged("artists/${ref.id}/albums?include_groups=album,single&limit=20&market=${market()}", 60).items.mapNotNull { parseAlbumRef(it) }.distinctBy { it.id }
             }.getOrDefault(emptyList())
             val stats = listOfNotNull(
                 artist.path("followers", "total").num?.takeIf { it > 0 }?.let { app.nocturne.i18n.t("%s followers", app.nocturne.model.compactCount(it)) },
@@ -732,6 +799,9 @@ class SpotifyProvider(
         private const val MAX_PLAYLISTS = 1000
         private const val MAX_ALBUMS = 1000
         private const val MAX_ARTISTS = 1000
+        private const val LIB_TTL = 10 * 60_000L
+        // a longer Retry-After isn't waited out in front of the user
+        private const val MAX_WAIT_MS = 30_000L
         private const val SCOPES = "user-read-private user-read-email user-library-read user-library-modify playlist-read-private " +
             "playlist-read-collaborative playlist-modify-public playlist-modify-private user-top-read user-read-recently-played user-follow-read " +
             "user-read-playback-state user-modify-playback-state"

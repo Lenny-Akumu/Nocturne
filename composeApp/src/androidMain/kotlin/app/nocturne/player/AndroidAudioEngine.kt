@@ -63,6 +63,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
     private val ctx = context
+    private val lowRam = (context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager)?.isLowRamDevice == true
     private val attrs = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
     // both players share one audio session, so the system equalizer covers a crossfade too
     private val audioSession = androidx.media3.common.util.Util.generateAudioSessionIdV21(context)
@@ -112,10 +113,12 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             })
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             // a deeper buffer rides out another app (Spotify syncing, a game) eating the network or CPU for a while;
-            // the start stays quick, only the refill target grows
+            // the start stays quick, only the refill target grows. The byte cap keeps a long lossless stream
+            // from taking more memory than that; low-RAM phones keep the old, shorter buffer.
             .setLoadControl(
                 DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(30_000, 120_000, 800, 2_500)
+                    .setBufferDurationsMs(if (lowRam) 15_000 else 30_000, if (lowRam) 60_000 else 120_000, 800, 2_500)
+                    .setTargetBufferBytes(if (lowRam) 8 * 1024 * 1024 else 16 * 1024 * 1024)
                     .setPrioritizeTimeOverSizeThresholds(true)
                     .build(),
             )

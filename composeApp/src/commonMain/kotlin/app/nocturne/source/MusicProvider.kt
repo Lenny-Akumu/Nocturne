@@ -27,6 +27,8 @@ interface MusicProvider {
     suspend fun videoStream(track: Track): String? = null
     suspend fun details(track: Track): app.nocturne.model.TrackDetails? = null
     suspend fun library(): AccountLibrary? = null
+    /** [library], shown as it comes in: [partial] gets what's read so far. [fresh] skips a cached copy (pull to refresh, retry). */
+    suspend fun library(fresh: Boolean, partial: (AccountLibrary) -> Unit): AccountLibrary? = library()
 
     // Account playlists the user can edit; tracks passed in are already from this source.
     suspend fun editablePlaylists(): List<CollectionRef> = emptyList()
