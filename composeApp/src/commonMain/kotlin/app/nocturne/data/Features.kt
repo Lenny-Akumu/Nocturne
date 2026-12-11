@@ -17,6 +17,11 @@ enum class Feature(val title: String, val summary: String, val default: Boolean)
     CAR_MODE("Car mode", "Big buttons for the road", false),
     ALARM("Alarm", "Wake up to music", false),
     FOLDERS("Playlist folders", "Group playlists into folders in Library", false),
+    GAPLESS("Gapless playback", "No pause between songs on albums and live sets", true),
+    EVEN_LOUDNESS("Even loudness", "Every song plays at about the same volume", true),
+    QUICK_START("Quick start", "Gets the app and the first song going faster", true),
+    SMART_SHUFFLE("Smarter shuffle", "Spreads out artists and mixes in songs like your likes", true),
+    QUICK_MENU("Quick actions menu", "Main actions as big buttons at the top of a song's menu", true),
 }
 
 fun Settings.has(f: Feature): Boolean = features[f.name] ?: f.default
