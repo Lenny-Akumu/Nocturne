@@ -221,6 +221,7 @@ internal fun GlassPlayerLayout(onCollapse: () -> Unit, pane: Pane, onPane: (Pane
                     Text(track.title, style = titleStyle, color = cs.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (settings.showSourceBadges) { SourceBadge(track.source, size = 14.dp); Spacer(Modifier.width(6.dp)) }
+                        app.nocturne.ui.components.PreviewTag(track)
                         ArtistLinks(track, style = artistStyle, color = fg2)
                     }
                 }

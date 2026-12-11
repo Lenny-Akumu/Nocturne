@@ -14,7 +14,7 @@ object NocturneLinks {
     const val PAGE = "https://lenny-akumu.github.io/Nocturne/l"
     val pending = MutableStateFlow<String?>(null)
 
-    private val sources = mapOf(Source.YOUTUBE_MUSIC to "y", Source.SPOTIFY to "s", Source.SOUNDCLOUD to "c")
+    private val sources = mapOf(Source.YOUTUBE_MUSIC to "y", Source.SPOTIFY to "s", Source.SOUNDCLOUD to "c", Source.APPLE_MUSIC to "m", Source.DEEZER to "d")
 
     private fun build(kind: Char, source: Source, id: String): String? {
         val s = sources[source] ?: return null
@@ -57,6 +57,21 @@ object NocturneLinks {
                 "a" -> "https://open.spotify.com/album/$id"
                 "p" -> "https://open.spotify.com/playlist/$id"
                 else -> null
+            }
+            "m" -> id.takeIf { it.all(Char::isDigit) }?.let {
+                when (kind) {
+                    "t" -> "https://music.apple.com/song/$it"
+                    "a" -> "https://music.apple.com/album/$it"
+                    else -> null
+                }
+            }
+            "d" -> id.takeIf { it.all(Char::isDigit) }?.let {
+                when (kind) {
+                    "t" -> "https://www.deezer.com/track/$it"
+                    "a" -> "https://www.deezer.com/album/$it"
+                    "p" -> "https://www.deezer.com/playlist/$it"
+                    else -> null
+                }
             }
             "c" -> id.takeIf { it.startsWith("https://soundcloud.com/") || it.startsWith("https://on.soundcloud.com/") }
             else -> null

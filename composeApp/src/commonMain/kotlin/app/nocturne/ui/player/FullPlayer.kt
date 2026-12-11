@@ -417,6 +417,7 @@ private fun Controls(compact: Boolean = false, cards: Boolean = false) {
             Text(track.title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (settings.showSourceBadges) { SourceBadge(track.source, size = 16.dp); Spacer(Modifier.width(6.dp)) }
+                app.nocturne.ui.components.PreviewTag(track)
                 ArtistLinks(track, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
             }
         }

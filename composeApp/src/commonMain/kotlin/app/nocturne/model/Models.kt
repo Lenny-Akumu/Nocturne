@@ -7,6 +7,8 @@ enum class Source(val label: String) {
     YOUTUBE_MUSIC("YouTube Music"),
     SPOTIFY("Spotify"),
     SOUNDCLOUD("SoundCloud"),
+    APPLE_MUSIC("Apple Music"),
+    DEEZER("Deezer"),
     LOCAL("On device"),
 }
 

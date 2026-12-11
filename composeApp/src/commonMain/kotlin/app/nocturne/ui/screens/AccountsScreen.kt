@@ -181,6 +181,9 @@ fun AccountsSettings() {
         if (!acc.soundcloudSignedIn) app.nocturne.ui.kit.OutlinedButton(onClick = { importFor = Source.SOUNDCLOUD }, modifier = Modifier.fillMaxWidth()) {
             Text(t("Import a SoundCloud playlist or album by link"))
         }
+        PublicSourceCard(Source.APPLE_MUSIC)
+        PublicSourceCard(Source.DEEZER)
+        // Last.fm stays last
         LastFmCard()
         Spacer(Modifier.height(16.dp))
     }
@@ -348,6 +351,35 @@ private fun AccountCard(
     }
 }
 
+
+// Catalogs that need no account: just an on/off switch.
+@Composable
+private fun PublicSourceCard(source: Source) {
+    val graph = AppGraph.instance
+    val settings by graph.settings.state.collectAsState()
+    val on = source in settings.enabledSources
+    Card(shape = pxRound(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        Column(Modifier.padding(18.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SourceBadge(source, size = 36.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(source.label, style = MaterialTheme.typography.titleMedium)
+                    Text(t("Public, no sign-in needed"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                app.nocturne.ui.kit.Switch(on, { v ->
+                    graph.settings.update { it.copy(enabledSources = if (v) it.enabledSources + source else (it.enabledSources - source).ifEmpty { setOf(Source.YOUTUBE_MUSIC) }) }
+                    invalidateHomeCache()
+                })
+            }
+            Text(
+                t("Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays."),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
 
 @Composable
 private fun ProfilePhotoCard() {

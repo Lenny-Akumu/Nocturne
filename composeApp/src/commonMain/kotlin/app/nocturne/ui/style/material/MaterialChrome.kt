@@ -219,6 +219,7 @@ fun MaterialMiniPlayer(onExpand: () -> Unit, modifier: Modifier = Modifier) {
                 Text(track.title, style = MaterialTheme.typography.titleSmall, color = cs.onPrimaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (settings.showSourceBadges) { SourceBadge(track.source, size = 12.dp); Spacer(Modifier.width(5.dp)) }
+                    app.nocturne.ui.components.PreviewTag(track)
                     ArtistLinks(track, style = MaterialTheme.typography.bodySmall, color = cs.onPrimaryContainer.copy(alpha = 0.78f), enabled = false)
                 }
             }

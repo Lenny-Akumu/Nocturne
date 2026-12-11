@@ -639,6 +639,7 @@ private fun sourceSummary(src: Source, s: Settings) = when (src) {
     Source.YOUTUBE_MUSIC -> "Home feed, search, radio and streaming"
     Source.SOUNDCLOUD -> "Tracks, sets and artists"
     Source.LOCAL -> "Music stored on this device"
+    Source.APPLE_MUSIC, Source.DEEZER -> "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview"
     Source.SPOTIFY -> if (!AppGraph.instance.spotify.isConfigured) "Connect Spotify in Settings → Accounts" else "Catalog via Web API, audio via YouTube Music"
 }
 

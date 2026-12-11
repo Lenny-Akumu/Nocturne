@@ -23,7 +23,7 @@ object DiscordPresence {
             Source.YOUTUBE_MUSIC -> "youtubemusic"
             Source.SPOTIFY -> "spotify"
             Source.SOUNDCLOUD -> "soundcloud"
-            Source.LOCAL -> "youtubemusic"
+            Source.LOCAL, Source.APPLE_MUSIC, Source.DEEZER -> "youtubemusic"
         }
         return "https://raw.githubusercontent.com/lenny-akumu/nocturne/main/docs/rpc/$name.png"
     }
