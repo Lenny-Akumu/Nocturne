@@ -16,8 +16,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -295,17 +297,38 @@ class PlayerController(
     val isLoading: Boolean get() = loadingKey != null
     val isLoaded: Boolean get() = loadedKey != null && loadedKey == _state.value.current?.key
 
-    // switched to another service mid-song: already in the history under its first copy
+    // switched to another service mid-song: already in the history under its first copy (just the first load)
     private var noRecord: String? = null
+    // the song whose play was last counted (or skipped as already counted)
+    private var recordedKey: String? = null
 
-    /** Plays the current song from [target] instead, at the same spot; false when [target] has no sure match. */
-    suspend fun switchSource(target: Source): Boolean {
-        val cur = _state.value.current ?: return false
-        if (cur.source == target) return true
-        if (synced) return false
-        val match = matcher.find(target, cur)?.takeIf { it.source == target } ?: return false
+    private fun record(track: Track) {
+        if (noRecord != track.key) library.recordPlay(track)
+        recordedKey = track.key
+    }
+
+    enum class Switch { DONE, NOT_FOUND, PREVIEW_ONLY }
+
+    /** Plays the current song from [target] instead, at the same spot, if [target] has a sure match it can play in full. */
+    suspend fun switchSource(target: Source): Switch {
+        val cur = _state.value.current ?: return Switch.NOT_FOUND
+        if (cur.source == target) return Switch.DONE
+        if (synced) return Switch.NOT_FOUND
+        val match = matcher.find(target, cur)?.takeIf { it.source == target } ?: return Switch.NOT_FOUND
+        // a 30 s preview started from the old spot would just end: full songs only
+        if (providers[target] is app.nocturne.source.PreviewCatalog || app.nocturne.source.Previews.isPreview(match)) {
+            val stream = try {
+                resolve(match)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                null
+            } catch (e: Exception) {
+                null
+            } ?: return Switch.NOT_FOUND
+            if (stream.preview) return Switch.PREVIEW_ONLY
+        }
         replaceCurrent(cur, match)
-        return true
+        return Switch.DONE
     }
 
     private fun replaceCurrent(old: Track, new: Track) {
@@ -325,7 +348,10 @@ class PlayerController(
             st.copy(queue = q, index = q.indexOf(new).coerceAtLeast(0), smartPicks = if (old.key in st.smartPicks) st.smartPicks - old.key + new.key else st.smartPicks)
         }
         originalOrder = originalOrder.filter { it.key != new.key }.map { if (it.key == old.key) new else it }
-        noRecord = new.key
+        // still loading (or loaded paused): nothing was counted yet, so the new copy counts
+        val counted = recordedKey == old.key
+        noRecord = new.key.takeIf { counted }
+        if (counted) recordedKey = new.key
         loadCurrent(pos, play)
     }
 
@@ -682,13 +708,9 @@ class PlayerController(
         engine.setSkipSilence(s.skipSilence)
         val podcast = _state.value.current?.isPodcast == true
         val speed = a?.speed ?: if (podcast) s.podcastSpeed else s.playbackSpeed
-        // plain speed keeps the notes when asked; versions keep their pitch shift. Back at 1x the mode stays,
-        // so gliding home from Nightcore (or from a kept-pitch speed) doesn't jump in pitch.
-        if (speed != 1f) {
-            val version = !podcast && TrackVersion.isVersion(speed, a?.reverb ?: s.reverb)
-            engine.setKeepPitch(s.has(Feature.KEEP_PITCH) && !version)
-        }
-        rampSpeed(speed)
+        // plain speed keeps the notes when asked; versions keep their pitch shift
+        val version = !podcast && (if (a != null) a.version ?: TrackVersion.isVersion(speed, a.reverb) else TrackVersion.playsAsVersion(speed, s.reverb, s.versionSpeed))
+        rampSpeed(speed, s.has(Feature.KEEP_PITCH) && !version)
         _state.update { it.copy(speed = speed) }
         if (a != null) engine.setEqualizer(a.eq, a.gains.takeIf { it.size == Eq.bands.size } ?: List(Eq.bands.size) { 0f })
         else engine.setEqualizer(s.eqEnabled, s.eqGains)
@@ -737,27 +759,43 @@ class PlayerController(
 
     private var speedJob: Job? = null
     private var appliedSpeed = Float.NaN
+    private var appliedKeep: Boolean? = null
 
     // Version / speed changes glide (ease-in-out, ~1.3 s) while playing instead of jumping.
-    private fun rampSpeed(target: Float) {
-        val from = appliedSpeed
-        if (from == target) return
+    // Keep pitch only flips at 1x, where both modes sound the same: a glide from Nightcore to a plain
+    // speed goes home first, then on. Back at 1x the mode stays.
+    private fun rampSpeed(target: Float, keep: Boolean) {
+        val want = if (target == 1f) appliedKeep else keep
+        if (appliedSpeed == target && want == appliedKeep) return
         speedJob?.cancel()
-        if (from.isNaN() || !_state.value.isPlaying) {
+        fun setKeep(k: Boolean?) { if (k != null && k != appliedKeep) { appliedKeep = k; engine.setKeepPitch(k) } }
+        if (appliedSpeed.isNaN() || !_state.value.isPlaying) {
+            setKeep(want)
             appliedSpeed = target
             engine.setPlaybackSpeed(target)
             return
         }
         speedJob = scope.launch {
-            // the music glides to the new speed: longer for bigger jumps
-            val span = (900 + kotlin.math.abs(target - from) * 1600).toLong().coerceAtMost(2500)
-            val steps = (span / 40).toInt().coerceAtLeast(10)
-            for (i in 1..steps) {
-                delay(span / steps)
-                val t = i / steps.toFloat()
-                appliedSpeed = if (i == steps) target else from + (target - from) * t * t * (3 - 2 * t)
-                engine.setPlaybackSpeed(appliedSpeed)
+            if (want != null && want != appliedKeep) {
+                // never set yet: everything so far ran at 1x
+                if (appliedKeep != null) glide(1f)
+                setKeep(want)
             }
+            glide(target)
+        }
+    }
+
+    private suspend fun glide(target: Float) {
+        val from = appliedSpeed
+        if (from == target) return
+        // the music glides to the new speed: longer for bigger jumps
+        val span = (900 + kotlin.math.abs(target - from) * 1600).toLong().coerceAtMost(2500)
+        val steps = (span / 40).toInt().coerceAtLeast(10)
+        for (i in 1..steps) {
+            delay(span / steps)
+            val t = i / steps.toFloat()
+            appliedSpeed = if (i == steps) target else from + (target - from) * t * t * (3 - 2 * t)
+            engine.setPlaybackSpeed(appliedSpeed)
         }
     }
 
@@ -882,7 +920,7 @@ class PlayerController(
                             loadedKey = track.key
                             since = nowMillis()
                             _state.update { it.copy(index = q.index + 1, positionMs = st.positionMs, durationMs = track.durationMs, isPlaying = st.playing) }
-                            library.recordPlay(track)
+                            record(track)
                             queueChanged()
                         } else { next(); return@launch } // the queue changed meanwhile: start what Nocturne has next
                     } else if (nowMillis() - maxOf(since, extSince) > 5000) {
@@ -920,22 +958,90 @@ class PlayerController(
     private fun filterExplicit(tracks: List<Track>) =
         if (settings.value.hideExplicit) tracks.filterNot { it.explicit } else tracks
 
+    // one radio fetch: what it queued, and the other services' picks still waiting for room between its own songs
+    private class RadioRun(val seed: Track) {
+        val mine = HashSet<String>()
+        var own = 0
+        var fellBack = false
+        val waiting = linkedMapOf<Source, MutableList<Track>>()
+        // Next was pressed on this song at the end of the queue: go on once something lands
+        var advanceFrom: String? = null
+        // asked again from a later song while this one was still busy
+        var again = false
+    }
+    private var radioRun: RadioRun? = null
+
     private fun fetchRadio(seed: Track, replace: Boolean, advance: Boolean = false) {
+        // one already on its way for this queue still helps: let it finish instead of starting over
+        val live = radioRun?.takeIf { radioJob?.isActive == true }
+        if (live != null && !replace) {
+            if (advance) live.advanceFrom = _state.value.current?.key
+            if (seed.key != live.seed.key) live.again = true
+            return
+        }
         radioJob?.cancel()
+        val run = RadioRun(seed)
+        if (advance) run.advanceFrom = seed.key
+        radioRun = run
         radioJob = scope.launch {
-            val buckets = runCatching {
-                withContext(Dispatchers.Default) { radioGather.gather(seed) }
-            }.getOrDefault(emptyMap())
-            val curated = buckets.mapValues { curate(it.value) }
-            // enough picks to keep the seed service's share; a refill comes when these run out
-            val own = curated[seed.source].orEmpty().size
-            val limit = (own / RadioMix.SEED_SHARE).toInt().coerceIn(10, 40)
-            val inQueue = _state.value.queue.mapTo(HashSet()) { RadioMix.songKey(it) }
-            val fresh = RadioMix.mix(seed.source, curated, exclude = inQueue, limit = limit)
-            if (fresh.isEmpty()) return@launch
-            _state.update { s -> s.copy(queue = s.queue + fresh) }
-            queueChanged()
-            if (advance && _state.value.current?.key == seed.key) next()
+            val parts = Channel<RadioPart>(Channel.UNLIMITED)
+            launch(Dispatchers.Default) {
+                try {
+                    radioGather.gather(seed) { parts.send(it) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // nothing more then
+                } finally {
+                    parts.close()
+                }
+            }
+            for (part in parts) addRadio(run, part)
+            if (radioRun !== run) return@launch
+            radioRun = null
+            radioJob = null
+            // the queue ran short again meanwhile: go on from where it is now
+            val s = _state.value
+            if (run.again && settings.value.autoplayRadio && !synced && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) s.current?.let { fetchRadio(it, replace = false) }
+        }
+    }
+
+    private fun addRadio(run: RadioRun, part: RadioPart) {
+        val src = run.seed.source
+        val before = _state.value.queue
+        val inQueue = before.mapTo(HashSet()) { RadioMix.songKey(it) }
+        fun fresh(l: List<Track>) = curate(l).filter { RadioMix.songKey(it) !in inQueue }.distinctBy { RadioMix.songKey(it) }
+        val own = fresh(part.own).take((MAX_RADIO - run.own).coerceAtLeast(0))
+        part.others.forEach { (s, l) -> run.waiting.getOrPut(s) { mutableListOf() } += fresh(l) }
+        var add = own
+        // the seed's service had nothing at all: better something than an empty radio
+        if (part.fallback.isNotEmpty() && run.own == 0 && own.isEmpty() && !run.fellBack) {
+            run.fellBack = true
+            add = fresh(part.fallback).take(MAX_RADIO)
+        }
+        if (add.isNotEmpty()) {
+            _state.update { st -> st.copy(queue = st.queue + add) }
+            run.own += own.size
+            add.forEach { run.mine += it.key }
+        }
+        // the other services go in between the seed's songs that are still to come
+        if (run.own > 0 && run.waiting.values.any { it.isNotEmpty() }) {
+            val st = _state.value
+            val head = st.queue.take(st.index + 1)
+            val (tail, placed) = RadioMix.spread(src, st.queue.drop(st.index + 1), run.waiting, exclude = head.mapTo(HashSet()) { RadioMix.songKey(it) })
+            if (placed.isNotEmpty()) {
+                val keys = placed.mapTo(HashSet()) { it.key }
+                run.waiting.values.forEach { l -> l.removeAll { it.key in keys } }
+                placed.forEach { run.mine += it.key }
+                _state.update { it.copy(queue = head + tail) }
+            }
+        }
+        if (_state.value.queue.size == before.size) return
+        queueChanged()
+        val s = _state.value
+        if (run.advanceFrom != null && s.current?.key == run.advanceFrom && s.index < s.queue.lastIndex) {
+            run.advanceFrom = null
+            next()
         }
     }
 
@@ -1089,7 +1195,7 @@ class PlayerController(
 
     private fun loadCurrent(startMs: Long, playWhenReady: Boolean, startAt: (() -> Long)? = null) {
         val track = _state.value.current ?: return
-        if (noRecord != track.key) noRecord = null
+        if (noRecord != track.key) { noRecord = null; recordedKey = null }
         userPaused = !playWhenReady
         endWatch = null
         remote?.let { r ->
@@ -1147,7 +1253,9 @@ class PlayerController(
                         if (!playWhenReady && play) extSend(ex, "play")
                         if (at != null) extSend(ex, "seek", at)
                         _state.update { it.copy(positionMs = at ?: startMs, isPlaying = play, isBuffering = false, externalName = ex.name) }
-                        if (play && noRecord != track.key) library.recordPlay(track)
+                        if (play) record(track)
+                        // a repeat of the switched song counts again
+                        if (noRecord == track.key) noRecord = null
                         watchExternal(ex, track, run.map { it.id })
                         val s = _state.value
                         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) fetchRadio(track, replace = false)
@@ -1173,7 +1281,9 @@ class PlayerController(
                 pendingStartMs = null
                 // VLC fires no buffering event for a paused start: don't leave the spinner on
                 _state.update { it.copy(positionMs = start, isBuffering = if (play) it.isBuffering else false) }
-                if (play && noRecord != track.key) library.recordPlay(track)
+                if (play) record(track)
+                // a repeat of the switched song counts again
+                if (noRecord == track.key) noRecord = null
                 prefetchNext()
                 val s = _state.value
                 if (settings.value.autoplayRadio && !synced && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) {
@@ -1301,7 +1411,7 @@ class PlayerController(
         overlapKey = null
         _state.update { it.copy(index = to, positionMs = 0, durationMs = next.durationMs, error = null, instrumental = false) }
         applyEffects()
-        library.recordPlay(next)
+        record(next)
         queueChanged()
         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && to >= s.queue.lastIndex - 1) fetchRadio(next, replace = false)
     }
@@ -1469,6 +1579,8 @@ class PlayerController(
         private const val STREAM_TTL = 3 * 60 * 60 * 1000L
         private const val STREAM_MAX = 300
         private const val HEDGE_MS = 4500L
+        // radio songs one fetch adds at most
+        private const val MAX_RADIO = 40
         private const val SLEEP_FADE_MS = 30_000L
         private const val WAKE_FADE_MS = 60_000L
     }

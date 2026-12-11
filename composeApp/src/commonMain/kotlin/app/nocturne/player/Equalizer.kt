@@ -51,5 +51,12 @@ enum class TrackVersion(val label: String, val hint: String, val speed: Float, v
 
         /** One of the versions (Slowed, Nightcore…): their sound is the pitch shift, so it stays even with Keep pitch. */
         fun isVersion(speed: Float, reverb: Float) = entries.any { it != ORIGINAL && it.matches(speed, reverb) }
+
+        /**
+         * Whether [speed] plays as a version: [presetSpeed] is the speed a version preset set, 0 once the speed
+         * was set by hand. A plain 0.8x from a slider stays plain. Below 0 (settings from before) it's a guess by value.
+         */
+        fun playsAsVersion(speed: Float, reverb: Float, presetSpeed: Float) =
+            if (presetSpeed < 0f) isVersion(speed, reverb) else speed != 1f && kotlin.math.abs(speed - presetSpeed) < 0.001f
     }
 }

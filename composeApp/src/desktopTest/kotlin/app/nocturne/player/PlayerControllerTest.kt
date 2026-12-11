@@ -66,6 +66,11 @@ class FakeEngine(override val preloads: Boolean = false) : AudioEngine {
     override fun setVolume(volume: Float) {}
     override fun release() {}
 
+    /** Speed and keep-pitch changes in order: "s:1.25", "k:true". */
+    val speedLog = CopyOnWriteArrayList<String>()
+    override fun setPlaybackSpeed(speed: Float) { speedLog += "s:$speed" }
+    override fun setKeepPitch(on: Boolean) { speedLog += "k:$on" }
+
     /** true: takes a next song for gapless handoff. */
     @Volatile var gapless = false
     @Volatile var next: Track? = null
@@ -131,12 +136,17 @@ class PlayerControllerTest {
 
     private fun t(id: String, ms: Long = 200_000) = Track(id, Source.YOUTUBE_MUSIC, id, durationMs = ms)
 
-    private fun setup(dir: java.io.File? = null, engine: AudioEngine = this.engine, tweak: (app.nocturne.data.Settings) -> app.nocturne.data.Settings = { it }): PlayerController {
+    private fun setup(
+        dir: java.io.File? = null,
+        engine: AudioEngine = this.engine,
+        providers: Map<Source, MusicProvider> = mapOf(Source.YOUTUBE_MUSIC to provider),
+        tweak: (app.nocturne.data.Settings) -> app.nocturne.data.Settings = { it },
+    ): PlayerController {
         AppDirs.root = dir ?: java.io.File(System.getProperty("java.io.tmpdir"), "nocturne-player-" + System.nanoTime()).apply { mkdirs() }
         settings = SettingsStore()
         settings.update { tweak(it.copy(autoplayRadio = false, crossfadeSec = 0)) }
         library = Library(settings)
-        return on { PlayerController(engine, mapOf(Source.YOUTUBE_MUSIC to provider), settings, library, scope) }.also { player = it }
+        return on { PlayerController(engine, providers, settings, library, scope) }.also { player = it }
     }
 
     private fun <T> on(block: () -> T): T = runBlocking(main) { block() }
@@ -520,5 +530,114 @@ class PlayerControllerTest {
         assertFalse(Gapless.armNow(200_000, 100_000))
         assertTrue(Gapless.armNow(200_000, 200_000 - Gapless.ARM_MS))
         assertFalse(Gapless.armNow(0, 0))
+    }
+
+    // ---- speed: versions vs plain speed ----
+
+    private fun speedTo(speed: Float, version: Float) {
+        settings.update { it.copy(playbackSpeed = speed, versionSpeed = version) }
+        on { player.applyAudioSettings() }
+    }
+
+    @Test
+    fun plainSpeedFromASliderKeepsPitchEvenAtAVersionsSpeed() {
+        setup { it.with(app.nocturne.data.Feature.KEEP_PITCH, true) }
+        // 1.25x and 1.3x off a slider are plain speeds, not Speed Up / Nightcore
+        for (sp in listOf(1.25f, 1.3f, 0.8f, 0.85f)) {
+            speedTo(sp, 0f)
+            assertEquals("k:true", engine.speedLog.last { it.startsWith("k:") }, "at $sp")
+        }
+        // picked as a version: the pitch moves with it
+        speedTo(1.3f, 1.3f)
+        assertEquals("k:false", engine.speedLog.last { it.startsWith("k:") })
+        // settings from before (no mark yet) still guess by value
+        speedTo(1.1f, 0f)
+        assertEquals("k:true", engine.speedLog.last { it.startsWith("k:") })
+        speedTo(0.8f, -1f)
+        assertEquals("k:false", engine.speedLog.last { it.startsWith("k:") })
+        assertTrue(TrackVersion.playsAsVersion(0.8f, 0f, -1f))
+        assertFalse(TrackVersion.playsAsVersion(0.8f, 0f, 0f))
+        // the mark only holds for the speed it was set at
+        assertFalse(TrackVersion.playsAsVersion(1.25f, 0f, 1.3f))
+        assertFalse(TrackVersion.playsAsVersion(1f, 0f, 1f))
+    }
+
+    @Test
+    fun glideFromAVersionToAPlainSpeedGoesThroughOneX() {
+        setup { it.with(app.nocturne.data.Feature.KEEP_PITCH, true) }
+        speedTo(1.3f, 1.3f) // Nightcore, set while nothing plays: at once
+        on { player.play(listOf(t("a"))) }
+        loaded("a")
+        engine.speedLog.clear()
+        speedTo(1.25f, 0f)
+        waitFor("glide done", 6000) { engine.speedLog.lastOrNull() == "s:1.25" }
+        val flip = engine.speedLog.indexOf("k:true")
+        assertTrue(flip > 0, "${engine.speedLog}")
+        // keep pitch switches on only once the glide is back at 1x: no jump
+        assertEquals("s:1.0", engine.speedLog[flip - 1])
+        val before = engine.speedLog.take(flip).map { it.removePrefix("s:").toFloat() }
+        assertTrue(before.zipWithNext().all { (x, y) -> y <= x }, "down to 1x first: $before")
+        assertEquals(1, engine.speedLog.count { it.startsWith("k:") })
+    }
+
+    // ---- radio as it arrives ----
+
+    private class SlowCatalog(override val source: Source, val songs: List<Track>, val searchMs: Long = 0, val rel: suspend (Track) -> List<Track> = { emptyList() }) : MusicProvider {
+        val relatedCalls = java.util.concurrent.atomic.AtomicInteger()
+        override suspend fun search(query: String, filter: SearchFilter): List<MediaEntry> {
+            delay(searchMs)
+            return songs.filter { query.lowercase().contains(it.title.lowercase()) }.map { MediaEntry.Song(it) }
+        }
+        override suspend fun collection(ref: CollectionRef): CollectionPage = error("no")
+        override suspend fun stream(track: Track, quality: app.nocturne.model.AudioQuality) = ResolvedStream("https://fake/${track.id}")
+        override suspend fun related(track: Track): List<Track> { relatedCalls.incrementAndGet(); return rel(track) }
+    }
+
+    private fun song(id: String, src: Source, title: String = id) = Track(id, src, title, listOf(app.nocturne.model.ArtistRef("Artist $id")), durationMs = 200_000)
+
+    @Test
+    fun nextAtTheEndPlaysTheSeedsRadioAtOnceAndOthersSlotInLater() {
+        val seed = Track("a", Source.YOUTUBE_MUSIC, "Nightcall", listOf(app.nocturne.model.ArtistRef("Kavinsky")), durationMs = 258_000)
+        val youtube = SlowCatalog(Source.YOUTUBE_MUSIC, emptyList()) { delay(300); (1..7).map { song("r$it", Source.YOUTUBE_MUSIC) } }
+        val sc = SlowCatalog(Source.SOUNDCLOUD, listOf(seed.copy(id = "sc0", source = Source.SOUNDCLOUD)), searchMs = 1_500) { (1..5).map { song("c$it", Source.SOUNDCLOUD) } }
+        setup(providers = mapOf(Source.YOUTUBE_MUSIC to youtube, Source.SOUNDCLOUD to sc)) {
+            it.copy(autoplayRadio = true, enabledSources = setOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD))
+        }
+        on { player.play(listOf(seed)) }
+        loaded("a")
+        // the radio for the last song is on its way; Next joins it instead of starting over
+        val pressed = System.currentTimeMillis()
+        on { player.next() }
+        on { player.next() }
+        loaded("r1")
+        assertTrue(System.currentTimeMillis() - pressed < 1_200, "took ${System.currentTimeMillis() - pressed} ms")
+        assertEquals(1, youtube.relatedCalls.get())
+        // SoundCloud's picks come later, between the songs still to play
+        waitFor("SoundCloud slotted in", 6000) { player.state.value.queue.any { it.source == Source.SOUNDCLOUD } }
+        val q = player.state.value.queue
+        assertEquals(listOf("a", "r1", "r2"), q.take(3).map { it.id })
+        assertEquals((1..7).map { "r$it" }, q.filter { it.source == Source.YOUTUBE_MUSIC }.drop(1).map { it.id })
+        assertEquals(3, q.count { it.source == Source.SOUNDCLOUD })
+        assertEquals("r1", current)
+        assertEquals(1, youtube.relatedCalls.get())
+    }
+
+    @Test
+    fun withOnlySpotifyOnTheRadioHasNoYouTubeFiller() {
+        val letters = listOf("Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliet")
+        val spSongs = letters.take(4).map { song("sp-$it", Source.SPOTIFY, it).copy(artists = listOf(app.nocturne.model.ArtistRef("Artist yt-$it"))) }
+        val ytRadio = letters.map { song("yt-$it", Source.YOUTUBE_MUSIC, it) }
+        val spotify = SlowCatalog(Source.SPOTIFY, spSongs) { ytRadio }
+        val seed = song("seed", Source.SPOTIFY, "Zulu")
+        setup(providers = mapOf(Source.SPOTIFY to spotify, Source.YOUTUBE_MUSIC to provider)) {
+            it.copy(autoplayRadio = true, enabledSources = setOf(Source.SPOTIFY))
+        }
+        on { player.play(listOf(seed)) }
+        loaded("seed")
+        waitFor("radio queued", 4000) { player.state.value.queue.size >= 5 }
+        Thread.sleep(500)
+        val q = player.state.value.queue
+        assertEquals(listOf("seed") + spSongs.map { it.id }, q.map { it.id })
+        assertTrue(q.none { it.source == Source.YOUTUBE_MUSIC })
     }
 }

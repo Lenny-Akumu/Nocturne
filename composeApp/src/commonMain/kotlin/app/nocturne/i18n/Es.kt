@@ -818,6 +818,7 @@ internal object Es {
         "Unread: %s" to "Sin leer: %s",
         "Play from" to "Reproducir desde",
         "Not found on %s" to "No está en %s",
+        "Only a 30-second preview is available on %s" to "En %s solo hay una vista previa de 30 segundos",
         "Current" to "Actual",
         "Sign in to add friends" to "Inicia sesión para añadir amigos",
         "Friends, chat and Music DNA use your Nocturne account." to "Amigos, chat y ADN musical usan tu cuenta de Nocturne.",

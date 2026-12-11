@@ -126,6 +126,8 @@ data class Settings(
     val seekStepSeconds: Int = 10,
     val volume: Float = 1f,
     val playbackSpeed: Float = 1f,
+    /** The speed a version preset (Slowed, Nightcore…) set; 0 once changed by hand, -1 from before this was kept. */
+    val versionSpeed: Float = -1f,
     val eqEnabled: Boolean = false,
     val eqPreset: String = "Default",
     val eqGains: List<Float> = List(6) { 0f },

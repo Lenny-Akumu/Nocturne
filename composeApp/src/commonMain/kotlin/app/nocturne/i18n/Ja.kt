@@ -818,6 +818,7 @@ internal object Ja {
         "Unread: %s" to "未読：%s",
         "Play from" to "再生元",
         "Not found on %s" to "%sには見つかりません",
+        "Only a 30-second preview is available on %s" to "%s では30秒のプレビューしか聴けません",
         "Current" to "現在",
         "Sign in to add friends" to "ログインしてフレンドを追加",
         "Friends, chat and Music DNA use your Nocturne account." to "フレンド、チャット、ミュージックDNAにはNocturneアカウントを使います。",

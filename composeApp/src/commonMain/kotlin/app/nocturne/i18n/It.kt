@@ -818,6 +818,7 @@ internal object It {
         "Unread: %s" to "Da leggere: %s",
         "Play from" to "Riproduci da",
         "Not found on %s" to "Non trovato su %s",
+        "Only a 30-second preview is available on %s" to "Su %s è disponibile solo un’anteprima di 30 secondi",
         "Current" to "Attuale",
         "Sign in to add friends" to "Accedi per aggiungere amici",
         "Friends, chat and Music DNA use your Nocturne account." to "Amici, chat e DNA musicale usano il tuo account Nocturne.",

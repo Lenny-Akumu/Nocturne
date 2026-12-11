@@ -818,6 +818,7 @@ internal object De {
         "Unread: %s" to "Ungelesen: %s",
         "Play from" to "Abspielen von",
         "Not found on %s" to "Nicht auf %s gefunden",
+        "Only a 30-second preview is available on %s" to "Auf %s gibt es nur eine 30-Sekunden-Vorschau",
         "Current" to "Aktuell",
         "Sign in to add friends" to "Melde dich an, um Freunde hinzuzufügen",
         "Friends, chat and Music DNA use your Nocturne account." to "Freunde, Chat und Musik-DNA nutzen dein Nocturne-Konto.",

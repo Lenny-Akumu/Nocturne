@@ -818,6 +818,7 @@ internal object Ko {
         "Unread: %s" to "읽지 않음: %s",
         "Play from" to "재생 서비스",
         "Not found on %s" to "%s에서 찾을 수 없어요",
+        "Only a 30-second preview is available on %s" to "%s에서는 30초 미리 듣기만 가능합니다",
         "Current" to "현재",
         "Sign in to add friends" to "로그인하고 친구를 추가하세요",
         "Friends, chat and Music DNA use your Nocturne account." to "친구, 채팅, 뮤직 DNA는 Nocturne 계정으로 이용해요.",

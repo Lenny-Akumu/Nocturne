@@ -529,7 +529,12 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 if (!wide) { ArtOrVideo(track, Modifier.size(104.dp).swipeTracks(), RectangleShape); Spacer(Modifier.width(12.dp)) }
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, color = GYellow, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)); SourceSwitchLabel(track, " · " + track.source.label, GAqua, MaterialTheme.typography.bodyMedium) }
+                                    Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)); if (wide) SourceSwitchLabel(track, " · " + track.source.label, GAqua, MaterialTheme.typography.bodyMedium) }
+                                    // phones have no top bar "src": the same switch on a line of its own, so the artist keeps the room
+                                    if (!wide) Row(Modifier.padding(top = 2.dp)) {
+                                        Text("src ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                                        SourceSwitchLabel(track, "[" + track.source.label.lowercase() + "]", GOrange, MaterialTheme.typography.bodyMedium)
+                                    }
                                 }
                             }
                             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
