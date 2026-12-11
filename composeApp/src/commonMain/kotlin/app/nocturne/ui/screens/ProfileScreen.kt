@@ -3,6 +3,15 @@ package app.nocturne.ui.screens
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import app.nocturne.ui.kit.TextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +68,7 @@ fun ProfileScreen(padding: PaddingValues) {
     val got = settings.achievements
     val all = Achievements.all
     val minutes = library.plays.sumOf { it.d } / 60_000
+    var achievementsOpen by rememberSaveable { mutableStateOf(false) }
     StatsView(padding) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -95,20 +105,39 @@ fun ProfileScreen(padding: PaddingValues) {
         item { SocialEntry() }
         item { RecapEntry() }
         item {
-            Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-                Text(t("Achievements"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                Text("${got.keys.count { k -> all.any { it.id == k } }}/${all.size}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
-        }
-        item {
             val sorted = all.sortedByDescending { got[it.id] ?: -1L }
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            val cs = MaterialTheme.colorScheme
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val cols = (maxWidth / 160.dp).toInt().coerceIn(2, 6)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    sorted.chunked(cols).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { a -> Badge(a, a.id in got, Modifier.weight(1f)) }
-                            repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                // phone: two rows of two; wider: one row
+                val folded = if (cols == 2) 4 else cols
+                val canFold = sorted.size > folded
+                Column(Modifier.fillMaxWidth().animateContentSize()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(pxRound(14.dp))
+                            .then(if (canFold) Modifier.clickable { achievementsOpen = !achievementsOpen } else Modifier)
+                            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(t("Achievements"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        Text("${got.keys.count { k -> all.any { it.id == k } }}/${all.size}", style = MaterialTheme.typography.titleMedium, color = cs.primary)
+                        if (canFold) {
+                            val turn by animateFloatAsState(if (achievementsOpen) 180f else 0f)
+                            Icon(Icons.Rounded.ExpandMore, t(if (achievementsOpen) "Show less" else "Show all"), Modifier.padding(start = 4.dp).rotate(turn), tint = cs.primary)
+                        }
+                    }
+                    val shown = if (achievementsOpen || !canFold) sorted else sorted.take(folded)
+                    Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        shown.chunked(cols).forEach { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                row.forEach { a -> Badge(a, a.id in got, Modifier.weight(1f)) }
+                                repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                    if (canFold) {
+                        TextButton(onClick = { achievementsOpen = !achievementsOpen }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp)) {
+                            Text(if (achievementsOpen) t("Show less") else t("Show all") + " · ${sorted.size}")
                         }
                     }
                 }
