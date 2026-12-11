@@ -36,6 +36,9 @@ object EvenLoudness {
 
     /** Set by the player from the Even loudness switch; read on the audio thread. */
     @Volatile var enabled = false
+        get() = forced ?: field
+    // tests pin it so a live player elsewhere can't flip it mid-run
+    @Volatile var forced: Boolean? = null
     @Volatile var memory: LoudnessMemory? = null
     /** A song's loudness was measured: (key, LUFS, peak). The player stores it. */
     @Volatile var onMeasured: ((String, Float, Float) -> Unit)? = null

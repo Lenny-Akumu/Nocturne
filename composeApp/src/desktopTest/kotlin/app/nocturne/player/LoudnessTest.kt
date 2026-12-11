@@ -47,7 +47,7 @@ class LoudnessTest {
 
     @AfterTest
     fun cleanUp() {
-        EvenLoudness.enabled = false
+        EvenLoudness.forced = null
         EvenLoudness.memory = null
         EvenLoudness.onMeasured = null
         EvenLoudness.forget()
@@ -97,7 +97,7 @@ class LoudnessTest {
 
     @Test
     fun knownLevelAppliesFromFirstSample() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         val dsp = Dsp(rate).apply { song = TrackLevel("a", -6f) }
         val out = run(dsp, sine(0.2, 0.5))
         val inDb = 20 * log10(0.2 / sqrt(2.0))
@@ -106,7 +106,7 @@ class LoudnessTest {
 
     @Test
     fun offLeavesAudioUntouched() {
-        EvenLoudness.enabled = false
+        EvenLoudness.forced = false
         val input = sine(0.2, 1.0)
         val plain = run(Dsp(rate), input)
         val withLevel = run(Dsp(rate).apply { song = TrackLevel("a", -6f) }, input)
@@ -115,7 +115,7 @@ class LoudnessTest {
 
     @Test
     fun measuredSongSettlesSmoothly() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         var stored: Triple<String, Float, Float>? = null
         EvenLoudness.onMeasured = { k, l, p -> stored = Triple(k, l, p) }
         // a loud song, about -6 LUFS: should end up ~8 dB down
@@ -153,7 +153,7 @@ class LoudnessTest {
 
     @Test
     fun longQuietIntroIsNotBoosted() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         // 25 s at -40 dBFS, then the song proper at about -6 LUFS
         val reports = mutableListOf<Float>()
         EvenLoudness.onMeasured = { _, l, _ -> reports += l }
@@ -168,7 +168,7 @@ class LoudnessTest {
 
     @Test
     fun shortQuietIntroSettlesRightAfterIt() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         val level = TrackLevel("intro8", null)
         val g = gainsOver(level, 0.01 to 8.0, 0.5 to 30.0)
         assertTrue(g.all { it <= 0f }, "boosted: $g")
@@ -179,7 +179,7 @@ class LoudnessTest {
 
     @Test
     fun quietSongIsBoostedOnlyAfterEnoughOfIt() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         // about -26 LUFS throughout
         val level = TrackLevel("quiet", null)
         val g = gainsOver(level, 0.05 to 15.0)
@@ -189,7 +189,7 @@ class LoudnessTest {
 
     @Test
     fun aLouderPartAfterSettlingStillCuts() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         val level = TrackLevel("late", null)
         // -20 LUFS for 30 s (settled at +6), then much louder for long enough to drag the average up
         gainsOver(level, 0.1 to 30.0)
@@ -200,7 +200,7 @@ class LoudnessTest {
 
     @Test
     fun levelForPrefersSourceThenMemory() {
-        EvenLoudness.enabled = true
+        EvenLoudness.forced = true
         var saved: String? = null
         val mem = LoudnessMemory({ saved }, { saved = it })
         EvenLoudness.memory = mem
