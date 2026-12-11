@@ -46,12 +46,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppGraph.instance.sync.foreground.value = true
+        AppForeground.visible.value = true
         app.nocturne.ui.Perf.hidden = false
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
     }
 
     override fun onStop() {
         AppGraph.instance.sync.foreground.value = false
+        AppForeground.visible.value = false
         app.nocturne.ui.Perf.hidden = true
         app.nocturne.data.Persist.flushAll()
         controller?.let { MediaController.releaseFuture(it) }

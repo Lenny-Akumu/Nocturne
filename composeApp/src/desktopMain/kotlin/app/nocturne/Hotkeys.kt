@@ -101,6 +101,7 @@ object MainWindow {
         fun update() {
             active = w.isActive && w.extendedState and java.awt.Frame.ICONIFIED == 0 && w.isVisible
             app.nocturne.ui.Perf.hidden = w.extendedState and java.awt.Frame.ICONIFIED != 0 || !w.isVisible
+            AppForeground.visible.value = !app.nocturne.ui.Perf.hidden
             app.nocturne.ui.Perf.focused = w.isActive
             if (active) seen = true
         }

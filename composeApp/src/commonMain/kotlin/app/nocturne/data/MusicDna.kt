@@ -152,8 +152,9 @@ object Dna {
         val genreSim = if (ga.isEmpty() || gb.isEmpty()) null else (ga intersect gb).size.toDouble() / (ga union gb).size
         val energySim = if (mine.energy != null && theirs.energy != null) 1.0 - kotlin.math.abs(mine.energy - theirs.energy) else null
         val nicheSim = 1.0 - kotlin.math.abs(mine.niche - theirs.niche)
-        val myKeys = mine.tracks.map { it.key }.toSet()
-        val theirKeys = theirs.tracks.map { it.key }.toSet()
+        // songs from someone's device have no id, so they'd all look like the same "LOCAL:" song
+        val myKeys = mine.tracks.filter { it.id.isNotBlank() }.map { it.key }.toSet()
+        val theirKeys = theirs.tracks.filter { it.id.isNotBlank() }.map { it.key }.toSet()
         val trackSim = if (myKeys.isEmpty() || theirKeys.isEmpty()) 0.0 else (myKeys intersect theirKeys).size.toDouble() / minOf(myKeys.size, theirKeys.size)
 
         // artists matter most; missing parts hand their weight to the rest
@@ -194,12 +195,19 @@ object Dna {
     private fun round3(f: Float) = (f * 1000).roundToInt() / 1000f
 }
 
-/** What a friend may see of a song: no file paths from this device. */
+/** What a friend may see of a song: no file paths from this device, and only https links. */
 fun Track.forFriends(): Track = when {
-    source == Source.LOCAL && !(id.startsWith("http://") || id.startsWith("https://")) ->
-        copy(id = "", url = null, artworkUrl = artworkUrl?.takeIf { it.startsWith("http") }, albumId = null)
-    else -> copy(url = url?.takeIf { it.startsWith("http") }, artworkUrl = artworkUrl?.takeIf { it.startsWith("http") })
+    source == Source.LOCAL && !id.startsWith("https://") ->
+        copy(id = "", url = null, artworkUrl = artworkUrl.httpsOnly(), albumId = null)
+    else -> copy(url = url.httpsOnly(), artworkUrl = artworkUrl.httpsOnly())
 }
 
+/** The same rules on a song that came from a friend, in case their app didn't follow them. */
+fun Track.fromFriend(): Track = forFriends()
+
+fun MusicDna.fromFriend(): MusicDna = copy(tracks = tracks.map { it.fromFriend() })
+
+internal fun String?.httpsOnly(): String? = this?.takeIf { it.startsWith("https://") }
+
 /** A friend's song that can be played here (not a file on their device). */
-val Track.playableForFriend: Boolean get() = id.isNotBlank()
+val Track.playableForFriend: Boolean get() = id.isNotBlank() && (source != Source.LOCAL || id.startsWith("https://"))

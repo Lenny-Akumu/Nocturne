@@ -105,4 +105,35 @@ class MusicDnaTest {
         val web = tr("abc", "A").forFriends()
         assertTrue(web.playableForFriend)
     }
+
+    @Test
+    fun localSongsDontCountAsTheSameSong() {
+        // both have only device songs: after forFriends they're all "LOCAL:" and must not match each other
+        val mineLocal = (1..5).map { tr("/a/$it.mp3", "X$it", source = Source.LOCAL).forFriends() }
+        val theirLocal = (1..5).map { tr("/b/$it.mp3", "Y$it", source = Source.LOCAL).forFriends() }
+        val mine = MusicDna(artists = listOf(DnaArtist("A", 1f)), tracks = mineLocal, niche = .5f)
+        val theirs = MusicDna(artists = listOf(DnaArtist("B", 1f)), tracks = theirLocal, niche = .5f)
+        val withLocal = Dna.compare(mine, theirs).percent
+        val without = Dna.compare(mine.copy(tracks = emptyList()), theirs.copy(tracks = emptyList())).percent
+        assertEquals(without, withLocal)
+        // a real shared song still counts
+        val shared = tr("same", "Z")
+        val both = Dna.compare(mine.copy(tracks = mineLocal + shared), theirs.copy(tracks = theirLocal + shared)).percent
+        assertTrue(both > withLocal, "$both vs $withLocal")
+    }
+
+    @Test
+    fun onlyHttpsLinksGoToFriends() {
+        val t = Track("abc", Source.YOUTUBE_MUSIC, "S", artworkUrl = "http://img/x.jpg", url = "https://ok/stream")
+        assertNull(t.forFriends().artworkUrl)
+        assertEquals("https://ok/stream", t.forFriends().url)
+        val sneaky = Track("file:///etc/passwd", Source.LOCAL, "S", artworkUrl = "content://x")
+        val got = sneaky.fromFriend()
+        assertEquals("", got.id)
+        assertNull(got.artworkUrl)
+        assertTrue(!sneaky.playableForFriend)
+        assertTrue(Track("https://host/a.mp3", Source.LOCAL, "S").fromFriend().playableForFriend)
+        val dna = MusicDna(tracks = listOf(t)).fromFriend()
+        assertNull(dna.tracks.single().artworkUrl)
+    }
 }
