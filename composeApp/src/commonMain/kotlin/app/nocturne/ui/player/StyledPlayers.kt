@@ -418,7 +418,7 @@ private fun LinuxArt(track: Track, onTap: () -> Unit = {}) {
                 }
                 Spacer(Modifier.height(18.dp))
                 Text(track.title, color = Color.White, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.titleMedium, Color.White.copy(alpha = 0.7f)); Text(" · " + track.source.label, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.titleMedium, maxLines = 1) }
+                Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.titleMedium, Color.White.copy(alpha = 0.7f)); SourceSwitchLabel(track, " · " + track.source.label, Color.White.copy(alpha = 0.7f), MaterialTheme.typography.titleMedium) }
             }
         }
     }
@@ -505,7 +505,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                 if (wide) Text(" :: player  ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) else Text("  ", style = MaterialTheme.typography.bodyMedium)
                 Text(if (state.isBuffering) app.nocturne.ui.spinnerFrame() + " " + t("loading…") else if (state.isPlaying) "▶ " + t("playing") else "‖ " + t("paused"), color = GOrange, style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
                 if (wide) Text("   src ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                if (wide) Text(track.source.label.lowercase(), color = GOrange, style = MaterialTheme.typography.bodyMedium)
+                if (wide) SourceSwitchLabel(track, track.source.label.lowercase(), GOrange, MaterialTheme.typography.bodyMedium)
                 if (wide) Text("   " + t("from") + " ", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 if (wide) Text((state.queueTitle ?: track.album ?: "—") + (statusNote(state)?.let { "  · $it" } ?: ""), color = cs.secondary, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
@@ -529,7 +529,7 @@ private fun ArchPlayer(onCollapse: () -> Unit) {
                                 if (!wide) { ArtOrVideo(track, Modifier.size(104.dp).swipeTracks(), RectangleShape); Spacer(Modifier.width(12.dp)) }
                                 Column(Modifier.weight(1f)) {
                                     Text(track.title, color = GYellow, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album, track.source.label).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, GAqua); Text(listOfNotNull("", track.album).joinToString(" · "), color = GAqua, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)); SourceSwitchLabel(track, " · " + track.source.label, GAqua, MaterialTheme.typography.bodyMedium) }
                                 }
                             }
                             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -665,7 +665,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(track.title, color = TPink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            app.nocturne.ui.components.ArtistLinks(track, Modifier, MaterialTheme.typography.bodyMedium, TBlue)
+                            Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, TBlue); SourceSwitchLabel(track, " · " + track.source.label.lowercase(), TBlue, MaterialTheme.typography.bodyMedium) }
                             Cava(state.isPlaying, Modifier.fillMaxWidth().height(16.dp).padding(top = 4.dp))
                         }
                     }
@@ -691,7 +691,7 @@ private fun TerminalPlayer(onCollapse: () -> Unit) {
                     Spacer(Modifier.width(20.dp))
                     Column(Modifier.weight(1f).height(art)) {
                         Text(track.title, color = TPink, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = if (wide) 30.sp else 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, TBlue); Text(" · " + track.source.label.lowercase(), color = TBlue, style = MaterialTheme.typography.bodyMedium, maxLines = 1) }
+                        Row { app.nocturne.ui.components.ArtistLinks(track, Modifier.weight(1f, fill = false), MaterialTheme.typography.bodyMedium, TBlue); SourceSwitchLabel(track, " · " + track.source.label.lowercase(), TBlue, MaterialTheme.typography.bodyMedium) }
                         Spacer(Modifier.weight(1f))
                         app.nocturne.ui.BlockBar(state.positionMs, state.durationMs, state.isPlaying, onToggle = { p.toggle() }, buffering = state.isBuffering, picked = true) { p.seekTo(it) }
                         val liked = library.liked.any { it.key == track.key }
