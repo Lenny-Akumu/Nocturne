@@ -416,7 +416,7 @@ private fun Controls(compact: Boolean = false, cards: Boolean = false) {
         Column(Modifier.weight(1f)) {
             Text(track.title, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (settings.showSourceBadges) { SourceBadge(track.source, size = 16.dp); Spacer(Modifier.width(6.dp)) }
+                if (settings.showSourceBadges) { SourceSwitchBadge(track, 16.dp); Spacer(Modifier.width(6.dp)) }
                 ArtistLinks(track, style = MaterialTheme.typography.titleMedium, color = cs.onSurfaceVariant)
             }
         }

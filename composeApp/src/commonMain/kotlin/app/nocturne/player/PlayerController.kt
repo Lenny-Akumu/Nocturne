@@ -98,6 +98,8 @@ class PlayerController(
     private var synced = false
     private val json = Json { ignoreUnknownKeys = true }
     private val instrumentals = Instrumentals(providers, scope)
+    val matcher = TrackMatcher { providers[it] }
+    private val radioGather = RadioGather(providers, { settings.value.enabledSources }, matcher)
     private var lastVocal = settings.value.vocalRemover
     private var swapJob: Job? = null
     private var audioTrack: Track? = null // what the engine really plays (the instrumental or the track itself)
@@ -284,6 +286,40 @@ class PlayerController(
     /** True while the current track's stream is still being resolved (engine still holds no / the previous media). */
     val isLoading: Boolean get() = loadingKey != null
     val isLoaded: Boolean get() = loadedKey != null && loadedKey == _state.value.current?.key
+
+    // switched to another service mid-song: already in the history under its first copy
+    private var noRecord: String? = null
+
+    /** Plays the current song from [target] instead, at the same spot; false when [target] has no sure match. */
+    suspend fun switchSource(target: Source): Boolean {
+        val cur = _state.value.current ?: return false
+        if (cur.source == target) return true
+        if (synced) return false
+        val match = matcher.find(target, cur)?.takeIf { it.source == target } ?: return false
+        replaceCurrent(cur, match)
+        return true
+    }
+
+    private fun replaceCurrent(old: Track, new: Track) {
+        val s = _state.value
+        if (s.current?.key != old.key) return
+        val loading = loadingKey != null
+        val pos = when {
+            loading -> pendingStartMs ?: s.positionMs
+            loadedKey == old.key && !outside -> engine.positionMs
+            else -> s.positionMs
+        }.let { p -> if (new.durationMs > 0) p.coerceAtMost(new.durationMs - 1000).coerceAtLeast(0) else p }
+        val play = if (loading) pendingPlay ?: !userPaused else s.isPlaying
+        _state.update { st ->
+            if (st.current?.key != old.key) return@update st
+            // the new copy may already sit further on in the queue: keep only this one
+            val q = st.queue.mapIndexedNotNull { i, t -> if (i == st.index) new else t.takeIf { it.key != new.key } }
+            st.copy(queue = q, index = q.indexOf(new).coerceAtLeast(0), smartPicks = if (old.key in st.smartPicks) st.smartPicks - old.key + new.key else st.smartPicks)
+        }
+        originalOrder = originalOrder.filter { it.key != new.key }.map { if (it.key == old.key) new else it }
+        noRecord = new.key
+        loadCurrent(pos, play)
+    }
 
     fun startRadio(track: Track) {
         play(listOf(track), title = app.nocturne.i18n.t("Radio • %s", track.title))
@@ -871,10 +907,15 @@ class PlayerController(
     private fun fetchRadio(seed: Track, replace: Boolean, advance: Boolean = false) {
         radioJob?.cancel()
         radioJob = scope.launch {
-            val related = runCatching {
-                withContext(Dispatchers.Default) { providers[seed.source]?.related(seed).orEmpty() }
-            }.getOrDefault(emptyList())
-            val fresh = curate(related)
+            val buckets = runCatching {
+                withContext(Dispatchers.Default) { radioGather.gather(seed) }
+            }.getOrDefault(emptyMap())
+            val curated = buckets.mapValues { curate(it.value) }
+            // enough picks to keep the seed service's share; a refill comes when these run out
+            val own = curated[seed.source].orEmpty().size
+            val limit = (own / RadioMix.SEED_SHARE).toInt().coerceIn(10, 40)
+            val inQueue = _state.value.queue.mapTo(HashSet()) { RadioMix.songKey(it) }
+            val fresh = RadioMix.mix(seed.source, curated, exclude = inQueue, limit = limit)
             if (fresh.isEmpty()) return@launch
             _state.update { s -> s.copy(queue = s.queue + fresh) }
             queueChanged()
@@ -1029,6 +1070,7 @@ class PlayerController(
 
     private fun loadCurrent(startMs: Long, playWhenReady: Boolean, startAt: (() -> Long)? = null) {
         val track = _state.value.current ?: return
+        if (noRecord != track.key) noRecord = null
         userPaused = !playWhenReady
         endWatch = null
         remote?.let { r ->
@@ -1085,7 +1127,7 @@ class PlayerController(
                         if (!playWhenReady && play) extSend(ex, "play")
                         if (at != null) extSend(ex, "seek", at)
                         _state.update { it.copy(positionMs = at ?: startMs, isPlaying = play, isBuffering = false, externalName = ex.name) }
-                        if (play) library.recordPlay(track)
+                        if (play && noRecord != track.key) library.recordPlay(track)
                         watchExternal(ex, track, run.map { it.id })
                         val s = _state.value
                         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) fetchRadio(track, replace = false)
@@ -1111,7 +1153,7 @@ class PlayerController(
                 pendingStartMs = null
                 // VLC fires no buffering event for a paused start: don't leave the spinner on
                 _state.update { it.copy(positionMs = start, isBuffering = if (play) it.isBuffering else false) }
-                if (play) library.recordPlay(track)
+                if (play && noRecord != track.key) library.recordPlay(track)
                 prefetchNext()
                 val s = _state.value
                 if (settings.value.autoplayRadio && !synced && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) {
