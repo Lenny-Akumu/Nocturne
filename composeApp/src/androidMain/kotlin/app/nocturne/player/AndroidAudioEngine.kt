@@ -169,6 +169,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             if (p !== exo || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) return
             val t = queued?.takeIf { it.key == mediaItem?.mediaId } ?: return
             queued = null
+            fxOf[p]?.level = queuedLevel
             // the finished one goes, so the playlist only ever holds what plays now
             p.currentMediaItemIndex.takeIf { it > 0 }?.let { p.removeMediaItems(0, it) }
             listener?.onAdvanced(t)
@@ -197,6 +198,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
         endOutgoing()
         queued = null
+        fxOf[exo]?.level = EvenLoudness.levelFor(stream, track)
         exo.setMediaItem(item(stream, track), startPositionMs)
         exo.playWhenReady = playWhenReady
         exo.prepare()
@@ -211,6 +213,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         next.playbackParameters = from.playbackParameters
         next.skipSilenceEnabled = from.skipSilenceEnabled
         next.volume = 0f
+        fxOf[next]?.level = EvenLoudness.levelFor(stream, track)
         focus(from, false)
         focus(next, true)
         next.setMediaItem(item(stream, track), 0)
@@ -237,11 +240,13 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
 
     // gapless: the next song sits in the same player's playlist, ExoPlayer moves on to it without a gap
     private var queued: Track? = null
+    private var queuedLevel: TrackLevel? = null
 
     override fun queueNext(stream: ResolvedStream, track: Track): Boolean = runCatching {
         if (exo.mediaItemCount == 0) return false
         clearNext()
         exo.addMediaItem(item(stream, track))
+        queuedLevel = EvenLoudness.levelFor(stream, track)
         queued = track
         true
     }.getOrDefault(false)

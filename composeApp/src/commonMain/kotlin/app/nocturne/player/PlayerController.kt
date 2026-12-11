@@ -130,6 +130,7 @@ class PlayerController(
         scope.launch { while (true) { DspControl.extraDelayMs = btDelayMs(); delay(2000) } }
         engine.setListener(this)
         engine.setVolume(settings.value.volume)
+        setUpLoudness()
         applyAudioSettings()
         restore()
         warmUp()
@@ -142,6 +143,7 @@ class PlayerController(
                 // 20 Hz only for crossfades and the alarm swell; otherwise 4 checks a second are plenty
                 delay(if (settings.value.crossfadeSec > 0 || wakeAt > 0) 50 else 250)
                 val s = settings.value
+                EvenLoudness.enabled = s.has(Feature.EVEN_LOUDNESS)
                 val st = _state.value
                 val cf = s.crossfadeSec * 1000L
                 armGapless()
@@ -666,7 +668,7 @@ class PlayerController(
         if (on == _state.value.instrumental) return
         swapJob = scope.launch {
             val src = if (on) instrumentals.find(cur) ?: return@launch else cur
-            val stream = runCatching { resolve(src) }.getOrNull() ?: return@launch
+            val stream = runCatching { resolve(src) }.getOrNull()?.forAudio(src, cur) ?: return@launch
             if (_state.value.current?.key != cur.key || loadingKey != null || vocalWanted() != on) return@launch
             val pos = engine.positionMs
             overlap = null
@@ -893,7 +895,7 @@ class PlayerController(
     private class CachedStream(val stream: ResolvedStream, val at: Long)
 
     @kotlinx.serialization.Serializable
-    private class StreamEntry(val k: String, val u: String, val m: String? = null, val h: Boolean = false, val b: Int = 0, val c: String? = null, val at: Long)
+    private class StreamEntry(val k: String, val u: String, val m: String? = null, val h: Boolean = false, val b: Int = 0, val c: String? = null, val at: Long, val ld: Float? = null)
 
     // resolved stream URLs survive restarts (they stay valid for hours), so the first song after launch skips extraction
     // capped: hover prefetch adds an entry per row, a long browse would otherwise keep thousands of URLs
@@ -903,7 +905,7 @@ class PlayerController(
             json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), FileStore.read(STREAM_FILE) ?: "[]")
                 .filter { now - it.at < STREAM_TTL }
                 .sortedBy { it.at }
-                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c), it.at) }
+                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c, it.ld), it.at) }
         }.getOrDefault(app.nocturne.data.Lru(STREAM_MAX))
     }
     private var streamSave: Job? = null
@@ -922,7 +924,7 @@ class PlayerController(
         val now = nowMillis()
         val list = all.filter { now - it.second.at < STREAM_TTL && !it.second.stream.url.startsWith("file") && !it.second.stream.url.startsWith("/") }
             .sortedByDescending { it.second.at }.take(150)
-            .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at) }
+            .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at, v.stream.loudnessDb) }
         runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
     }
     private val inFlight = mutableMapOf<String, kotlinx.coroutines.Deferred<ResolvedStream>>()
@@ -1097,7 +1099,7 @@ class PlayerController(
                 // the original resolves meanwhile, so a miss doesn't add the lookup time on top
                 val original = if (vocalWanted()) async { runCatching { resolve(track) } } else null
                 val inst = if (original != null) withTimeoutOrNull(4000) { instrumentals.find(track) } else null
-                val instStream = inst?.let { runCatching { resolve(it) }.getOrNull() }
+                val instStream = inst?.let { i -> runCatching { resolve(i) }.getOrNull()?.copy(levelKey = i.key) }
                 val stream = instStream ?: original?.await()?.getOrThrow() ?: resolve(track)
                 if (_state.value.current?.key != track.key) { if (gen == loadGen) loadingKey = null; return@launch }
                 val play = pendingPlay ?: playWhenReady
@@ -1127,6 +1129,27 @@ class PlayerController(
                 app.nocturne.data.Errors.playbackFailed(track.title, e.message ?: e::class.simpleName.orEmpty())
                 _state.update { it.copy(isBuffering = false, error = app.nocturne.i18n.t("Can't play “%s”: %s", track.title, why)) }
                 skipFailed(track, gen, play)
+            }
+        }
+    }
+
+    // An instrumental plays under the original track: its loudness is its own.
+    private fun ResolvedStream.forAudio(src: Track, shown: Track) = if (src.key == shown.key) this else copy(levelKey = src.key)
+
+    private val loudness = LoudnessMemory({ FileStore.read(LOUDNESS_FILE) }, { FileStore.write(LOUDNESS_FILE, it) })
+    private var loudnessSave: Job? = null
+
+    // Even loudness: measured songs are remembered, so next time they start at the right level.
+    private fun setUpLoudness() {
+        EvenLoudness.enabled = settings.value.has(Feature.EVEN_LOUDNESS)
+        EvenLoudness.memory = loudness
+        EvenLoudness.onMeasured = { key, lufs, peak ->
+            scope.launch {
+                loudness.put(key, lufs, peak)
+                if (loudnessSave?.isActive != true) loudnessSave = scope.launch {
+                    delay(10_000)
+                    withContext(Dispatchers.Default) { loudness.flush() }
+                }
             }
         }
     }
@@ -1285,7 +1308,7 @@ class PlayerController(
                 val gen = loadGen
                 runCatching {
                     val src = audioTrack?.takeIf { _state.value.instrumental } ?: track
-                    val stream = resolve(src, fresh = true)
+                    val stream = resolve(src, fresh = true).forAudio(src, track)
                     // skipped meanwhile: don't put the old song back
                     if (gen != loadGen || _state.value.current?.key != track.key) return@launch
                     overlap = null
@@ -1367,6 +1390,7 @@ class PlayerController(
     companion object {
         private const val QUEUE_FILE = "queue.json"
         private const val STREAM_FILE = "streams.json"
+        private const val LOUDNESS_FILE = "loudness.json"
         private const val STREAM_TTL = 3 * 60 * 60 * 1000L
         private const val STREAM_MAX = 300
         private const val HEDGE_MS = 4500L

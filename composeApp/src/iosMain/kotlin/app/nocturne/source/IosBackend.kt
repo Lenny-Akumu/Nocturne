@@ -328,6 +328,7 @@ class IosBackend : NewPipeBackend {
             mimeType = mime.substringBefore(';').trim(),
             bitrate = kbps(chosen.json),
             codec = Regex("codecs=\"([^\"]+)\"").find(mime)?.groupValues?.get(1),
+            loudnessDb = (chosen.json.path("loudnessDb") as? JsonPrimitive)?.content?.toFloatOrNull()?.takeIf { it.isFinite() && it in -40f..40f },
         )
     }
 

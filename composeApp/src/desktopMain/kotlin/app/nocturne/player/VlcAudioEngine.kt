@@ -337,6 +337,7 @@ class VlcAudioEngine : AudioEngine {
         val gain = gainOf(level).coerceIn(0f, 2f)
         val options = arrayOf(":http-user-agent=${InnerTube.USER_AGENT}", ":meta-title=${track.title}")
         d.sink.held = true
+        d.dsp.song = EvenLoudness.levelFor(stream, track)
         readied.set(d to track)
         d.p.submit {
             runCatching {
@@ -396,6 +397,7 @@ class VlcAudioEngine : AudioEngine {
         d.sink.vari.target = 1.0
         d.sink.held = false
         d.sink.flush()
+        d.dsp.song = EvenLoudness.levelFor(stream, track)
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")

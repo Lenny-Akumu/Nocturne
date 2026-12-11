@@ -105,6 +105,10 @@ data class ResolvedStream(
     val isHls: Boolean = false,
     val bitrate: Int = 0,
     val codec: String? = null,
+    /** How much louder than about -14 LUFS the source says it is (YouTube's loudnessDb); null when unknown. */
+    val loudnessDb: Float? = null,
+    /** Track whose loudness this audio has, when it isn't the one being shown (an instrumental). */
+    val levelKey: String? = null,
 )
 
 fun compactCount(n: Long): String = when {
