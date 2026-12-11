@@ -53,6 +53,8 @@ interface AudioEngine {
     fun clearNext() {}
     fun setSkipSilence(enabled: Boolean) {}
     fun setPlaybackSpeed(speed: Float) {}
+    /** Speed changes tempo only, the notes stay where they are (off: pitch follows speed, as with a record). */
+    fun setKeepPitch(on: Boolean) {}
     fun setEqualizer(enabled: Boolean, gains: List<Float>) {}
     fun setEffects(normalize: Boolean, spatial: Boolean, eightD: Boolean, vocalRemover: Boolean) {}
     fun onQueueChanged(hasPrevious: Boolean, hasNext: Boolean) {}

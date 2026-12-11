@@ -642,6 +642,12 @@ class PlayerController(
         engine.setSkipSilence(s.skipSilence)
         val podcast = _state.value.current?.isPodcast == true
         val speed = a?.speed ?: if (podcast) s.podcastSpeed else s.playbackSpeed
+        // plain speed keeps the notes when asked; versions keep their pitch shift. Back at 1x the mode stays,
+        // so gliding home from Nightcore (or from a kept-pitch speed) doesn't jump in pitch.
+        if (speed != 1f) {
+            val version = !podcast && TrackVersion.isVersion(speed, a?.reverb ?: s.reverb)
+            engine.setKeepPitch(s.has(Feature.KEEP_PITCH) && !version)
+        }
         rampSpeed(speed)
         _state.update { it.copy(speed = speed) }
         if (a != null) engine.setEqualizer(a.eq, a.gains.takeIf { it.size == Eq.bands.size } ?: List(Eq.bands.size) { 0f })

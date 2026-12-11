@@ -43,7 +43,11 @@ class VlcAudioEngine : AudioEngine {
     @Volatile private var factory: MediaPlayerFactory? = null
     // A deck is one VLC player with its own DSP and output line. Crossfades start the next song on the second deck
     // while the first one fades out underneath.
-    private inner class Deck(val p: MediaPlayer, val sink: Sink) { val dsp get() = sink.dsp }
+    private inner class Deck(val p: MediaPlayer, val sink: Sink) {
+        val dsp get() = sink.dsp
+        /** VLC's rate and the pitch keeper's idea of it move together. */
+        fun rate(s: Float) { sink.stage.speed = s; p.controls().setRate(s) }
+    }
     private val decks = java.util.concurrent.CopyOnWriteArrayList<Deck>()
     @Volatile private var deck: Deck? = null
     @Volatile private var old: Deck? = null
@@ -108,7 +112,7 @@ class VlcAudioEngine : AudioEngine {
             playing = true
             mediaPlayer.submit {
                 if (!dspActive) { sentVlc = volume; sentAt = System.currentTimeMillis(); mediaPlayer.audio().setVolume(volume) }
-                if (speed != 1f) mediaPlayer.controls().setRate(speed)
+                if (speed != 1f) decks.firstOrNull { it.p === mediaPlayer }?.rate(speed) ?: mediaPlayer.controls().setRate(speed)
             }
             listener?.onPlayingChanged(true)
             listener?.onBufferingChanged(false)
@@ -174,7 +178,7 @@ class VlcAudioEngine : AudioEngine {
             if (p == null) runCatching { f?.release() }
             else {
                 p.events().addMediaPlayerEventListener(events)
-                val sk = Sink(idle)
+                val sk = Sink(idle).also { it.stage.keepPitch = keepPitch }
                 // only reroute audio when a Java Sound line is really available, else keep VLC's own output
                 if (sk.open()) dspActive = runCatching { p.audio().callback("S16N", RATE, 2, sk, true); true }.getOrDefault(false)
                 factory = f
@@ -188,7 +192,7 @@ class VlcAudioEngine : AudioEngine {
         }
     }
 
-    /** Receives decoded S16 stereo from libVLC, varispeeds it, runs [dsp] and writes to a ~120 ms Java Sound buffer. */
+    /** Receives decoded S16 stereo from libVLC, puts the pitch back if asked ([stage]), runs [dsp] and writes to a ~120 ms Java Sound buffer. */
     private inner class Sink(val dsp: Dsp) : AudioCallbackAdapter() {
         private val current: Boolean get() = deck?.sink === this
         private val format = AudioFormat(RATE.toFloat(), 16, 2, true, false)
@@ -197,13 +201,14 @@ class VlcAudioEngine : AudioEngine {
         private var floats = FloatArray(0)
         private var bytes = ByteArray(0)
         private var mono = FloatArray(0)
-        val vari = VariSpeed()
+        val stage = SpeedStage(RATE)
         // a readied (gapless) deck keeps what it decodes until it takes over
         @Volatile var held = false
         private val pending = java.io.ByteArrayOutputStream()
 
-        /** Frames written but not played yet, as ms. */
-        fun queuedMs(): Long = line?.let { l -> runCatching { (l.bufferSize - l.available()) / 4 * 1000L / RATE }.getOrDefault(0L) } ?: 0L
+        /** Frames written but not played yet, as ms (plus what the pitch keeper holds). */
+        fun queuedMs(): Long = (line?.let { l -> runCatching { (l.bufferSize - l.available()) / 4 * 1000L / RATE }.getOrDefault(0L) } ?: 0L) +
+            stage.latencyFrames * 1000L / RATE
 
         fun open(): Boolean = line != null || runCatching {
             val l = pickLine()
@@ -241,8 +246,8 @@ class VlcAudioEngine : AudioEngine {
                 }
                 runCatching { tap(mono, m) }
             }
-            val frames = vari.process(floats, sampleCount)
-            val out = vari.out
+            val frames = stage.process(floats, sampleCount)
+            val out = stage.out
             dsp.process(out, frames)
             val m = frames * 2
             if (bytes.size < m * 2) bytes = ByteArray(m * 2)
@@ -281,7 +286,7 @@ class VlcAudioEngine : AudioEngine {
             pending.reset()
             runCatching { line?.flush() }
             dsp.reset()
-            vari.reset()
+            stage.reset()
         }
 
         fun close() { runCatching { line?.close() }; line = null }
@@ -344,11 +349,11 @@ class VlcAudioEngine : AudioEngine {
         readied.set(d to track)
         d.p.submit {
             runCatching {
-                d.sink.vari.target = 1.0
+                d.sink.stage.speed = rate
                 d.sink.flush()
                 d.dsp.volume = gain
                 d.dsp.snapVolume()
-                d.p.controls().setRate(rate)
+                d.rate(rate)
                 d.p.media().startPaused(stream.url, *options)
             }
         }
@@ -386,7 +391,7 @@ class VlcAudioEngine : AudioEngine {
         deck = d
         d.dsp.volume = gainOf(level).coerceIn(0f, 2f)
         d.sink.held = false
-        d.p.submit { runCatching { d.p.controls().setRate(speed); d.p.controls().play() } }
+        d.p.submit { runCatching { d.rate(speed); d.p.controls().play() } }
         listener?.onAdvanced(track)
         return true
     }
@@ -397,7 +402,7 @@ class VlcAudioEngine : AudioEngine {
         time = startPositionMs
         length = track.durationMs
         val rate = speed
-        d.sink.vari.target = 1.0
+        d.sink.stage.speed = rate
         d.sink.held = false
         d.sink.flush()
         d.dsp.song = EvenLoudness.levelFor(stream, track)
@@ -411,7 +416,7 @@ class VlcAudioEngine : AudioEngine {
         d.p.submit {
             runCatching {
                 mediaSeq = my
-                d.p.controls().setRate(rate)
+                d.rate(rate)
                 when {
                     playWhenReady -> d.p.media().play(stream.url, *options.toTypedArray())
                     // vlcj's startPaused waits for the stream and then seeks to 0, losing :start-time
@@ -439,7 +444,7 @@ class VlcAudioEngine : AudioEngine {
 
     @Synchronized private fun newDeck(): Deck? = runCatching {
         val f = factory ?: return null
-        val sk = Sink(newDsp().also { copySettings(it) })
+        val sk = Sink(newDsp().also { copySettings(it) }).also { it.stage.keepPitch = keepPitch }
         // with VLC's own output (no Java Sound line) the second deck plays straight to the system too
         if (dspActive && !sk.open()) return null
         val p = f.mediaPlayers().newMediaPlayer()
@@ -503,7 +508,15 @@ class VlcAudioEngine : AudioEngine {
         this.speed = s
         if (ready.count == 0L && player == null) return
         if (!rateQueued.compareAndSet(false, true)) return
-        async { rateQueued.set(false); controls().setRate(this@VlcAudioEngine.speed) }
+        async { rateQueued.set(false); val v = this@VlcAudioEngine.speed; deck?.takeIf { it.p === this }?.rate(v) ?: controls().setRate(v) }
+    }
+
+    @Volatile private var keepPitch = false
+
+    override fun setKeepPitch(on: Boolean) {
+        keepPitch = on
+        decks.forEach { it.sink.stage.keepPitch = on }
+        idleSink.stage.keepPitch = on
     }
 
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {
@@ -645,5 +658,41 @@ internal class VariSpeed {
         src.copyInto(hist, 0, (total - 3) * 2, total * 2)
         pos = p - (total - 3)
         return o
+    }
+}
+
+/**
+ * Speed as heard. VLC plays at [speed] itself (pitch follows, like a record). With [keepPitch] the pitch is taken back
+ * down by resampling at 1/speed, and WSOLA then takes the length back to what VLC gave: same frame count in and out, so
+ * VLC's clock, position and duration stay right. Off or at 1x the stretch is skipped and this is just [vari].
+ */
+internal class SpeedStage(rate: Int) {
+    @Volatile var speed = 1f
+    @Volatile var keepPitch = false
+    val vari = VariSpeed()
+    private val stretch = TimeStretch(rate)
+    var out = FloatArray(0)
+        private set
+
+    private fun wanted() = keepPitch && speed != 1f
+
+    /** Audio held by the stretch, frames at the output rate. */
+    val latencyFrames: Int get() = stretch.latencyFrames
+
+    fun process(inp: FloatArray, frames: Int): Int {
+        val s = speed
+        val keep = keepPitch && s != 1f
+        vari.target = if (keep) 1.0 / s else 1.0
+        val n = vari.process(inp, frames)
+        val m = stretch.process(vari.out, n, if (keep) s.toDouble() else 1.0)
+        out = stretch.out
+        return m
+    }
+
+    /** Seek or new song: nothing old is held, and the resampler starts at the right ratio. */
+    fun reset() {
+        vari.target = if (wanted()) 1.0 / speed else 1.0
+        vari.reset()
+        stretch.reset()
     }
 }

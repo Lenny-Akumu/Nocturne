@@ -48,5 +48,8 @@ enum class TrackVersion(val label: String, val hint: String, val speed: Float, v
     companion object {
         val slower = listOf(SLOWED, SLOWED_REVERB)
         val faster = listOf(SPEED_UP, NIGHTCORE)
+
+        /** One of the versions (Slowed, Nightcore…): their sound is the pitch shift, so it stays even with Keep pitch. */
+        fun isVersion(speed: Float, reverb: Float) = entries.any { it != ORIGINAL && it.matches(speed, reverb) }
     }
 }

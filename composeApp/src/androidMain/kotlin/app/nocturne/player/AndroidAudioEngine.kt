@@ -210,7 +210,7 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         val from = exo
         val next = spare ?: build()
         spare = null
-        next.playbackParameters = from.playbackParameters
+        next.playbackParameters = params()
         next.skipSilenceEnabled = from.skipSilenceEnabled
         next.volume = 0f
         fxOf[next]?.level = EvenLoudness.levelFor(stream, track)
@@ -305,10 +305,28 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     private var eqEnabled = false
     private var eqGains: List<Float> = emptyList()
 
+    private var speed = 1f
+    private var keepPitch = false
+
     override fun setPlaybackSpeed(speed: Float) {
-        val s = speed.coerceIn(0.5f, 2f)
-        exo.playbackParameters = androidx.media3.common.PlaybackParameters(s, s)
-        fading?.playbackParameters = exo.playbackParameters
+        this.speed = speed.coerceIn(0.5f, 2f)
+        applyParams()
+    }
+
+    override fun setKeepPitch(on: Boolean) {
+        if (on == keepPitch) return
+        keepPitch = on
+        applyParams()
+    }
+
+    // keep pitch: Sonic stretches the tempo only; otherwise pitch follows speed like a record
+    private fun params() = androidx.media3.common.PlaybackParameters(speed, if (keepPitch) 1f else speed)
+
+    // gapless songs share the player, so they pick this up too; a crossfade copies it to the next player
+    private fun applyParams() {
+        val p = params()
+        exo.playbackParameters = p
+        fading?.playbackParameters = p
     }
 
     override fun setEqualizer(enabled: Boolean, gains: List<Float>) {

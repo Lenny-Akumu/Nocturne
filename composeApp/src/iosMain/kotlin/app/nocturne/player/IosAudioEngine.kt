@@ -194,8 +194,8 @@ class IosAudioEngine : AudioEngine {
             return
         }
         val item = AVPlayerItem(asset = asset)
-        // pitch follows speed (like ExoPlayer / VLC here) and rate changes glide without re-buffering
-        item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmVarispeed
+        // pitch follows speed (like ExoPlayer / VLC here) and rate changes glide without re-buffering; Keep pitch stretches instead
+        item.audioTimePitchAlgorithm = pitchAlgorithm()
         if (!url.startsWith("http") || !(".m3u8" in url || "/manifest/" in url || source?.isHls == true)) IosFx.attach(item, asset)
         player.replaceCurrentItemWithPlayerItem(item)
         val center = NSNotificationCenter.defaultCenter
@@ -335,6 +335,19 @@ class IosAudioEngine : AudioEngine {
         if (player.rate != 0f) player.rate = s
         fading?.let { if (it.rate != 0f) it.rate = s }
         updateNowPlaying()
+    }
+
+    private var keepPitch = false
+
+    // Spectral sounds best on music; Varispeed is the record-like shift the versions are made of
+    private fun pitchAlgorithm() = if (keepPitch) AVAudioTimePitchAlgorithmSpectral else AVAudioTimePitchAlgorithmVarispeed
+
+    override fun setKeepPitch(on: Boolean) {
+        if (on == keepPitch) return
+        keepPitch = on
+        val algo = pitchAlgorithm()
+        player.currentItem?.audioTimePitchAlgorithm = algo
+        fading?.currentItem?.audioTimePitchAlgorithm = algo
     }
 
     private fun loadArtwork(url: String?) {
