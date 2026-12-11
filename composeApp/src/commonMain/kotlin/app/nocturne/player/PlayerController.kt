@@ -1457,7 +1457,7 @@ class PlayerController(
         if (s.current?.key != track.key || s.isPlaying || loadingKey != null || loadedKey != null) return
         preloaded = track.key
         userPaused = true
-        engine.load(stream, track, s.positionMs, false)
+        engine.preload(stream, track, s.positionMs)
         audioTrack = track
         loadedKey = track.key
     }

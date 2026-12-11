@@ -137,7 +137,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
             graph.enabledProviders().map { p ->
                 async {
                     runCatching { p.home().map { if (it.source == null) it.copy(source = p.source) else it } }.getOrElse {
-                        errs += "${p.source.label}: ${app.nocturne.data.NetErrors.message(it)}"
+                        errs += app.nocturne.data.NetErrors.labeled(p.source.label, it)
                         emptyList()
                     }
                 }

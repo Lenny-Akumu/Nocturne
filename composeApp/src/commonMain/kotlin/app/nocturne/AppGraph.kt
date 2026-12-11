@@ -29,7 +29,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
-import io.ktor.client.plugins.HttpTimeout
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,16 +56,7 @@ class AppGraph(val engine: AudioEngine) {
     }
     val library = Library(settings)
     val accounts = AccountsStore()
-    val http = HttpClient {
-        install(HttpTimeout) {
-            requestTimeoutMillis = 20_000
-            connectTimeoutMillis = 10_000
-        }
-        install(io.ktor.client.plugins.HttpRequestRetry) {
-            retryOnException(maxRetries = 2, retryOnTimeout = true)
-            exponentialDelay(base = 2.0, maxDelayMs = 4_000)
-        }
-    }
+    val http = app.nocturne.data.appHttpClient()
 
     private val newPipe: app.nocturne.source.NewPipeBackend =
         if (settings.value.has(app.nocturne.data.Feature.QUICK_START)) app.nocturne.source.BackgroundNewPipe(scope, settings.value.contentLanguage, settings.value.contentCountry)

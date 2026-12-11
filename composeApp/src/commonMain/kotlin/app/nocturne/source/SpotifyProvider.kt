@@ -292,10 +292,6 @@ class SpotifyProvider(
                 delay((response.headers["Retry-After"]?.toLongOrNull() ?: 2).coerceIn(1, 15) * 1000)
                 continue
             }
-            if (code >= 500 && tries++ < 2) {
-                delay(1500)
-                continue
-            }
             if (code == 401 && isSignedIn && tries++ < 1) { // stale access token: force a refresh once
                 accounts.update { it.copy(spotifyExpiresAt = 0) }
                 continue
@@ -317,25 +313,14 @@ class SpotifyProvider(
         }
     }
 
-    // api() with a per-request timeout and retries for flaky networks.
-    private suspend fun robust(path: String): JsonElement {
-        var last: Exception? = null
-        for (attempt in 0 until 3) {
-            try {
-                return withTimeout(30_000) { api(path) }
-            } catch (e: TimeoutCancellationException) {
-                last = SourceUnavailableException(t("Spotify is not responding. Check your connection and try again."))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SourceUnavailableException) {
-                throw e
-            } catch (e: Exception) {
-                last = e
-            }
-            delay(1500L * (attempt + 1))
+    // api() with an overall deadline. Retries live in one place: api() waits out 429s,
+    // the HTTP client retries 5xx and dropped connections.
+    private suspend fun robust(path: String): JsonElement =
+        try {
+            withTimeout(30_000) { api(path) }
+        } catch (e: TimeoutCancellationException) {
+            throw SourceUnavailableException(t("Spotify is not responding. Check your connection and try again."))
         }
-        throw last ?: SourceUnavailableException("Spotify")
-    }
 
     // Follows `next` links; items are {track}/{item} wrappers (playlists, likes) or plain tracks (albums).
     private suspend fun pagedTracks(

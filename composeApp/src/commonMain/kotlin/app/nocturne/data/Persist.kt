@@ -11,10 +11,12 @@ import kotlinx.coroutines.launch
 /** Coalesced background saves: bursts of changes (sliders, plays) become one write off the UI thread. */
 class Persist(private val file: String, private val delayMs: Long = 350, private val encode: () -> String) {
     private val tick = Channel<Unit>(Channel.CONFLATED)
-    private var dirty = false
+    @kotlin.concurrent.Volatile private var dirty = false
+    // encode and write together, so a slower flush can't put an older state over a newer one
+    private val lock = SyncLock()
 
     init {
-        all += this
+        registry.locked { all += this }
         scope.launch {
             for (u in tick) {
                 delay(delayMs)
@@ -28,8 +30,8 @@ class Persist(private val file: String, private val delayMs: Long = 350, private
         tick.trySend(Unit)
     }
 
-    fun flush() {
-        if (!dirty) return
+    fun flush() = lock.locked {
+        if (!dirty) return@locked
         dirty = false
         runCatching { FileStore.write(file, encode()) }
     }
@@ -37,8 +39,9 @@ class Persist(private val file: String, private val delayMs: Long = 350, private
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val all = mutableListOf<Persist>()
+        private val registry = SyncLock()
 
         /** On exit / backgrounding. */
-        fun flushAll() = all.toList().forEach { it.flush() }
+        fun flushAll() = registry.locked { all.toList() }.forEach { it.flush() }
     }
 }

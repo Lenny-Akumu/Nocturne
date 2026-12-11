@@ -251,16 +251,19 @@ private fun CollectionGrid(refs: List<CollectionRef>, padding: PaddingValues) {
 @Composable
 private fun DownloadedLists(downloaded: Set<String>, mine: List<Pair<CollectionRef, List<Track>>>) {
     if (downloaded.isEmpty()) return
-    val saved by app.nocturne.data.OfflinePages.refs.collectAsState()
+    val saved by app.nocturne.data.OfflinePages.entries.collectAsState()
     var lists by remember { mutableStateOf<List<CollectionRef>>(emptyList()) }
     androidx.compose.runtime.LaunchedEffect(downloaded, saved, mine) {
         lists = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             fun label(r: CollectionRef, n: Int) = r.copy(subtitle = t("%s downloaded", n))
             val own = mine.mapNotNull { (r, tr) -> tr.count { it.key in downloaded }.takeIf { it > 0 }?.let { label(r, it) } }
-            val remote = saved.take(150).mapNotNull { r ->
-                app.nocturne.data.OfflinePages.load(r)?.tracks?.count { it.key in downloaded }?.takeIf { it > 0 }?.let { label(r, it) }
+            // song keys are cached per list: only the first look reads the pages from disk
+            val found = app.nocturne.data.OfflinePages.candidates(saved).mapNotNull { e ->
+                app.nocturne.data.OfflinePages.trackKeys(e.ref)?.count { it in downloaded }?.takeIf { it > 0 }?.let { e to it }
             }
-            (own + remote).distinctBy { it.key }
+            // lists with songs on the device stay in the index for good
+            app.nocturne.data.OfflinePages.pin(found.filter { !it.first.pinned }.map { it.first.ref.key })
+            (own + found.map { (e, n) -> label(e.ref, n) }).distinctBy { it.key }
         }
     }
     if (lists.isEmpty()) return

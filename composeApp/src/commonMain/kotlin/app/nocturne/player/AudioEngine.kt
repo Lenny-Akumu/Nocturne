@@ -30,6 +30,8 @@ interface AudioEngine {
 
     fun setListener(listener: EngineListener)
     fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean)
+    /** Quick start: opens the restored song paused at [startPositionMs], ready for Play. */
+    fun preload(stream: ResolvedStream, track: Track, startPositionMs: Long) = load(stream, track, startPositionMs, false)
     fun play()
     fun pause()
     fun stop()

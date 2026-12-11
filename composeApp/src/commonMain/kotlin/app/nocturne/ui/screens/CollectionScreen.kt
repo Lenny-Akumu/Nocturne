@@ -110,6 +110,8 @@ import app.nocturne.ui.components.fallbackIcon
 import app.nocturne.ui.components.shape
 
 private val pageCache = app.nocturne.data.Lru<String, CollectionPage>(20)
+// lists whose last fetch failed: their cached copy is shown as offline
+private val staleLists = mutableSetOf<String>()
 
 @Composable
 fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
@@ -117,7 +119,9 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val library by graph.library.state.collectAsState()
     var page by remember(ref.key) { mutableStateOf(pageCache[ref.key]) }
     var error by remember(ref.key) { mutableStateOf<String?>(null) }
-    var offline by remember(ref.key) { mutableStateOf(false) }
+    val netOffline by app.nocturne.data.NetState.offline.collectAsState()
+    // a cached copy while there's no network (or its last fetch failed) is a saved copy, not the live list
+    var offline by remember(ref.key) { mutableStateOf(page != null && (netOffline || ref.key in staleLists)) }
     var attempt by remember { mutableIntStateOf(0) }
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -138,18 +142,21 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     if (!local && ref.type == CollectionType.PLAYLIST) LaunchedEffect(ref.key) { graph.remotePlaylists.refresh() }
     var loadedRev by remember(ref.key) { mutableIntStateOf(0) }
     if (!local) {
+        // the connection dropped while the list is open
+        LaunchedEffect(ref.key, netOffline) { if (netOffline && page != null) offline = true }
         LaunchedEffect(ref.key, attempt, remoteRev) {
-            if (page != null && loadedRev == remoteRev) return@LaunchedEffect
+            // an offline copy always tries again (Retry, or coming back to it)
+            if (page != null && loadedRev == remoteRev && !offline) return@LaunchedEffect
             loadedRev = remoteRev
             error = null
             runCatching { graph.provider(ref.source).collection(ref) }
                 .onSuccess { fresh ->
-                    page = fresh; pageCache[ref.key] = fresh; offline = false
+                    page = fresh; pageCache[ref.key] = fresh; offline = false; staleLists -= ref.key
                     if (app.nocturne.data.OfflinePages.keeps(ref)) graph.scope.launch(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.save(fresh, ref) }
                 }
                 .onFailure { e ->
                     val saved = page ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.load(ref) }
-                    if (saved != null) { page = saved; offline = true }
+                    if (saved != null) { page = saved; offline = true; staleLists += ref.key }
                     else error = app.nocturne.data.NetErrors.message(e)
                 }
         }
@@ -247,7 +254,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                         Icon(Icons.Rounded.Shuffle, "Shuffle")
                     }
                     if (header.source != app.nocturne.model.Source.LOCAL) {
-                        FilledTonalIconButton(onClick = { graph.downloads.enqueue(tracks); graph.toast(t("Downloading %s songs", tracks.size)) }, enabled = tracks.isNotEmpty()) {
+                        FilledTonalIconButton(onClick = { (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }, enabled = tracks.isNotEmpty()) {
                             Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Download")
                         }
                     }
@@ -646,7 +653,10 @@ private fun SelectionBar(
         IconButton(onClick = { graph.player.playNext(picked); graph.toast(t("Will play next")); onClose() }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, t("Play next")) }
         IconButton(onClick = { graph.player.addToQueue(picked); graph.toast(t("Added to queue")); onClose() }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, t("Add to queue")) }
         IconButton(onClick = { adding = true }, enabled = !none) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, t("Add to playlist")) }
-        IconButton(onClick = { graph.downloads.enqueue(picked); graph.toast(t("Downloading %s songs", picked.size)); onClose() }, enabled = !none) { Icon(Icons.Rounded.Download, t("Download")) }
+        IconButton(onClick = {
+            graph.scope.launch { graph.toast(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.queueOffline(graph.downloads, picked) }) }
+            onClose()
+        }, enabled = !none) { Icon(Icons.Rounded.Download, t("Download")) }
         if (ctx.playlistId != null || ctx.remotePlaylist != null || ctx.inLiked) IconButton(onClick = { removeMany(picked, ctx); onClose() }, enabled = !none) {
             Icon(Icons.Rounded.Delete, t("Remove"), tint = cs.error)
         }

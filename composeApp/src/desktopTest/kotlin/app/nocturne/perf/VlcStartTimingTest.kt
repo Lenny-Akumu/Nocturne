@@ -84,7 +84,7 @@ class VlcStartTimingTest {
             engine.stop()
             Thread.sleep(500)
             val ms = if (preload) {
-                engine.load(ResolvedStream("$url?$name${System.nanoTime()}"), track, startMs, false)
+                engine.preload(ResolvedStream("$url?$name${System.nanoTime()}"), track, startMs)
                 Thread.sleep(2500)
                 val s = System.nanoTime()
                 engine.play()

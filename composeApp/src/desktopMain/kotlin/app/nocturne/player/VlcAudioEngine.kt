@@ -333,6 +333,18 @@ class VlcAudioEngine : AudioEngine {
         start(deck ?: return, stream, track, startPositionMs, playWhenReady)
     }
 
+    // Quick start's restored song only: other paused loads keep vlcj's startPaused, which reports no "playing" first
+    override fun preload(stream: ResolvedStream, track: Track, startPositionMs: Long) {
+        if (ready.count > 0) {
+            runCatching { boot.execute { preload(stream, track, startPositionMs) } }
+            return
+        }
+        if (player == null) return load(stream, track, startPositionMs, false)
+        endOutgoing()
+        clearNext()
+        start(deck ?: return, stream, track, startPositionMs, false, preload = true)
+    }
+
     // Gapless: the next song waits, opened and paused, on a spare deck; it starts the moment this one ends.
     private inner class Readied(val deck: Deck, val track: Track) {
         @Volatile var length = 0L
@@ -415,7 +427,7 @@ class VlcAudioEngine : AudioEngine {
         return true
     }
 
-    private fun start(d: Deck, stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {
+    private fun start(d: Deck, stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean, preload: Boolean = false) {
         trackStartedAt = System.currentTimeMillis()
         val my = ++seq
         time = startPositionMs
@@ -425,7 +437,6 @@ class VlcAudioEngine : AudioEngine {
         d.sink.held = false
         d.sink.flush()
         d.dsp.song = EvenLoudness.levelFor(stream, track)
-        val fast = quick()
         val options = buildList {
             add(":http-user-agent=${InnerTube.USER_AGENT}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")
@@ -438,8 +449,9 @@ class VlcAudioEngine : AudioEngine {
                 d.rate(rate)
                 when {
                     playWhenReady -> d.p.media().play(stream.url, *options.toTypedArray())
-                    // vlcj's startPaused waits for the stream and then seeks to 0, losing :start-time
-                    fast -> d.p.media().play(stream.url, *(options + ":start-paused").toTypedArray())
+                    // vlcj's startPaused waits for the stream and then seeks to 0, losing :start-time.
+                    // VLC may say "playing" before "paused" here; the controller hides that for the preload.
+                    preload -> d.p.media().play(stream.url, *(options + ":start-paused").toTypedArray())
                     else -> d.p.media().startPaused(stream.url, *options.toTypedArray())
                 }
             }

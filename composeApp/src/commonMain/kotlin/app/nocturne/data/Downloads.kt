@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -37,7 +36,11 @@ expect suspend fun exportAudio(track: Track, file: String, ext: String): String?
 /** What the export menu item says on this platform. */
 expect val exportLabel: String
 
-class Downloads(private val scope: CoroutineScope, private val resolve: suspend (Track) -> ResolvedStream) {
+class Downloads(
+    private val scope: CoroutineScope,
+    private val parallel: Int = 2,
+    private val resolve: suspend (Track) -> ResolvedStream,
+) {
     private val json = Json { ignoreUnknownKeys = true }
     private val _items = MutableStateFlow(load())
     val items: StateFlow<Map<String, DownloadEntry>> = _items.asStateFlow()
@@ -45,45 +48,67 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
     val progress: StateFlow<Map<String, Float>> = _progress.asStateFlow()
     private val _errors = MutableStateFlow<Map<String, String>>(emptyMap())
     val errors: StateFlow<Map<String, String>> = _errors.asStateFlow()
-    private val gate = Semaphore(2)
+    // one queue, a fixed number of workers: a 5000-song list is 5000 entries, not 5000 coroutines
+    private val queue = Channel<Track>(Channel.UNLIMITED)
+    private val saver = Persist(FILE, 1500) { json.encodeToString(ListSerializer(DownloadEntry.serializer()), _items.value.values.toList()) }
+
+    init {
+        repeat(parallel) { scope.launch(Dispatchers.Default) { for (track in queue) fetch(track) } }
+    }
 
     private fun load(): Map<String, DownloadEntry> =
         FileStore.read(FILE)?.let { runCatching { json.decodeFromString(ListSerializer(DownloadEntry.serializer()), it) }.getOrNull() }
             .orEmpty().filter { fileExists(it.path) }.associateBy { it.track.key }
 
-    private fun save() = FileStore.write(FILE, json.encodeToString(ListSerializer(DownloadEntry.serializer()), _items.value.values.toList()))
-
     fun uriFor(track: Track): String? = _items.value[track.key]?.let { fileUri(it.path) }
 
     fun isDownloaded(track: Track) = _items.value.containsKey(track.key)
 
-    fun enqueue(tracks: List<Track>) {
-        tracks.filter { !isDownloaded(it) && it.key !in _progress.value }.forEach { track ->
-            _progress.update { it + (track.key to 0f) }
-            _errors.update { it - track.key }
-            scope.launch(Dispatchers.Default) {
-                gate.withPermit {
-                    runCatching {
-                        val stream = resolve(track)
-                        if (stream.isHls) error("Streaming-only track")
-                        if (stream.preview) error(previewOnly())
-                        val ext = when {
-                            stream.mimeType?.contains("webm") == true -> "webm"
-                            stream.mimeType?.contains("mp4") == true || stream.mimeType?.contains("m4a") == true -> "m4a"
-                            stream.mimeType?.contains("mpeg") == true -> "mp3"
-                            stream.mimeType?.contains("ogg") == true -> "ogg"
-                            else -> "audio"
-                        }
-                        val safe = track.key.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(120)
-                        val path = "${downloadsDir()}/$safe.$ext"
-                        val bytes = downloadToFile(stream.url, path) { p -> _progress.update { it + (track.key to p) } }
-                        _items.update { it + (track.key to DownloadEntry(track, path, bytes)) }
-                        save()
-                    }.onFailure { e -> _errors.update { it + (track.key to (e.message ?: "Download failed")) } }
-                    _progress.update { it - track.key }
-                }
-            }
+    /** Queued or downloading right now. */
+    fun isPending(track: Track) = track.key in _progress.value
+
+    /** Queues what isn't on the device or on its way yet; returns how many were newly queued. */
+    fun enqueue(tracks: List<Track>): Int {
+        val have = _items.value
+        val wanted = tracks.distinctBy { it.key }.filter { it.key !in have }
+        if (wanted.isEmpty()) return 0
+        var added: List<Track> = emptyList()
+        // claiming keys and marking them queued is one atomic step, so a key is never fetched twice at once
+        _progress.update { cur ->
+            added = wanted.filter { it.key !in cur }
+            if (added.isEmpty()) cur else cur + added.associate { it.key to 0f }
         }
+        if (added.isEmpty()) return 0
+        val keys = added.mapTo(HashSet()) { it.key }
+        if (_errors.value.keys.any { it in keys }) _errors.update { it - keys }
+        added.forEach { queue.trySend(it) }
+        return added.size
+    }
+
+    private suspend fun fetch(track: Track) {
+        runCatching {
+            val stream = resolve(track)
+            if (stream.isHls) error("Streaming-only track")
+            if (stream.preview) error(previewOnly())
+            val ext = when {
+                stream.mimeType?.contains("webm") == true -> "webm"
+                stream.mimeType?.contains("mp4") == true || stream.mimeType?.contains("m4a") == true -> "m4a"
+                stream.mimeType?.contains("mpeg") == true -> "mp3"
+                stream.mimeType?.contains("ogg") == true -> "ogg"
+                else -> "audio"
+            }
+            val safe = track.key.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(120)
+            val path = "${downloadsDir()}/$safe.$ext"
+            var shown = 0L
+            val bytes = downloadToFile(stream.url, path) { p ->
+                // a few updates a second are plenty for a progress ring
+                val now = app.nocturne.nowMillis()
+                if (now - shown >= PROGRESS_MS) { shown = now; _progress.update { if (track.key in it) it + (track.key to p) else it } }
+            }
+            _items.update { it + (track.key to DownloadEntry(track, path, bytes)) }
+            saver.schedule()
+        }.onFailure { e -> _errors.update { it + (track.key to (e.message ?: "Download failed")) } }
+        _progress.update { it - track.key }
     }
 
     /** Moves every downloaded file into [dir]; returns how many moved. */
@@ -98,7 +123,8 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
             }
             onProgress(i + 1, all.size)
         }
-        save()
+        saver.schedule()
+        saver.flush()
         moved
     }
 
@@ -137,12 +163,13 @@ class Downloads(private val scope: CoroutineScope, private val resolve: suspend 
     fun remove(track: Track) {
         _items.value[track.key]?.let { deleteFile(it.path) }
         _items.update { it - track.key }
-        save()
+        saver.schedule()
     }
 
     fun totalBytes(): Long = _items.value.values.sumOf { it.bytes }
 
     companion object {
         private const val FILE = "downloads.json"
+        private const val PROGRESS_MS = 250L
     }
 }

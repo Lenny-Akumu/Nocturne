@@ -92,6 +92,7 @@ class InnerTube(
         }
         val merged = JsonObject(body + body.extra())
         val res = http.post("$BASE/$endpoint?prettyPrint=false") {
+            if (endpoint in READS) attributes.put(app.nocturne.data.Idempotent, true)
             contentType(ContentType.Application.Json)
             header("Origin", "https://music.youtube.com")
             header("Referer", "https://music.youtube.com/")
@@ -162,6 +163,7 @@ class InnerTube(
             }
         }
         val raw = http.post("https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false") {
+            if (endpoint in READS) attributes.put(app.nocturne.data.Idempotent, true)
             contentType(ContentType.Application.Json)
             header("Origin", "https://www.youtube.com")
             header("Referer", "https://www.youtube.com/")
@@ -538,6 +540,8 @@ class InnerTube(
 
     companion object {
         private const val BASE = "https://music.youtube.com/youtubei/v1"
+        // read-only endpoints: safe to retry. Likes, playlist edits and comments are not in here.
+        internal val READS = setOf("browse", "next", "search", "player", "music/get_search_suggestions", "account/account_menu", "music/get_queue")
         private const val ORIGIN = "https://music.youtube.com"
         private const val CLIENT_NAME = "WEB_REMIX"
         private const val CLIENT_VERSION = "1.20261130.07.00"
