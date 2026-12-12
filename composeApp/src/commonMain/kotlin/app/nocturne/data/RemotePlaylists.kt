@@ -8,7 +8,9 @@ import app.nocturne.model.Source
 import app.nocturne.model.Track
 import app.nocturne.nowMillis
 import app.nocturne.source.MusicProvider
+import app.nocturne.source.NotInPlaylistException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -38,6 +40,10 @@ class RemotePlaylists(
     // Bumped per playlist key after a remote edit so open pages reload.
     private val _revisions = MutableStateFlow<Map<String, Int>>(emptyMap())
     val revisions: StateFlow<Map<String, Int>> = _revisions.asStateFlow()
+    // Songs taken out of a playlist (by playlist key), hidden until the page reloads without them.
+    private val _hidden = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    val hidden: StateFlow<Map<String, Set<String>>> = _hidden.asStateFlow()
+    private val removing = mutableSetOf<Pair<String, String>>()
     private var loadedAt = 0L
     private val matches = Lru<String, Track>(2000)
 
@@ -59,7 +65,7 @@ class RemotePlaylists(
                 _state.update { s ->
                     s.copy(
                         lists = r.getOrNull()?.let { s.lists + (p.source to it) } ?: s.lists,
-                        errors = r.exceptionOrNull()?.let { s.errors + (p.source to (it.message ?: t("Failed to load"))) } ?: (s.errors - p.source),
+                        errors = r.exceptionOrNull()?.let { s.errors + (p.source to (it.userMessage() ?: t("Failed to load"))) } ?: (s.errors - p.source),
                         loading = s.loading - p.source,
                     )
                 }
@@ -116,6 +122,8 @@ class RemotePlaylists(
     }
 
     fun add(ref: CollectionRef, tracks: List<Track>) = scope.launch {
+        // an undo puts the row straight back
+        unhide(ref, tracks)
         notify(t("Adding to %s…", ref.title))
         runCatching {
             val matched = matchAll(ref.source, tracks)
@@ -125,13 +133,40 @@ class RemotePlaylists(
         }.onSuccess { n ->
             notify(if (n < tracks.size) t("Added %s of %s songs to %s", n, tracks.size, ref.title) else t("Added to %s", ref.title))
         }.onFailure { e ->
-            notify(if (e is NoMatchException) e.message.orEmpty() else t("Couldn't add to %s: %s", ref.title, e.message.orEmpty()))
+            val why = NetErrors.userMessage(e) ?: return@onFailure
+            notify(if (e is NoMatchException) e.message.orEmpty() else t("Couldn't add to %s: %s", ref.title, why))
         }
     }
 
-    fun remove(ref: CollectionRef, track: Track) = scope.launch {
-        runCatching { provider(ref.source).removeFromPlaylist(ref.id, track); bump(ref) }
-            .onFailure { notify(t("Couldn't remove: %s", it.message.orEmpty())) }
+    /**
+     * Takes [track] out of [ref]. The row hides at once; a second swipe on it while the first
+     * removal runs does nothing, and "not in this playlist" counts as removed.
+     */
+    fun remove(ref: CollectionRef, track: Track): Job? {
+        val k = ref.key to track.key
+        if (k in removing) return null
+        removing += k
+        _hidden.update { it + (ref.key to (it[ref.key].orEmpty() + track.key)) }
+        return scope.launch {
+            try {
+                provider(ref.source).removeFromPlaylist(ref.id, track)
+                bump(ref)
+            } catch (e: Exception) {
+                if (e.isCancellation()) throw e
+                if (e is NotInPlaylistException) bump(ref)
+                else {
+                    unhide(ref, listOf(track))
+                    NetErrors.userMessage(e)?.let { notify(t("Couldn't remove: %s", it)) }
+                }
+            } finally {
+                removing -= k
+            }
+        }
+    }
+
+    private fun unhide(ref: CollectionRef, tracks: List<Track>) {
+        val keys = tracks.map { it.key }.toSet()
+        _hidden.update { m -> (m[ref.key].orEmpty() - keys).let { if (it.isEmpty()) m - ref.key else m + (ref.key to it) } }
     }
 
     fun create(source: Source, name: String, tracks: List<Track>) = scope.launch {
@@ -144,7 +179,8 @@ class RemotePlaylists(
         }.onSuccess { (_, n) ->
             notify(if (n < tracks.size) t("Added %s of %s songs to %s", n, tracks.size, title) else t("Created “%s” on %s", title, source.label))
         }.onFailure { e ->
-            notify(if (e is NoMatchException) e.message.orEmpty() else t("Couldn't create playlist: %s", e.message.orEmpty()))
+            val why = NetErrors.userMessage(e) ?: return@onFailure
+            notify(if (e is NoMatchException) e.message.orEmpty() else t("Couldn't create playlist: %s", why))
         }
     }
 }

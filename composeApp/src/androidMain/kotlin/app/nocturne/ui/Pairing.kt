@@ -1,5 +1,7 @@
 package app.nocturne.ui
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,7 +76,7 @@ actual fun PairingCard() {
             else FilledTonalButton(onClick = {
                 scope.launch {
                     status = null
-                    val text = runCatching { scanQr(context) }.getOrElse { status = false to (it.message ?: t("Scanner unavailable")); return@launch } ?: return@launch
+                    val text = runCatching { scanQr(context) }.getOrElse { if (it.isCancellation()) throw it; status = false to (it.userMessage() ?: t("Scanner unavailable")); return@launch } ?: return@launch
                     val joined = graph.sync.joinLink(text) // newer PCs also pair for device sync
                     val target = Sync.parse(text) ?: run {
                         status = if (joined) true to t("Paired. Your devices will appear in a moment.") else false to t("This isn't a Nocturne QR code")
@@ -82,7 +84,7 @@ actual fun PairingCard() {
                     }
                     busy = true
                     status = runCatching { Sync.send(graph, target) }
-                        .fold({ true to t("Sent! Your PC is signed in now.") }, { false to (it.message ?: t("Failed")) })
+                        .fold({ true to t("Sent! Your PC is signed in now.") }, { if (it.isCancellation()) throw it; false to (it.userMessage() ?: t("Failed")) })
                     busy = false
                 }
             }) { Text(t("Scan QR code")) }

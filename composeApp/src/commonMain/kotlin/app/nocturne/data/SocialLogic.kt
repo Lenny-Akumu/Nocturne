@@ -122,10 +122,11 @@ object SocialErrors {
     fun missing(e: Cloud.CloudError) =
         e.status == 404 || e.code in setOf("PGRST205", "PGRST202", "PGRST204", "42P01", "42883", "42703")
 
-    fun message(e: Throwable): String = when (e) {
-        is Cloud.CloudError -> cloud(e)
+    fun message(e: Throwable): String = when {
+        e.isCancellation() -> t("Something went wrong")
+        e is Cloud.CloudError -> cloud(e)
         // ours, already in the user's language ("Not signed in", "Sign-in failed")
-        is IllegalStateException -> e.message?.takeIf { safe(it) } ?: t("Something went wrong")
+        e is IllegalStateException -> e.message?.takeIf { safe(it) } ?: t("Something went wrong")
         else -> NetErrors.message(e).takeIf { it != e.message && it != e::class.simpleName && safe(it) } ?: t("No connection")
     }
 

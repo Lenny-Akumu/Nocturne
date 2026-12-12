@@ -246,12 +246,27 @@ class InnerTube(
     )
 
     suspend fun removeFromPlaylist(playlistId: String, videoId: String) {
-        val root = browse("VL" + playlistId.removePrefix("VL"))
-        val setId = root.findAll("playlistItemData").firstOrNull { it.path("videoId").str == videoId }.path("playlistSetVideoId").str
-            ?: throw SourceUnavailableException("Track not found in this playlist")
+        val setId = playlistSetId(playlistId, videoId) ?: throw NotInPlaylistException()
         editPlaylist(playlistId, listOf(JsonObject(mapOf(
             "action" to primitive("ACTION_REMOVE_VIDEO"), "setVideoId" to primitive(setId), "removedVideoId" to primitive(videoId),
         ))))
+    }
+
+    // The first page only holds ~100 songs: later ones are behind continuations, like in playlistTracks.
+    private suspend fun playlistSetId(playlistId: String, videoId: String): String? {
+        fun find(e: JsonElement) = e.findAll("playlistItemData").firstOrNull { it.path("videoId").str == videoId }.path("playlistSetVideoId").str
+        val root = browse("VL" + playlistId.removePrefix("VL"))
+        find(root)?.let { return it }
+        val shelf = root.findAll("musicPlaylistShelfRenderer").firstOrNull()
+        var token = if (shelf != null) nextPage(shelf) else nextPage(root)
+        var pages = 0
+        while (token != null && pages++ < 200) {
+            val more = request("browse", mapOf("continuation" to primitive(token)))
+            find(more)?.let { return it }
+            if (more.findAll("playlistItemData").isEmpty()) break
+            token = nextPage(more)?.takeIf { it != token }
+        }
+        return null
     }
 
     suspend fun createPlaylist(title: String, videoIds: List<String>): String {

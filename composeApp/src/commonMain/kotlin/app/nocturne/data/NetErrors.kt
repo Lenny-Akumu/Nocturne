@@ -5,9 +5,31 @@ import app.nocturne.source.SourceUnavailableException
 
 class HttpStatusError(val status: Int, message: String) : SourceUnavailableException(message)
 
+/** A cancelled coroutine, also when it's wrapped as a cause. Never worth showing. */
+fun Throwable.isCancellation(): Boolean =
+    generateSequence(this) { it.cause }.take(8).any { it is kotlin.coroutines.cancellation.CancellationException }
+
+private fun Throwable.timedOut(): Boolean =
+    generateSequence(this) { it.cause }.take(8).any { it is kotlinx.coroutines.TimeoutCancellationException }
+
+/**
+ * The error's own text for a toast or error line, or null when there's nothing to show
+ * (a cancel, or no message). A withTimeout gets the friendly "took too long" instead.
+ */
+fun Throwable.userMessage(): String? = when {
+    timedOut() -> NetErrors.message(this)
+    isCancellation() -> null
+    else -> message?.takeIf { it.isNotBlank() }
+}
+
 /** Turns network failures into something a person can act on; anything else keeps its own message. */
 object NetErrors {
+    /** Like [message], but null for a cancel so the caller shows nothing. */
+    fun userMessage(e: Throwable): String? = if (e.isCancellation() && !e.timedOut()) null else message(e)
+
     fun message(e: Throwable): String {
+        // a cancel's own text ("StandaloneCoroutine was cancelled") means nothing to a person
+        if (e.isCancellation() && !e.timedOut()) return generic()
         val text = chain(e).firstNotNullOfOrNull { known(it) } ?: e.message?.takeIf { it.isNotBlank() } ?: return generic()
         // raw library messages can carry URLs and hosts; those mean nothing to a person
         return if (leaksAddress(text)) generic() else text
@@ -34,6 +56,17 @@ object NetErrors {
 
     /** No network at all (no DNS, no route): retrying right away can't help. */
     fun noNetwork(e: Throwable): Boolean = chain(e).any { name(it) in NO_NETWORK }
+
+    /** The server couldn't be reached or didn't answer: offline, DNS, timeouts. Not an HTTP error. */
+    fun unreachable(e: Throwable): Boolean = !e.isCancellation() && chain(e).any { x ->
+        val n = name(x)
+        n in NO_NETWORK || n.contains("Timeout") || n == "SocketException" ||
+            x.message.orEmpty().let { m -> m.contains("Unable to resolve host", true) || m.contains("timeout", true) || m.contains("timed out", true) }
+    }
+
+    // kotlinx's own cancel texts, in case one slips past the checks above
+    private val cancelText = Regex("\\b\\w*(Coroutine|Job) was cancell?ed\\b|Parent job is Cancell", RegexOption.IGNORE_CASE)
+    internal fun looksCancelled(text: String) = cancelText.containsMatchIn(text)
 
     /** Worth one more try: a dropped connection, not a timeout, a missing network or a bad certificate. */
     fun transient(e: Throwable): Boolean = chain(e).none { x ->

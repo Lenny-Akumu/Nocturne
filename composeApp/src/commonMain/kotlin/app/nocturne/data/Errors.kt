@@ -12,7 +12,6 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -90,7 +89,7 @@ object Errors {
     }
 
     fun report(t: Throwable, where: String) {
-        if (generateSequence(t) { it.cause }.any { it is CancellationException }) return
+        if (t.isCancellation()) return
         AppLog.e(where, "unexpected error", t)
         val frame = t.stackTraceToString().lineSequence().drop(1).firstOrNull { "app.nocturne" in it }?.trim().orEmpty()
         ask(ErrorReport("${t::class.simpleName}: ${t.message ?: ""}".take(160), "$where\n${t.stackTraceToString().take(6000)}", sig = "${t::class.simpleName}|$frame"))

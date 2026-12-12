@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -316,7 +317,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 // the first page of each list shows at once, the rest adds on
                 runCatching { p.library(fresh) { part -> libs[p.source] = part } }
                     .onSuccess { lib -> if (lib != null) { onlineCache[p.source] = lib; libs[p.source] = lib } else errors[p.source] = t("Sign in again to see this library") }
-                    .onFailure { e -> if (p.source !in libs) errors[p.source] = app.nocturne.data.NetErrors.message(e) }
+                    .onFailure { e -> if (e.isCancellation()) throw e else if (p.source !in libs) errors[p.source] = app.nocturne.data.NetErrors.message(e) }
             }
         }.forEach { it.join() }
         refreshing = false

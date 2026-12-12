@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -618,7 +620,10 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             checkResult = "Checking…"
                             scope.launch {
                                 checkResult = runCatching { graph.updater.check(manual = true) }
-                                    .fold({ if (it == null) "You're on the latest version" else t("Version %s is available", it.version) }, { t("Check failed: %s", it.message) })
+                                    .fold({ if (it == null) "You're on the latest version" else t("Version %s is available", it.version) }, {
+                                        if (it.isCancellation()) throw it
+                                        t("Check failed: %s", app.nocturne.data.NetErrors.message(it))
+                                    })
                             }
                         }
                         var history by remember { mutableStateOf(false) }
@@ -700,7 +705,7 @@ private fun Locations(downloads: Int) {
                     busy = t("Preparing…")
                     scope.launch {
                         runCatching { app.nocturne.data.relocateApp(dir) { busy = it } }
-                            .onFailure { e -> busy = null; askApp = null; graph.toast(e.message ?: t("Couldn't move the app")) }
+                            .onFailure { e -> busy = null; askApp = null; if (!e.isCancellation()) graph.toast(e.userMessage() ?: t("Couldn't move the app")) }
                     }
                 }) { Text(t("Move and restart")) }
             },

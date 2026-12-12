@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -98,7 +100,7 @@ fun AccountsSettings() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: t("Sign-in failed")
+                error = if (e.isCancellation()) null else e.userMessage() ?: t("Sign-in failed")
             } finally {
                 invalidateHomeCache()
                 if (busy == source) busy = null

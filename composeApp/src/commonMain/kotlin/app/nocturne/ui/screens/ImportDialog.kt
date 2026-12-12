@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -90,7 +92,8 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: t("Import failed")
+                if (e.isCancellation()) throw e
+                error = e.userMessage() ?: t("Import failed")
             }
         }
     }
@@ -140,7 +143,8 @@ fun ImportDialog(source: Source, onDismiss: () -> Unit) {
             } catch (e: CancellationException) {
                 if (e is TimeoutCancellationException) { error = t("Couldn't load your playlists. Try again."); emptyList() } else throw e
             } catch (e: Exception) {
-                error = e.message ?: t("Couldn't load your playlists. Try again.")
+                if (e.isCancellation()) throw e
+                error = e.userMessage() ?: t("Couldn't load your playlists. Try again.")
                 emptyList()
             }
         }

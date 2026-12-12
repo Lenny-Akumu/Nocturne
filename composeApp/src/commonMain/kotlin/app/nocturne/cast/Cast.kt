@@ -1,6 +1,8 @@
 package app.nocturne.cast
 
 import app.nocturne.AppGraph
+import app.nocturne.data.isCancellation
+import app.nocturne.data.userMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -91,7 +93,7 @@ class CastSession(private val graph: AppGraph, private val scope: CoroutineScope
                     if (lastAt > 0 && abs(s.positionMs - expected) > 4000) backend.seek(d, s.positionMs)
                 }
                 _error.value = null
-            }.onFailure { _error.value = it.message ?: "Cast failed" }
+            }.onFailure { if (!it.isCancellation()) _error.value = it.userMessage() ?: "Cast failed" }
             lastPos = s.positionMs
             lastAt = app.nocturne.nowMillis()
             delay(1000)

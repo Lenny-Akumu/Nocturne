@@ -98,6 +98,9 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
     private val device = sha1Hex(secureRandomBytes(16).joinToString(",")).take(12)
     private val watchers = MutableStateFlow(0)
     private var idleRounds = 0
+    private val backoff = NetBackoff()
+    private var netError: Throwable? = null
+    private var polling = false
 
     /** Chat on screen right now: its messages don't pop a toast or a badge. */
     var openChat: String? = null
@@ -121,14 +124,23 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
             while (true) {
                 // nothing to look at in the background, so no polling either
                 AppForeground.awaitVisible()
-                if (myId != null) runCatching { refresh() }
+                if (myId != null) {
+                    netError = null
+                    polling = true
+                    try { runCatching { refresh() } } finally { polling = false }
+                    val e = netError
+                    if (e == null) backoff.reset()
+                    // offline: one line per backoff step, not one per poll
+                    else if (backoff.failed()) AppLog.w("social", "${e.message ?: "offline"} (next try in ${minutes(backoff.delayMs())})")
+                }
                 val st = _state.value
                 val wait = SocialPoll.delayMs(st.status, st.friends.size, st.requests.size, watchers.value > 0, idleRounds)
-                withTimeoutOrNull(wait) { poke.receive() }
+                withTimeoutOrNull(if (backoff.active) maxOf(wait, backoff.delayMs()) else wait) { poke.receive() }
             }
         }
-        // back on screen: catch up right away
-        scope.launch { AppForeground.visible.drop(1).filter { it }.collect { idleRounds = 0; poke.trySend(Unit) } }
+        // back on screen or back online: catch up right away
+        scope.launch { AppForeground.visible.drop(1).filter { it }.collect { idleRounds = 0; backoff.reset(); poke.trySend(Unit) } }
+        scope.launch { NetState.offline.drop(1).filter { !it }.collect { backoff.reset(); poke.trySend(Unit) } }
         scope.launch { while (true) { delay(4 * 60_000L); if (graph.player.state.value.isPlaying) heartbeat.update { it + 1 } } }
         scope.launch {
             combine(
@@ -185,7 +197,10 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         else AppLog.w("social", "${e.status} ${e.code}: ${e.message}")
         null
     } catch (e: Exception) {
-        AppLog.w("social", e.message ?: "error")
+        if (e.isCancellation()) throw e
+        // the poll loop logs these once per backoff step; other calls only before it starts backing off
+        if (!NetErrors.unreachable(e)) AppLog.w("social", e.message ?: "error")
+        else { netError = e; if (!polling && !backoff.active) AppLog.w("social", e.message ?: "offline") }
         if (_state.value.status == SocialStatus.LOADING) _state.update { it.copy(status = SocialStatus.OFFLINE) }
         null
     }
@@ -199,6 +214,7 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        if (e.isCancellation()) throw e
         if (e is Cloud.CloudError) {
             if (missing(e)) _state.update { it.copy(status = SocialStatus.NOT_SET_UP) }
             AppLog.w("social", "${e.status} ${e.code}: ${e.message}")

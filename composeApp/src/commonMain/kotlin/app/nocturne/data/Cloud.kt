@@ -1,5 +1,6 @@
 package app.nocturne.data
 
+import app.nocturne.AppForeground
 import app.nocturne.AppGraph
 import app.nocturne.FileStore
 import app.nocturne.authorizeInBrowser
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -100,18 +102,28 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
     private val authLock = Mutex()
     private val syncLock = Mutex()
     private val nudge = Channel<Unit>(Channel.CONFLATED)
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val backoff = NetBackoff()
     private var marks = FileStore.read(MARKS)?.let { runCatching { json.decodeFromString<SyncMarks>(it) }.getOrNull() } ?: SyncMarks()
 
     fun start() {
         scope.launch { graph.library.state.drop(1).collect { nudge.trySend(Unit) } }
         scope.launch { graph.settings.state.drop(1).collect { nudge.trySend(Unit) } }
         scope.launch { graph.accounts.state.drop(1).collect { nudge.trySend(Unit) } }
+        // back online or back on screen: stop waiting out the backoff
+        scope.launch { NetState.offline.drop(1).filter { !it }.collect { wake.trySend(Unit) } }
+        scope.launch { AppForeground.visible.drop(1).filter { it }.collect { wake.trySend(Unit) } }
         scope.launch {
             delay(5000)
             if (signedIn) runCatching { loadProfile() }
             while (true) {
                 if (signedIn) syncNow(quiet = true)
-                withTimeoutOrNull(120_000) { nudge.receive(); delay(15_000) }
+                if (backoff.active) {
+                    wake.tryReceive()
+                    if (withTimeoutOrNull(backoff.delayMs()) { wake.receive() } != null) backoff.reset()
+                } else {
+                    withTimeoutOrNull(120_000) { nudge.receive(); delay(15_000) }
+                }
             }
         }
     }
@@ -308,18 +320,21 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
                     try {
                         syncKind(kind, meta[kind] ?: 0)
                     } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        if (e.isCancellation()) throw e
                         AppLog.w("cloud", "$kind: ${e.message}")
-                        problem = problem ?: e.message
+                        problem = problem ?: NetErrors.userMessage(e)
                     }
                 }
+                backoff.reset()
                 marks = marks.copy(last = nowMillis())
                 saveMarks()
                 _state.update { it.copy(lastSync = marks.last, vaultLocked = VAULT in meta && vaultKey() == null) }
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                AppLog.w("cloud", "sync failed: ${e.message}")
-                problem = e.message ?: t("Couldn't sync")
+                if (e.isCancellation()) throw e
+                if (!NetErrors.unreachable(e)) AppLog.w("cloud", "sync failed: ${e.message}")
+                // offline: one line per backoff step, not one per try
+                else if (backoff.failed()) AppLog.w("cloud", "sync failed: ${e.message} (next try in ${minutes(backoff.delayMs())})")
+                problem = NetErrors.userMessage(e) ?: t("Couldn't sync")
             } finally {
                 _state.update { it.copy(syncing = false, lastSync = marks.last, error = problem) }
             }

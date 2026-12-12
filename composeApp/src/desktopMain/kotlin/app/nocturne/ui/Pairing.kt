@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.data.userMessage
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -147,7 +148,7 @@ private fun PairDialog(onDone: (String) -> Unit, onDismiss: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 server.fold(
                     { s -> QrImage(s.code, Modifier.size(260.dp)) },
-                    { Text(it.message ?: t("Couldn't start pairing"), color = MaterialTheme.colorScheme.error) },
+                    { Text(it.userMessage() ?: t("Couldn't start pairing"), color = MaterialTheme.colorScheme.error) },
                 )
                 Text(
                     t("On your phone open Nocturne → Settings → Accounts → Scan QR code. Both devices must be on the same Wi-Fi. If Windows asks, allow Nocturne on private networks."),

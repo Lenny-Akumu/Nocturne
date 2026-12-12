@@ -101,7 +101,9 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
             _state.value = UpdateState.Idle
         }.onFailure {
             runCatching { notifyUpdateProgress(info.version, null) }
-            _state.value = UpdateState.Failed(info, it.message ?: app.nocturne.i18n.t("Download failed"))
+            // cancelled (closed, app quitting): nothing failed
+            if (it.isCancellation()) { _state.value = UpdateState.Idle; throw it }
+            _state.value = UpdateState.Failed(info, it.userMessage() ?: app.nocturne.i18n.t("Download failed"))
         }
     }
 
