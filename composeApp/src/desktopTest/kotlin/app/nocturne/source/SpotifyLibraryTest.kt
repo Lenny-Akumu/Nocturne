@@ -54,10 +54,11 @@ class SpotifyLibraryTest {
                 }
             }
         }
-        val before = g.accounts.value
-        g.accounts.update { it.copy(spotifyAccessToken = "tok", spotifyRefreshToken = "refresh", spotifyExpiresAt = nowMillis() + 3_600_000) }
+        // its own store: the app's live Spotify parts (real network on CI) may sign the shared one out mid-test
+        val acc = app.nocturne.data.AccountsStore()
+        acc.update { it.copy(spotifyAccessToken = "tok", spotifyRefreshToken = "refresh", spotifyExpiresAt = nowMillis() + 3_600_000) }
         try {
-            val sp = SpotifyProvider(http, { "id" to "" }, { "US" }, g.youtube, g.accounts)
+            val sp = SpotifyProvider(http, { "id" to "" }, { "US" }, g.youtube, acc)
             val lib = sp.library()!!
             assertEquals(120, lib.playlists.size)
             assertEquals((0 until 120).map { "pl$it" }, lib.playlists.map { it.id })
@@ -70,7 +71,7 @@ class SpotifyLibraryTest {
             val mine = sp.editablePlaylists()
             assertEquals((0 until 100 step 2).map { "pl$it" }, mine.map { it.id })
         } finally {
-            g.accounts.update { before }
+            acc.update { it.copy(spotifyAccessToken = "", spotifyRefreshToken = "", spotifyExpiresAt = 0) }
         }
     }
 
@@ -93,12 +94,13 @@ class SpotifyLibraryTest {
                 }
             }
         }
-        val before = g.accounts.value
-        g.accounts.update { it.copy(spotifyAccessToken = "tok", spotifyRefreshToken = "refresh", spotifyExpiresAt = nowMillis() + 3_600_000) }
+        // its own store: the app's live Spotify parts (real network on CI) may sign the shared one out mid-test
+        val acc = app.nocturne.data.AccountsStore()
+        acc.update { it.copy(spotifyAccessToken = "tok", spotifyRefreshToken = "refresh", spotifyExpiresAt = nowMillis() + 3_600_000) }
         try {
-            block(SpotifyProvider(http, { "id" to "" }, { "US" }, g.youtube, g.accounts), calls)
+            block(SpotifyProvider(http, { "id" to "" }, { "US" }, g.youtube, acc), calls)
         } finally {
-            g.accounts.update { before }
+            acc.update { it.copy(spotifyAccessToken = "", spotifyRefreshToken = "", spotifyExpiresAt = 0) }
         }
     }
 
