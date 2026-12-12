@@ -62,3 +62,38 @@ fun HttpClientConfig<*>.appNetwork(requestTimeoutMs: Long = 20_000, connectTimeo
     }
     install(NetWatch)
 }
+
+/**
+ * Wait between background tries (cloud sync, friends) while the server can't be reached:
+ * [base], then doubled per failure in a row, up to [cap]. Success or a reset starts over.
+ */
+class NetBackoff(private val base: Long = 2 * 60_000L, private val cap: Long = 30 * 60_000L) {
+    var failures = 0
+        private set
+    private var loggedWait = -1L
+
+    val active get() = failures > 0
+
+    /** How long to wait before the next try; [normal] while nothing is failing. */
+    fun delayMs(normal: Long = base): Long {
+        if (failures == 0) return normal
+        var d = base
+        repeat(failures - 1) { if (d < cap) d *= 2 }
+        return d.coerceAtMost(cap)
+    }
+
+    /** Counts a failed try. True when the wait just grew, so it's worth one log line. */
+    fun failed(): Boolean {
+        failures++
+        val d = delayMs()
+        return (d != loggedWait).also { loggedWait = d }
+    }
+
+    fun reset() {
+        failures = 0
+        loggedWait = -1L
+    }
+}
+
+/** "2 min" for a log line. */
+internal fun minutes(ms: Long) = "${(ms + 30_000) / 60_000} min"

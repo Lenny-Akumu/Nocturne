@@ -1,5 +1,6 @@
 package app.nocturne
 
+import app.nocturne.data.userMessage
 import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
@@ -76,10 +77,10 @@ class MainActivity : ComponentActivity() {
                 // No waiting sign-in (process was killed while in the browser): finish it here.
                 if (AuthRedirect.pending?.complete(url) != true && intent.data?.host == "spotify-callback") {
                     val graph = AppGraph.instance
-                    graph.scope.launch { runCatching { graph.spotify.completeSignIn(url) }.onFailure { e -> e.message?.let(graph::toast) } }
+                    graph.scope.launch { runCatching { graph.spotify.completeSignIn(url) }.onFailure { e -> e.userMessage()?.let(graph::toast) } }
                 } else if (intent.data?.host == "auth-callback" && AuthRedirect.pending == null) {
                     val graph = AppGraph.instance
-                    graph.scope.launch { runCatching { graph.cloud.completeGoogle(url) }.onFailure { e -> e.message?.let(graph::toast) } }
+                    graph.scope.launch { runCatching { graph.cloud.completeGoogle(url) }.onFailure { e -> e.userMessage()?.let(graph::toast) } }
                 }
             }
             return

@@ -1,5 +1,7 @@
 package app.nocturne.player
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.data.isPodcast
 import app.nocturne.FileStore
 import app.nocturne.data.Feature
@@ -885,8 +887,8 @@ class PlayerController(
         scope.launch(start = kotlinx.coroutines.CoroutineStart.ATOMIC) {
             try {
                 runCatching { e.command(op, ms, vol) }.onFailure { x ->
-                    if (x is kotlinx.coroutines.CancellationException) return@onFailure
-                    if (op != "vol") x.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
+                    if (x.isCancellation()) return@onFailure
+                    if (op != "vol") x.userMessage()?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
                     if (op == "play" && key != null && key == extKey) playHere()
                 }
             } finally {
@@ -1421,7 +1423,7 @@ class PlayerController(
                         if (settings.value.autoplayRadio && s.repeat == RepeatMode.OFF && s.index >= s.queue.lastIndex - 1) fetchRadio(track, replace = false)
                         return@launch
                     }
-                    started.exceptionOrNull()?.message?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
+                    started.exceptionOrNull()?.userMessage()?.let { m -> if (m != extNoticed) { extNoticed = m; notify(m) } }
                 }
                 // vocal remover: prefer an official instrumental (bounded wait; the lookup finishes and caches anyway)
                 // the original resolves meanwhile, so a miss doesn't add the lookup time on top
@@ -1654,7 +1656,7 @@ class PlayerController(
             app.nocturne.data.Errors.playbackFailed(track?.title.orEmpty(), error.message.toString())
             // the media is dead: play reloads it from here instead of poking it
             loadedKey = null
-            _state.update { it.copy(isBuffering = false, isPlaying = false, positionMs = pos, error = app.nocturne.i18n.t("Playback error: %s", error.message)) }
+            _state.update { it.copy(isBuffering = false, isPlaying = false, positionMs = pos, error = app.nocturne.i18n.t("Playback error: %s", error.userMessage() ?: app.nocturne.data.NetErrors.message(error))) }
             // it never got going: treat it like a song that can't load. Mid-song (network gone) it waits for the user.
             if (track != null && pos < 5000) skipFailed(track, gen0, !userPaused)
         }

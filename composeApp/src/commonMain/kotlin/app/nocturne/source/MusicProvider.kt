@@ -44,6 +44,9 @@ enum class Rating { LIKE, DISLIKE, NONE }
 
 open class SourceUnavailableException(message: String) : Exception(message)
 
+/** The song isn't (or is no longer) in that playlist: for a removal, that's the wanted outcome. */
+class NotInPlaylistException : SourceUnavailableException("Track not found in this playlist")
+
 /** Spotify said no to the whole app (account not in User Management), not just to one call. */
 class SpotifyBlocked(message: String) : SourceUnavailableException(message)
 

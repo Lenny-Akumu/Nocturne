@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -155,6 +156,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                     if (app.nocturne.data.OfflinePages.keeps(ref)) graph.scope.launch(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.save(fresh, ref) }
                 }
                 .onFailure { e ->
+                    if (e.isCancellation()) throw e
                     val saved = page ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { app.nocturne.data.OfflinePages.load(ref) }
                     if (saved != null) { page = saved; offline = true; staleLists += ref.key }
                     else error = app.nocturne.data.NetErrors.message(e)
@@ -166,7 +168,8 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val sortable = ref.type != CollectionType.ARTIST
     val sortMode = if (sortable) settings.playlistSort[ref.key] ?: "custom" else "custom"
     val downloaded by graph.downloads.items.collectAsState()
-    val raw = (localPage ?: page)?.let { pg ->
+    val removedHere = graph.remotePlaylists.hidden.collectAsState().value[ref.key]
+    val raw = (localPage ?: page?.let { pg -> if (removedHere.isNullOrEmpty()) pg else pg.copy(tracks = pg.tracks.filter { it.key !in removedHere }) })?.let { pg ->
         // no connection: play what's on the device, in the playlist's own order
         if (!offline) pg else pg.tracks.filter { it.key in downloaded }.takeIf { it.isNotEmpty() }?.let { pg.copy(tracks = it) } ?: pg
     }
@@ -675,7 +678,7 @@ private fun removeMany(tracks: List<app.nocturne.model.Track>, ctx: TrackMenuCon
             g.toast(t("Removed %s songs", tracks.size)) { g.library.reorderPlaylist(ctx.playlistId, before) }
         }
         ctx.remotePlaylist != null -> {
-            tracks.forEach { g.remotePlaylists.remove(ctx.remotePlaylist, it) }
+            if (tracks.mapNotNull { g.remotePlaylists.remove(ctx.remotePlaylist, it) }.isEmpty()) return
             g.toast(t("Removed %s songs", tracks.size)) { g.remotePlaylists.add(ctx.remotePlaylist, tracks) }
         }
         ctx.inLiked -> {

@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -196,8 +198,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
                     providers.map { p ->
                         async {
                             try { p.search(query, s.filter) } catch (e: Throwable) {
-                                if (e is kotlinx.coroutines.CancellationException) throw e
-                                errs += "${p.source.label}: ${e.message}"; emptyList()
+                                if (e.isCancellation()) throw e
+                                errs += app.nocturne.data.NetErrors.labeled(p.source.label, e); emptyList()
                             }
                         }
                     }.awaitAll()
@@ -209,8 +211,8 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 if (merged.isEmpty() && errs.isNotEmpty()) s.error = errs.joinToString("\n")
             }
         } catch (e: Throwable) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            s.error = e.message ?: t("Search failed")
+            if (e.isCancellation()) throw e
+            s.error = e.userMessage() ?: t("Search failed")
         }
         s.loading = false
     }

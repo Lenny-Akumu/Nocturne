@@ -4,6 +4,8 @@ import app.nocturne.AppGraph
 import app.nocturne.FileStore
 import app.nocturne.PlatformKind
 import app.nocturne.data.SecureStore
+import app.nocturne.data.isCancellation
+import app.nocturne.data.userMessage
 import app.nocturne.data.Sync
 import app.nocturne.data.SyncBundle
 import app.nocturne.deviceName
@@ -269,7 +271,7 @@ class DeviceSync(private val graph: AppGraph, private val scope: CoroutineScope)
         if (target != null) scope.launch {
             runCatching { Sync.send(graph, target) }
                 .onSuccess { graph.toast(t("Sent! Your PC is signed in now.")) }
-                .onFailure { if (!joined) graph.toast(it.message ?: "Failed") }
+                .onFailure { if (!joined && !it.isCancellation()) graph.toast(it.userMessage() ?: t("Failed")) }
         }
         if (joined) graph.toast(t("Paired. Your devices will appear in a moment."))
     }

@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -80,7 +82,7 @@ fun CloudAccountCard() {
     fun run(block: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
-            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message ?: t("Sign-in failed") } finally { busy = false }
+            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { if (e.isCancellation()) throw e; error = e.userMessage() ?: t("Sign-in failed") } finally { busy = false }
         }
     }
 
@@ -200,7 +202,7 @@ private fun EmailSignInDialog(onDismiss: () -> Unit) {
     fun go(block: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
-            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { error = e.message } finally { busy = false }
+            try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { if (e.isCancellation()) throw e; error = e.userMessage() } finally { busy = false }
         }
     }
     fun verify() = go { graph.cloud.verifyCode(address, digits); onDismiss() }

@@ -174,7 +174,8 @@ fun removeInContext(track: Track, ctx: TrackMenuContext) {
         }
         ctx.remotePlaylist != null -> {
             val ref = ctx.remotePlaylist
-            g.remotePlaylists.remove(ref, track)
+            // already on its way out (a second swipe before the list reloads)
+            if (g.remotePlaylists.remove(ref, track) == null) return
             g.toast(t("Removed from %s", ref.title)) { g.remotePlaylists.add(ref, listOf(track)) }
         }
         ctx.inLiked -> {

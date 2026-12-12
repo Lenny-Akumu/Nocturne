@@ -1,5 +1,7 @@
 package app.nocturne.ui
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -204,7 +206,7 @@ fun DevicesSettings() {
             FilledTonalButton(onClick = { addOpen = true }) { Text(t("Add a device")) }
             if (scanner != null) OutlinedButton(onClick = {
                 scope.launch {
-                    val text = runCatching { scanner() }.getOrElse { message = it.message ?: t("Scanner unavailable"); return@launch } ?: return@launch
+                    val text = runCatching { scanner() }.getOrElse { if (it.isCancellation()) throw it; message = it.userMessage() ?: t("Scanner unavailable"); return@launch } ?: return@launch
                     message = if (sync.joinLink(text)) t("Paired. Your devices will appear in a moment.") else t("This isn't a Nocturne pairing code")
                 }
             }) { Text(t("Scan QR code")) }

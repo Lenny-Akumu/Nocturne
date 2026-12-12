@@ -107,7 +107,7 @@ class Downloads(
             }
             _items.update { it + (track.key to DownloadEntry(track, path, bytes)) }
             saver.schedule()
-        }.onFailure { e -> _errors.update { it + (track.key to (e.message ?: "Download failed")) } }
+        }.onFailure { e -> if (!e.isCancellation()) _errors.update { it + (track.key to (e.userMessage() ?: "Download failed")) } }
         _progress.update { it - track.key }
     }
 
@@ -145,7 +145,7 @@ class Downloads(
                 }
                 val where = try { exportAudio(track, file, ext) } finally { if (temp && ext != "keep") runCatching { deleteFile(file) } }
                 if (where != null) toast(app.nocturne.i18n.t("Saved: %s", where))
-            }.onFailure { e -> toast(app.nocturne.i18n.t("Couldn't save the file") + ": " + (e.message ?: "")) }
+            }.onFailure { e -> e.userMessage()?.let { toast(app.nocturne.i18n.t("Couldn't save the file") + ": " + it) } }
         }
     }
 

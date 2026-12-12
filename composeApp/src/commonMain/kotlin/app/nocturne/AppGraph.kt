@@ -4,6 +4,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withTimeout
 import app.nocturne.data.AccountsStore
 import app.nocturne.data.has
+import app.nocturne.data.isCancellation
 import app.nocturne.data.Library
 import app.nocturne.data.SettingsStore
 import app.nocturne.data.Updater
@@ -107,8 +108,15 @@ class AppGraph(val engine: AudioEngine) {
     // Short auto-dismissing notice on the app snackbar.
     val undoAction = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, () -> Unit>?>(null)
 
+    private val toastGate = app.nocturne.data.ToastGate()
+
     fun toast(msg: String, undo: (() -> Unit)? = null) {
-        app.nocturne.data.AppLog.i("toast", msg)
+        // a coroutine's cancel text is never news to a person
+        if (msg.isBlank() || app.nocturne.data.NetErrors.looksCancelled(msg)) return
+        val fresh = toastGate.allow(msg, app.nocturne.nowMillis(), onScreen = player.state.value.error == msg)
+        // the same text again: keep the one on screen, but the newest undo wins
+        if (!fresh && undo == null) return
+        if (fresh) app.nocturne.data.AppLog.i("toast", msg)
         undoAction.value = undo?.let { msg to it }
         player.showMessage(msg)
         toastJob?.cancel()
@@ -416,18 +424,40 @@ class AppGraph(val engine: AudioEngine) {
             navigator.push(app.nocturne.ui.Screen.Collection(app.nocturne.model.CollectionRef(id, source, type, name)))
             return
         }
+        val clean = name.trim()
+        // a search is already on its way: more taps would only stack more of the same
+        if (clean.isEmpty() || artistLookup != null) return
+        artistLookup = clean
         scope.launch {
-            val clean = name.trim()
-            val sources = listOf(source, Source.YOUTUBE_MUSIC).distinct().filter { it != Source.LOCAL && it in settings.value.enabledSources }
-            val ref = sources.firstNotNullOfOrNull { src ->
-                runCatching { provider(src).search(clean, app.nocturne.model.SearchFilter.ARTISTS) }.getOrNull()
-                    ?.mapNotNull { (it as? MediaEntry.Collection)?.ref?.takeIf { r -> r.type == type } }
-                    ?.let { list -> list.firstOrNull { it.title.equals(clean, true) } ?: list.firstOrNull() }
+            try {
+                // the song's own service and YouTube Music first, then whatever else is on (a local
+                // file with YouTube Music turned off still finds its artist)
+                val sources = (listOf(source, Source.YOUTUBE_MUSIC) + settings.value.enabledSources).distinct()
+                    .filter { it != Source.LOCAL && it in settings.value.enabledSources }
+                var failure: Throwable? = null
+                val ref = sources.firstNotNullOfOrNull { src ->
+                    try {
+                        provider(src).search(clean, app.nocturne.model.SearchFilter.ARTISTS)
+                            .mapNotNull { (it as? MediaEntry.Collection)?.ref?.takeIf { r -> r.type == type } }
+                            .let { list -> list.firstOrNull { it.title.equals(clean, true) } ?: list.firstOrNull() }
+                    } catch (e: Exception) {
+                        if (e.isCancellation()) throw e
+                        failure = failure ?: e
+                        null
+                    }
+                }
+                when {
+                    ref != null -> navigator.push(app.nocturne.ui.Screen.Collection(ref))
+                    // no connection isn't "no such artist"
+                    failure?.let { app.nocturne.data.NetErrors.unreachable(it) } == true -> toast(app.nocturne.data.NetErrors.message(failure!!))
+                    else -> toast(app.nocturne.i18n.t("Couldn't find this artist"))
+                }
+            } finally {
+                artistLookup = null
             }
-            if (ref != null) navigator.push(app.nocturne.ui.Screen.Collection(ref))
-            else toast(app.nocturne.i18n.t("Couldn't find this artist"))
         }
     }
+    private var artistLookup: String? = null
 
     suspend fun openUrl(url: String): MediaEntry? {
         val u = app.nocturne.data.NocturneLinks.target(url) ?: url

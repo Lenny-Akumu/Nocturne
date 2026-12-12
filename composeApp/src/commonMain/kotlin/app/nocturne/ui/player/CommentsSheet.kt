@@ -1,5 +1,7 @@
 package app.nocturne.ui.player
 
+import app.nocturne.data.userMessage
+import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -150,7 +152,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                 p.count?.let { count = it }
                 p.createParams?.let { createParams = it }
                 if (comments.isEmpty() || reset) reveal()
-            }.onFailure { error = it }
+            }.onFailure { if (!it.isCancellation()) error = it }
             loading = false
         }
     }
@@ -213,7 +215,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
         scope.launch {
             runCatching { withContext(Dispatchers.Default) { api.likeComment(c, !was) } }
                 .onSuccess { graph.forgetComments(videoId) }
-                .onFailure { likedNow[c.id] = was; notice = it.message ?: t("Couldn't like this comment") }
+                .onFailure { likedNow[c.id] = was; if (!it.isCancellation()) notice = it.userMessage() ?: t("Couldn't like this comment") }
             liking -= c.id
         }
     }
@@ -242,7 +244,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     replyTo = null
                     graph.forgetComments(videoId)
                 }
-                .onFailure { notice = it.message ?: t("Couldn't post the comment") }
+                .onFailure { if (!it.isCancellation()) notice = it.userMessage() ?: t("Couldn't post the comment") }
             sending = false
         }
     }
@@ -286,7 +288,7 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     comments.isEmpty() && err is CommentsDisabledException -> MessageBox(Icons.Rounded.ChatBubbleOutline, "Comments are turned off")
                     // the real reason, so a screenshot tells what broke
                     comments.isEmpty() && err != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                        MessageBox(Icons.Rounded.ErrorOutline, "Couldn't load comments", message = (err.message ?: err::class.simpleName)?.take(160), actionLabel = "Retry", onAction = { attempt++ })
+                        MessageBox(Icons.Rounded.ErrorOutline, "Couldn't load comments", message = (if (err.isCancellation()) null else err.message ?: err::class.simpleName)?.take(160), actionLabel = "Retry", onAction = { attempt++ })
                         if (!soundcloud) OpenOnYouTube(videoId)
                     }
                     comments.isEmpty() -> MessageBox(Icons.Rounded.ChatBubbleOutline, "No comments yet")
