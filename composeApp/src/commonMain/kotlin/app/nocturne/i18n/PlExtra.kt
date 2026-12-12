@@ -776,6 +776,8 @@ internal object PlExtra {
         "Candy cane" to "Laska cukrowa",
         "Aurora night" to "Noc zorzy",
         "Bauble" to "Bombka",
+        "Required update" to "Wymagana aktualizacja",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Ta wersja Nocturne nie jest już obsługiwana. Zaktualizuj, aby dalej słuchać.",
         "Santa's laugh (winter icons)" to "Śmiech Mikołaja (zimowe ikony)",
         "Standard chime" to "Standardowy dźwięk",
         "Recap" to "Podsumowanie",

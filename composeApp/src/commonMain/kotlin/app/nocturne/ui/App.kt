@@ -222,6 +222,7 @@ fun App(backdrop: Boolean = false) {
                         ),
                     ) {
                         TrackMenuHost { AppScaffold() }
+                        MandatoryUpdate()
                         // window buttons float over the content, like a Windows 11 app
                         WindowChrome.bar?.invoke()
                         UpdateBanner(Modifier.align(Alignment.TopCenter))

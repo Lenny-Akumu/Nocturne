@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
 
-data class UpdateInfo(val version: String, val notes: String, val url: String, val fileName: String, val size: Long, val patchUrl: String? = null)
+data class UpdateInfo(val version: String, val notes: String, val url: String, val fileName: String, val size: Long, val patchUrl: String? = null, val mandatory: Boolean = false)
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -55,7 +55,9 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
         val release = json.parseToJsonElement(response.bodyAsText())
         val version = release.path("tag_name").str?.removePrefix("v") ?: return null
         if (compare(version, BuildInfo.VERSION) <= 0) return null
-        if (!manual && settings.value.skippedVersion == version) return null
+        val body = release.path("body").str.orEmpty()
+        val mandatory = mustUpdate(body, BuildInfo.VERSION)
+        if (!manual && !mandatory && settings.value.skippedVersion == version) return null
         val asset = release.path("assets").arr.orEmpty().firstOrNull { a ->
             val name = a.path("name").str.orEmpty()
             isUpdateAsset(name)
@@ -67,11 +69,12 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
         }
         val info = UpdateInfo(
             version = version,
-            notes = release.path("body").str.orEmpty(),
+            notes = body.replace(MIN_VERSION, "").trim(),
             url = asset.path("browser_download_url").str ?: return null,
             fileName = asset.path("name").str ?: "Nocturne-update",
             size = asset.path("size").num ?: 0,
             patchUrl = patchList,
+            mandatory = mandatory,
         )
         val wasIdle = _state.value is UpdateState.Idle
         _state.value = UpdateState.Available(info)
@@ -108,15 +111,30 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
     }
 
     fun later() {
+        if (info()?.mandatory == true) return
         _state.value = UpdateState.Idle
     }
 
+    private fun info() = when (val s = _state.value) {
+        is UpdateState.Available -> s.info
+        is UpdateState.Downloading -> s.info
+        is UpdateState.Failed -> s.info
+        UpdateState.Idle -> null
+    }
+
     fun skip(info: UpdateInfo) {
+        if (info.mandatory) return
         settings.update { it.copy(skippedVersion = info.version) }
         _state.value = UpdateState.Idle
     }
 
     companion object {
+        // set from packaging/min_version by release_notes.py
+        private val MIN_VERSION = Regex("<!--\\s*min-version:\\s*([0-9][0-9.\\-]*)\\s*-->")
+
+        fun mustUpdate(body: String, current: String): Boolean =
+            MIN_VERSION.find(body)?.groupValues?.get(1)?.let { compare(current, it) < 0 } ?: false
+
         fun compare(a: String, b: String): Int {
             val pa = a.split('.', '-').map { it.toIntOrNull() ?: 0 }
             val pb = b.split('.', '-').map { it.toIntOrNull() ?: 0 }

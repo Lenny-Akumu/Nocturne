@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.1",
+        en = listOf("Songs fail to play far less often: a fresh link, another format, then another service", "SoundCloud songs without a stream play from YouTube Music", "Full songs instead of 30-second previews", "Android: headphone and lock screen buttons no longer crash the player", "Removing songs from big playlists works, no repeated messages"),
+        uk = listOf("Пісні значно рідше не грають: свіже посилання, інший формат, потім інший сервіс", "Пісні з SoundCloud без потоку грають з YouTube Music", "Повні пісні замість 30-секундних прев'ю", "Android: кнопки навушників і екрана блокування більше не валять плеєр", "Видалення з великих плейлистів працює, без повторних повідомлень"),
+    ),
+    ChangelogEntry(
         "2.1.0",
         en = listOf("Apple Music and Deezer", "Friends, chat and music DNA", "Gapless playback and even loudness", "Faster start, keep pitch at any speed", "Smarter shuffle and radio mixes", "Switch a song's source in the player", "Offline playlists", "Quick menu and folded achievements", "Hide Podcasts and Radio", "Design for each device", "Crash and network fixes", "Update Nocturne on all your devices"),
         uk = listOf("Apple Music і Deezer", "Друзі, чат і музична ДНК", "Без пауз між треками й рівна гучність", "Швидший старт, тон не змінюється зі швидкістю", "Розумніший шафл і радіо-мікси", "Перемикач джерела пісні в плеєрі", "Офлайн-плейлисти", "Швидке меню й згорнуті досягнення", "Можна сховати Подкасти й Радіо", "Дизайн під кожен пристрій", "Виправлення вильотів і мережі", "Онови Nocturne на всіх пристроях"),

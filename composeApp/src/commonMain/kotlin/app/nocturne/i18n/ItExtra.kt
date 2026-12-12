@@ -776,6 +776,8 @@ internal object ItExtra {
         "Candy cane" to "Bastoncino di zucchero",
         "Aurora night" to "Notte d'aurora",
         "Bauble" to "Pallina di Natale",
+        "Required update" to "Aggiornamento obbligatorio",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Questa versione di Nocturne non è più supportata. Aggiorna per continuare ad ascoltare.",
         "Santa's laugh (winter icons)" to "Risata di Babbo Natale (icone invernali)",
         "Standard chime" to "Suono standard",
         "Recap" to "Riepilogo",

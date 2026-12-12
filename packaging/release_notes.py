@@ -28,5 +28,12 @@ lines = [f"## What's new in {version}", ''] + [f'- {x}' for x in items]
 lines += ['', '### macOS', '', "Nocturne isn't signed by Apple. If macOS says it's damaged or can't be opened, run this once in Terminal:", '', '```', 'xattr -cr /Applications/Nocturne.app', '```']
 if len(sys.argv) > 4 and sys.argv[4]:
     lines += ['', f'**Full changelog**: https://github.com/{sys.argv[3]}/compare/{sys.argv[4]}...v{version}']
+# packaging/min_version: builds below it must update (a popup with no Skip). Empty = a normal update.
+try:
+    min_version = open('packaging/min_version', encoding='utf-8').read().strip()
+except FileNotFoundError:
+    min_version = ''
+if min_version:
+    lines += ['', f'<!-- min-version: {min_version} -->']
 open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 print('\n'.join(lines))

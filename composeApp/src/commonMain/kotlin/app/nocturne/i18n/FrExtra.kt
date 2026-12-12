@@ -776,6 +776,8 @@ internal object FrExtra {
         "Candy cane" to "Sucre d'orge",
         "Aurora night" to "Nuit boréale",
         "Bauble" to "Boule de Noël",
+        "Required update" to "Mise à jour obligatoire",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Cette version de Nocturne n'est plus prise en charge. Mets à jour pour continuer à écouter.",
         "Santa's laugh (winter icons)" to "Rire du Père Noël (icônes d'hiver)",
         "Standard chime" to "Carillon standard",
         "Recap" to "Bilan",

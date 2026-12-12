@@ -776,6 +776,8 @@ internal object KoExtra {
         "Candy cane" to "캔디 케인",
         "Aurora night" to "오로라의 밤",
         "Bauble" to "트리 장식볼",
+        "Required update" to "필수 업데이트",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "이 버전의 Nocturne은 더 이상 지원되지 않아요. 계속 들으려면 업데이트하세요.",
         "Santa's laugh (winter icons)" to "산타 웃음소리 (겨울 아이콘)",
         "Standard chime" to "기본 차임",
         "Recap" to "리캡",

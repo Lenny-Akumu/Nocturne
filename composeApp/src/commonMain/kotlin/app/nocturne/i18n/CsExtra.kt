@@ -776,6 +776,8 @@ internal object CsExtra {
         "Candy cane" to "Lízátko",
         "Aurora night" to "Noc polární záře",
         "Bauble" to "Vánoční ozdoba",
+        "Required update" to "Povinná aktualizace",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Tato verze Nocturne už není podporována. Aktualizuj, abys mohl dál poslouchat.",
         "Santa's laugh (winter icons)" to "Santův smích (zimní ikony)",
         "Standard chime" to "Standardní zvonění",
         "Recap" to "Rekapitulace",

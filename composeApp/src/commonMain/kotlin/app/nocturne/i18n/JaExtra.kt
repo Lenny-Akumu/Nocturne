@@ -776,6 +776,8 @@ internal object JaExtra {
         "Candy cane" to "キャンディケーン",
         "Aurora night" to "オーロラの夜",
         "Bauble" to "オーナメントボール",
+        "Required update" to "必須アップデート",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "このバージョンの Nocturne はサポートが終了しました。引き続き聴くにはアップデートしてください。",
         "Santa's laugh (winter icons)" to "サンタの笑い声（冬のアイコン）",
         "Standard chime" to "標準のチャイム",
         "Recap" to "まとめ",

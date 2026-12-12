@@ -776,6 +776,8 @@ internal object TrExtra {
         "Candy cane" to "Baston şeker",
         "Aurora night" to "Kutup ışığı gecesi",
         "Bauble" to "Yılbaşı topu",
+        "Required update" to "Zorunlu güncelleme",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Nocturne'un bu sürümü artık desteklenmiyor. Dinlemeye devam etmek için güncelle.",
         "Santa's laugh (winter icons)" to "Noel Baba kahkahası (kış simgeleri)",
         "Standard chime" to "Standart zil",
         "Recap" to "Özet",

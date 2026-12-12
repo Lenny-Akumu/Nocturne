@@ -776,6 +776,8 @@ internal object EsExtra {
         "Candy cane" to "Bastón de caramelo",
         "Aurora night" to "Noche de aurora",
         "Bauble" to "Bola de Navidad",
+        "Required update" to "Actualización obligatoria",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Esta versión de Nocturne ya no es compatible. Actualiza para seguir escuchando.",
         "Santa's laugh (winter icons)" to "Risa de Papá Noel (iconos de invierno)",
         "Standard chime" to "Sonido estándar",
         "Recap" to "Resumen",

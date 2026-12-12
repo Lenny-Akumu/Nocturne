@@ -776,6 +776,8 @@ internal object ZhExtra {
         "Candy cane" to "拐杖糖",
         "Aurora night" to "极光之夜",
         "Bauble" to "圣诞彩球",
+        "Required update" to "必须更新",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "此版本的 Nocturne 已不再受支持。请更新以继续收听。",
         "Santa's laugh (winter icons)" to "圣诞老人的笑声（冬季图标）",
         "Standard chime" to "标准铃声",
         "Recap" to "回顾",

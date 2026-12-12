@@ -1598,6 +1598,8 @@ internal object Uk {
         "Top albums on Deezer" to "Топ альбомів на Deezer",
         "Popular playlists on Deezer" to "Популярні плейлисти на Deezer",
         "%s fans" to "%s фанів",
+        "Required update" to "Обов'язкове оновлення",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Ця версія Nocturne більше не підтримується. Онови, щоб слухати далі.",
         "Changing the speed doesn't change the notes (Slowed and Nightcore keep their sound)" to "Зміна швидкості не змінює висоту нот (Slowed і Nightcore звучать як завжди)",
         "All downloaded songs" to "Усі завантажені пісні",
         "Playlists and albums" to "Плейлисти й альбоми",

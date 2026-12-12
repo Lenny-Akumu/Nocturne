@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,7 +75,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         UpdateState.Idle -> null
     }
     AnimatedVisibility(
-        visible = info != null,
+        visible = info != null && !info.mandatory,
         enter = slideInVertically { -it } + fadeIn(),
         exit = slideOutVertically { -it } + fadeOut(),
         modifier = modifier.statusBarsPadding().padding(12.dp),
@@ -138,6 +141,73 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                             Button(onClick = { scope.launch { updater.install(i) } }) {
                                 Text(t(if (s is UpdateState.Failed) "Retry" else "Update"), maxLines = 1, softWrap = false)
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A release marked with min-version above this build: no Skip, no Later, nothing behind it can be tapped. */
+@Composable
+fun MandatoryUpdate() {
+    val updater = AppGraph.instance.updater
+    val state by updater.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val i = when (val s = state) {
+        is UpdateState.Available -> s.info
+        is UpdateState.Downloading -> s.info
+        is UpdateState.Failed -> s.info
+        UpdateState.Idle -> null
+    }?.takeIf { it.mandatory } ?: return
+    androidx.compose.runtime.LaunchedEffect(i.version) { runCatching { AppGraph.instance.player.pause() } }
+    Box(
+        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+        contentAlignment = Alignment.Center,
+    ) {
+        Card(
+            modifier = Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+        ) {
+            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(56.dp).clip(pxCircle).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Spacer(Modifier.size(16.dp))
+                Text(t("Required update"), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    t("This version of Nocturne is no longer supported. Update to keep listening."),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    "${BuildInfo.VERSION} → ${i.version}" + (if (i.size > 0) " • ${mb(i.size)} MB" else ""),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Spacer(Modifier.size(20.dp))
+                when (val s = state) {
+                    is UpdateState.Downloading -> {
+                        LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth(), strokeCap = StrokeCap.Round)
+                        Text(
+                            t("Downloading… %s%", (s.progress * 100).toInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    else -> {
+                        (s as? UpdateState.Failed)?.let {
+                            Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 8.dp))
+                        }
+                        Button(onClick = { scope.launch { updater.install(i) } }, modifier = Modifier.fillMaxWidth()) {
+                            Text(t(if (s is UpdateState.Failed) "Retry" else "Update"), maxLines = 1)
                         }
                     }
                 }

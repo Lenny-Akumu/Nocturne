@@ -776,6 +776,8 @@ internal object DeExtra {
         "Candy cane" to "Zuckerstange",
         "Aurora night" to "Polarlichtnacht",
         "Bauble" to "Christbaumkugel",
+        "Required update" to "Pflicht-Update",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Diese Nocturne-Version wird nicht mehr unterstützt. Aktualisiere, um weiterzuhören.",
         "Santa's laugh (winter icons)" to "Santas Lachen (Wintersymbole)",
         "Standard chime" to "Standardton",
         "Recap" to "Rückblick",

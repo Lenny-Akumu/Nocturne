@@ -776,6 +776,8 @@ internal object PtExtra {
         "Candy cane" to "Bengala doce",
         "Aurora night" to "Noite de aurora",
         "Bauble" to "Bola de Natal",
+        "Required update" to "Atualização obrigatória",
+        "This version of Nocturne is no longer supported. Update to keep listening." to "Esta versão do Nocturne não é mais suportada. Atualize para continuar ouvindo.",
         "Santa's laugh (winter icons)" to "Risada do Papai Noel (ícones de inverno)",
         "Standard chime" to "Toque padrão",
         "Recap" to "Retrospectiva",
