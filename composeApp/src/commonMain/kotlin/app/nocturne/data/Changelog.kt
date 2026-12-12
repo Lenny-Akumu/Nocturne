@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.0",
+        en = listOf("Apple Music and Deezer", "Friends, chat and music DNA", "Gapless playback and even loudness", "Faster start, keep pitch at any speed", "Smarter shuffle and radio mixes", "Switch a song's source in the player", "Offline playlists", "Quick menu and folded achievements", "Hide Podcasts and Radio", "Design for each device", "Crash and network fixes", "Update Nocturne on all your devices"),
+        uk = listOf("Apple Music і Deezer", "Друзі, чат і музична ДНК", "Без пауз між треками й рівна гучність", "Швидший старт, тон не змінюється зі швидкістю", "Розумніший шафл і радіо-мікси", "Перемикач джерела пісні в плеєрі", "Офлайн-плейлисти", "Швидке меню й згорнуті досягнення", "Можна сховати Подкасти й Радіо", "Дизайн під кожен пристрій", "Виправлення вильотів і мережі", "Онови Nocturne на всіх пристроях"),
+    ),
+    ChangelogEntry(
         "2.0.2",
         en = listOf("YouTube comments: likes, replies and your own comments", "New Versions: Slower, Original, Faster", "Vibe pad reset and genres from your likes", "Mixes carousel in every design", "Lyrics for sped up and slowed songs", "Crash and bug fixes"),
         uk = listOf("Коментарі YouTube: лайки, відповіді та свої коментарі", "Нові «Версії»: Slower, Original, Faster", "Скидання Пульта і жанри з твоїх лайків", "Карусель міксів у кожному оформленні", "Лірика для прискорених і сповільнених треків", "Виправлення вильотів і багів"),
