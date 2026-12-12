@@ -99,6 +99,11 @@ enum class LibraryTab(val label: String) { ONLINE("Accounts"), SONGS("Liked"), P
 fun libraryTabs(order: List<String>): List<LibraryTab> =
     (order.mapNotNull { n -> LibraryTab.entries.firstOrNull { it.name == n } } + LibraryTab.entries).distinct()
 
+/** The tabs Library shows: Podcasts / Radio drop out when they're switched off app-wide. */
+fun libraryTabs(s: app.nocturne.data.Settings): List<LibraryTab> = libraryTabs(s.libraryTabs).filterNot {
+    (it == LibraryTab.PODCASTS && s.hidePodcasts) || (it == LibraryTab.RADIO && s.hideRadio)
+}
+
 val LikedRef = CollectionRef("liked", Source.YOUTUBE_MUSIC, CollectionType.LOCAL, "Liked songs")
 
 @Composable
@@ -106,7 +111,7 @@ fun LibraryScreen(contentPadding: PaddingValues) {
     val graph = AppGraph.instance
     val library by graph.library.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
-    val tabs = libraryTabs(settings.libraryTabs)
+    val tabs = libraryTabs(settings)
     // nothing signed in: open on what's already here instead of an empty Accounts page
     var tab by rememberSaveable { mutableStateOf(tabs.first().let { f -> if (f == LibraryTab.ONLINE && graph.enabledProviders().none { it.isSignedIn }) tabs.firstOrNull { it != LibraryTab.ONLINE } ?: f else f }) }
     var creating by remember { mutableStateOf(false) }
@@ -125,10 +130,11 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             IconButton(onClick = { creating = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "New playlist") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(tabs) { lt -> FilterChip(selected = tab == lt, onClick = { tab = lt }, label = { Text(t(lt.label)) }) }
+            items(tabs) { lt -> FilterChip(selected = tab == lt || (tab !in tabs && lt == tabs.first()), onClick = { tab = lt }, label = { Text(t(lt.label)) }) }
         }
         val bottom = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)
-        when (tab) {
+        // the open tab may just have been switched off in Settings
+        when (if (tab in tabs) tab else tabs.first()) {
             LibraryTab.ONLINE -> OnlineLibrary(bottom)
             LibraryTab.SONGS -> TrackList(library.liked, t("Liked songs"), bottom, Icons.Rounded.FavoriteBorder, "No liked songs yet", "Tap the heart in the player to save songs here.")
             LibraryTab.HISTORY -> TrackList(library.history.map { it.track }, t("History"), bottom, Icons.Rounded.History, "Nothing played yet", null,
@@ -231,7 +237,8 @@ private fun TrackList(
                 action()
             }
         }
-        items(tracks.size, key = { tracks[it].key }) { i ->
+        val keys = app.nocturne.ui.components.occurrenceKeys(tracks)
+        items(tracks.size, key = { keys[it] }) { i ->
             TrackRow(tracks[i], onClick = { player.play(tracks, i, title) }, modifier = rowMotion().padding(horizontal = 4.dp), menuContext = TrackMenuContext())
         }
     }
@@ -270,7 +277,7 @@ private fun DownloadedLists(downloaded: Set<String>, mine: List<Pair<CollectionR
     val nav = AppGraph.instance.navigator
     Text(t("Playlists and albums"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 18.dp, top = 4.dp))
     LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        items(lists, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = 132.dp) }
+        items(lists.distinctBy { it.key }, key = { it.key }) { ref -> CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = 132.dp) }
     }
 }
 
@@ -431,7 +438,7 @@ private fun FolderedGrid(refs: List<CollectionRef>, folders: Map<String, List<St
                     IconButton(onClick = { editing = inside }) { Icon(Icons.Rounded.Edit, t("Rename")) }
                 }
             }
-            val list = folders[inside].orEmpty().mapNotNull { byKey[it] }
+            val list = folders[inside].orEmpty().mapNotNull { byKey[it] }.distinctBy { it.key }
             if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(t("Empty folder. Hold a playlist to move it here."), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
             }
@@ -446,7 +453,7 @@ private fun FolderedGrid(refs: List<CollectionRef>, folders: Map<String, List<St
             items(folders.keys.toList(), key = { "folder:$it" }) { name ->
                 FolderCard(name, folders[name].orEmpty().mapNotNull { byKey[it] }, onClick = { open = name }, onLongClick = { editing = name })
             }
-            items(refs.filter { it.key !in filed }, key = { it.key }) { ref ->
+            items(refs.filter { it.key !in filed }.distinctBy { it.key }, key = { it.key }) { ref ->
                 CollectionCard(ref, onClick = { nav.push(Screen.Collection(ref)) }, width = null, onLongClick = { moving = ref })
             }
         }

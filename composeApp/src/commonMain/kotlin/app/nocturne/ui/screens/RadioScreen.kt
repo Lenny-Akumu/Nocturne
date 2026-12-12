@@ -106,20 +106,21 @@ fun RadioView(padding: PaddingValues) {
             }
         }
 
-        found?.let { list ->
+        found?.distinctBy { it.id }?.let { list ->
             item { RadioHeader("Results") }
             if (list.isEmpty()) item { MessageBox(Icons.Rounded.Radio, "Nothing found", null) }
             items(list, key = { "f" + it.id }) { st -> StationRow(st, st.id == playingId, settings.radioFavorites.any { it.id == st.id }) { Radio.play(list, list.indexOf(st)) } }
             return@BarLazyColumn
         }
 
-        if (settings.radioFavorites.isNotEmpty()) {
+        val favs = settings.radioFavorites.distinctBy { it.id }
+        if (favs.isNotEmpty()) {
             item { RadioHeader("Favourite stations") }
-            items(settings.radioFavorites, key = { "fav" + it.id }) { st ->
-                StationRow(st, st.id == playingId, true) { Radio.play(settings.radioFavorites, settings.radioFavorites.indexOf(st)) }
+            items(favs, key = { "fav" + it.id }) { st ->
+                StationRow(st, st.id == playingId, true) { Radio.play(favs, favs.indexOf(st)) }
             }
         }
-        val recent = settings.radioRecent.filterNot { r -> settings.radioFavorites.any { it.id == r.id } }.take(6)
+        val recent = settings.radioRecent.distinctBy { it.id }.filterNot { r -> settings.radioFavorites.any { it.id == r.id } }.take(6)
         if (recent.isNotEmpty()) {
             item { RadioHeader("Recently played") }
             items(recent, key = { "rec" + it.id }) { st -> StationRow(st, st.id == playingId, false) { Radio.play(recent, recent.indexOf(st)) } }
@@ -137,7 +138,7 @@ fun RadioView(padding: PaddingValues) {
             list == null -> item { LoadingBox() }
             list.isEmpty() -> item { MessageBox(Icons.Rounded.Radio, "No stations", "Try another country.") }
             else -> {
-                val shown = genre?.let { g -> list.filter { st -> st.tags.split(" · ").any { it.equals(g, ignoreCase = true) } } } ?: list
+                val shown = (genre?.let { g -> list.filter { st -> st.tags.split(" · ").any { it.equals(g, ignoreCase = true) } } } ?: list).distinctBy { it.id }
                 items(shown, key = { "st" + it.id }) { st ->
                     StationRow(st, st.id == playingId, settings.radioFavorites.any { it.id == st.id }) { Radio.play(shown, shown.indexOf(st)) }
                 }

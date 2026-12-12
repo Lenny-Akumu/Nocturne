@@ -35,7 +35,7 @@ object OfflinePages {
     private const val INDEX = "offline_pages.json"
     private const val MAX = 300
     private val json = Json { ignoreUnknownKeys = true }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + Errors.handler)
 
     private val _entries = MutableStateFlow<List<OfflineEntry>>(emptyList())
     /** Most recently opened first. */

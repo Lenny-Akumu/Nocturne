@@ -17,9 +17,12 @@ import androidx.compose.ui.unit.IntOffset
 import app.nocturne.model.Track
 
 /** Stable keys for lists that may hold the same track twice: "key#n" for its n-th copy. */
-fun occurrenceKeys(tracks: List<Track>): List<String> {
+fun occurrenceKeys(tracks: List<Track>): List<String> = occurrenceKeys(tracks) { it.key }
+
+/** Same for anything: lazy lists crash on a repeated key, so the n-th copy gets "#n". */
+fun <T> occurrenceKeys(items: List<T>, key: (T) -> String): List<String> {
     val seen = HashMap<String, Int>()
-    return tracks.map { t -> val n = seen[t.key] ?: 0; seen[t.key] = n + 1; t.key + "#" + n }
+    return items.map { t -> val k = key(t); val n = seen[k] ?: 0; seen[k] = n + 1; "$k#$n" }
 }
 
 /** Removed rows fade away, the rest glide into place. */

@@ -152,6 +152,17 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
             .build()
 
         override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
+
+        // ExoPlayer can report odd buffered positions (live / HLS windows, TIME_UNSET maths) and
+        // BasePlayer's percentage then overflows an Int in Media3's session updates. Keep it sane.
+        override fun getDuration(): Long = super.getDuration().let { if (it == C.TIME_UNSET || it >= 0) it else C.TIME_UNSET }
+        override fun getContentDuration(): Long = super.getContentDuration().let { if (it == C.TIME_UNSET || it >= 0) it else C.TIME_UNSET }
+        override fun getCurrentPosition(): Long = super.getCurrentPosition().coerceAtLeast(0)
+        override fun getContentPosition(): Long = super.getContentPosition().coerceAtLeast(0)
+        override fun getBufferedPosition(): Long = super.getBufferedPosition().coerceAtLeast(0)
+        override fun getContentBufferedPosition(): Long = super.getContentBufferedPosition().coerceAtLeast(0)
+        override fun getTotalBufferedDuration(): Long = super.getTotalBufferedDuration().coerceAtLeast(0)
+        override fun getBufferedPercentage(): Int = bufferedPercent(bufferedPosition, duration)
         override fun hasNextMediaItem() = true
         override fun hasPreviousMediaItem() = true
         override fun setMediaItems(mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long) {

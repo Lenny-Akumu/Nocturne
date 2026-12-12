@@ -98,7 +98,7 @@ fun ProfileScreen(padding: PaddingValues) {
                     listOfNotNull(
                         t("%s min listened", minutes),
                         t("%s liked", library.liked.size),
-                        settings.lastfmUser.takeIf { it.isNotBlank() }?.let { "Last.fm: $it" },
+                        settings.lastfmUser.takeIf { it.isNotBlank() && app.nocturne.data.LastFm.connected }?.let { "Last.fm: $it" },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, textAlign = TextAlign.Center,
                 )

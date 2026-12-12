@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.data.hiddenAudio
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -178,7 +179,7 @@ object WindowChrome {
 fun App(backdrop: Boolean = false) {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
-    androidx.compose.runtime.SideEffect { NavPrefs.order = settings.navOrder; NavPrefs.hidden = settings.navHidden }
+    androidx.compose.runtime.SideEffect { NavPrefs.order = settings.navOrder; NavPrefs.hidden = settings.navHidden + settings.hiddenAudio }
     val wallpaper by app.nocturne.data.AppBackground.state.collectAsState()
     // a custom background makes the chrome translucent the same way a window backdrop does
     val songSeed = app.nocturne.ui.style.material.rememberMaterialSeed(settings)

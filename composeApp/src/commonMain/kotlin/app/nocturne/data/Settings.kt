@@ -70,6 +70,9 @@ data class Settings(
     // side menu (PC) / bottom bar (phone): order by Screen name, and the ones taken out
     val navOrder: List<String> = emptyList(),
     val navHidden: Set<String> = emptySet(),
+    // podcasts / radio taken out everywhere: menus, Library tabs, Home rows, the car
+    val hidePodcasts: Boolean = false,
+    val hideRadio: Boolean = false,
     // PC side menu opened wide: labels and recent playlists
     val sideMenuWide: Boolean = true,
     // Settings → Features: name → on; missing = the feature's default
@@ -298,3 +301,10 @@ class SettingsStore {
 /** Online services in the user's order; ones missing from [order] keep their usual place after it. */
 fun orderedSources(order: List<Source>): List<Source> =
     (order.filter { it.isOnline } + Source.entries.filter { it.isOnline }).distinct()
+
+/** Names of what the user switched off app-wide ("Podcasts", "Radio"), as Screen / tab names spell them. */
+val Settings.hiddenAudio: Set<String> get() = buildSet {
+    if (hidePodcasts) add("Podcasts")
+    if (hideRadio) add("Radio")
+}
+

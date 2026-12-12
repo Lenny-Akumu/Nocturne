@@ -524,7 +524,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.suggestionItems(track
             Text(t("Suggestions"), style = MaterialTheme.typography.headlineSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 6.dp))
         }
     }
-    items(tracks.size, key = { "sg-" + tracks[it].key }) { i ->
+    val sgKeys = app.nocturne.ui.components.occurrenceKeys(tracks)
+    items(tracks.size, key = { "sg-" + sgKeys[it] }) { i ->
         val graph = AppGraph.instance
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { TrackRow(tracks[i], onClick = { graph.player.play(tracks, i, t("Suggestions")) }) }

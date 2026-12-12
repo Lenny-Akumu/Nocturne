@@ -96,6 +96,7 @@ fun main(args: Array<String>) {
         // already running (maybe in the tray): bring that one up instead of starting a second copy
         if (System.getenv("NOCTURNE_SHOT") == null && LinkForwarder.forward(LinkForwarder.SHOW)) exitProcess(0)
     }
+    warmUiState()
     LinkForwarder.listen()
     detectWeakPc()
     app.nocturne.ui.PanelSupport.available = PanelWidget.supported
@@ -115,6 +116,13 @@ fun main(args: Array<String>) {
         reportCrash(t)
         exitProcess(1)
     }
+}
+
+// UI singletons hold Compose state. Created lazily, the first touch could come from a listener
+// thread (global snapshot) while a window is mid-composition: that composition then can't read the
+// state ("created after the snapshot was taken"). Build them here, before any window or thread.
+internal fun warmUiState() {
+    listOf<Any>(MainWindow, app.nocturne.ui.WindowMorph, app.nocturne.ui.FloatingEdit, app.nocturne.ui.Perf, app.nocturne.i18n.I18n)
 }
 
 // old / small PCs start with lighter effects (Settings can still turn them back on)

@@ -49,6 +49,9 @@ object AppLog {
 data class ErrorReport(val title: String, val details: String, val crash: Boolean = false, val sig: String = title)
 
 object Errors {
+    /** For scopes of their own: log and offer a report instead of crashing (cancellation stays quiet). */
+    val handler = kotlinx.coroutines.CoroutineExceptionHandler { _, e -> report(e, "background") }
+
     private const val CRASH = "last_crash.txt"
     private val _pending = MutableStateFlow<ErrorReport?>(null)
     val pending: StateFlow<ErrorReport?> = _pending.asStateFlow()

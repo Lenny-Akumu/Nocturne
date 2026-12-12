@@ -291,7 +291,8 @@ fun CommentsSheet(track: Track, onDismiss: () -> Unit) {
                     }
                     comments.isEmpty() -> MessageBox(Icons.Rounded.ChatBubbleOutline, "No comments yet")
                     else -> BarLazyColumn(Modifier.fillMaxSize(), state = list) {
-                        items(comments, key = { it.id }) { c ->
+                        // the next page can repeat a comment from the last one
+                        items(comments.distinctBy { it.id }, key = { it.id }) { c ->
                             Column {
                                 Item(c, null)
                                 val th = threads[c.id]

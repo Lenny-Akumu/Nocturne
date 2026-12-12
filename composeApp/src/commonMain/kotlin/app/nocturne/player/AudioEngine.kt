@@ -68,3 +68,9 @@ interface AudioEngine {
     fun setPcmTap(tap: ((FloatArray, Int) -> Unit)?) {}
     fun release()
 }
+
+/** Buffered share of the song in 0..100; 0 while the length is unknown (negative, e.g. Media3's TIME_UNSET). */
+fun bufferedPercent(bufferedMs: Long, durationMs: Long): Int {
+    if (durationMs <= 0) return 0
+    return (bufferedMs.coerceIn(0, durationMs).toDouble() / durationMs * 100).toInt().coerceIn(0, 100)
+}

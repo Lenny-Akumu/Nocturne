@@ -114,7 +114,8 @@ fun SmartPlaylistsView(padding: PaddingValues) {
                 Text(describe(o), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
             }
             if (tracks.isEmpty()) item { MessageBox(Icons.Rounded.AutoAwesome, "Nothing matches yet", "Keep listening, or loosen the rules.") }
-            items(tracks.size, key = { tracks[it].key }) { i ->
+            val keys = app.nocturne.ui.components.occurrenceKeys(tracks)
+            items(tracks.size, key = { keys[it] }) { i ->
                 TrackRow(tracks[i], onClick = { graph.player.play(tracks, i, o.name) }, modifier = Modifier.padding(horizontal = 4.dp), menuContext = TrackMenuContext())
             }
         }

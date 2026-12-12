@@ -285,6 +285,10 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             null
         } catch (e: CloudError) {
             if (e.code == "23505") t("This name is taken") else e.message
+        } catch (e: Exception) {
+            // timeouts and dropped connections: say so in the dialog instead of crashing it
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            NetErrors.message(e)
         }
     }
 
@@ -531,7 +535,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             rest(HttpMethod.Get, "cloud?kind=eq.$VAULT&select=data").arr?.firstOrNull()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            return e.message ?: t("Couldn't sync")
+            return NetErrors.message(e)
         }
         row.path("data").str?.let { if (openVault(key, it) == null) return t("Wrong passphrase") }
         saveVaultKey(key, s.userId)
@@ -595,7 +599,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             "backgroundBlur", "lighterEffects", "animatedBackground", "compactLists", "showSourceBadges", "mixDeck",
             "playerBackground", "seekBarStyle", "playerArtworkTint", "playerButtonScale", "playerActionsHeight",
             "playerPanel", "playerPanelOpacity", "playerPanelSize", "showVideo", "videoFullWidth",
-            "lyricsTextSize", "lyricsAlign", "homeHidden", "libraryTabs",
+            "lyricsTextSize", "lyricsAlign", "homeHidden", "libraryTabs", "hidePodcasts", "hideRadio",
         )
 
         private fun b64(bytes: ByteArray) = Base64.UrlSafe.encode(bytes).trimEnd('=')

@@ -1262,7 +1262,7 @@ class PlayerController(
                     hedged(HEDGE_MS) { provider.stream(track, settings.value.audioQuality) }
                 } catch (e: Throwable) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    alternate(track) ?: throw e
+                    alternate(track, e) ?: throw e
                 }
             }.also { inFlight[key] = it }
         return try {
@@ -1273,13 +1273,14 @@ class PlayerController(
         }
     }
 
-    // blocked upload (age gate, region, removed) → same song from another upload or SoundCloud
-    private suspend fun alternate(track: Track): ResolvedStream? {
+    // the chosen copy can't play (Go+ preview, region, age gate, removed, YouTube's bot check):
+    // the same song from another enabled service, only on a confident match
+    private suspend fun alternate(track: Track, error: Throwable): ResolvedStream? {
         val artist = track.artists.firstOrNull()?.name.orEmpty()
         val want = norm(track.title)
         if (want.isEmpty()) return null
         val q = settings.value.audioQuality
-        for (src in listOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD)) {
+        for (src in PlaybackFallback.sources(track.source, error, settings.value.enabledSources)) {
             val p = providers[src] ?: continue
             val found = runCatching { p.search("${track.title} $artist", app.nocturne.model.SearchFilter.SONGS) }.getOrNull().orEmpty()
                 .filterIsInstance<app.nocturne.model.MediaEntry.Song>().map { it.track }
@@ -1287,7 +1288,10 @@ class PlayerController(
                 .filter { track.durationMs <= 0 || it.durationMs <= 0 || kotlin.math.abs(it.durationMs - track.durationMs) < 20_000 }
                 .filter { app.nocturne.source.YouTubeMusicProvider.sure(track.title, track.artists.map { a -> a.name }.ifEmpty { listOf(artist) }, track.durationMs, it) }
                 .sortedByDescending { c -> c.artists.count { norm(it.name).let { a -> a.isNotEmpty() && norm(artist).contains(a) } } }
-            for (c in found.take(4)) runCatching { p.stream(c, q) }.getOrNull()?.let { return it }
+            for (c in found.take(4)) {
+                val s = runCatching { p.stream(c, q) }.getOrNull()?.takeUnless { it.preview } ?: continue
+                return if (PlaybackFallback.standsIn(track.source, src)) s.copy(notice = PlaybackFallback.notice(src, error)) else s
+            }
         }
         return null
     }
@@ -1429,6 +1433,7 @@ class PlayerController(
                 val play = pendingPlay ?: playWhenReady
                 val start = pendingStartMs ?: startAt?.invoke() ?: startMs
                 engine.load(stream, track, start, play)
+                stream.notice?.let { showMessage(it) }
                 audioTrack = if (instStream != null) inst else track
                 setInstrumental(instStream != null)
                 loadedKey = track.key
@@ -1758,3 +1763,32 @@ internal object Gapless {
 
     fun armNow(durationMs: Long, positionMs: Long): Boolean = durationMs > 0 && durationMs - positionMs <= ARM_MS
 }
+
+/** Where to look for a playable copy when the chosen one fails. */
+object PlaybackFallback {
+    // full songs only: Apple Music, Deezer (and Spotify without Connect) are 30 s previews
+    private val FULL = listOf(Source.YOUTUBE_MUSIC, Source.SOUNDCLOUD)
+
+    fun sources(original: Source, error: Throwable, enabled: Set<Source>): List<Source> {
+        // radio, podcasts and files have no "same song elsewhere"
+        if (original == Source.LOCAL) return emptyList()
+        val bot = app.nocturne.data.NetErrors.botCheck(error)
+        val age = app.nocturne.data.NetErrors.ageRestricted(error)
+        return FULL.filter { it in enabled }.filterNot { src ->
+            // never poke at YouTube's checks: a bot wall or an age gate means another service, not another YouTube try
+            src == Source.YOUTUBE_MUSIC && (bot || (age && original == Source.YOUTUBE_MUSIC))
+        }
+    }
+
+    /** Worth a word: Spotify, Apple Music and Deezer songs play from YouTube Music anyway. */
+    fun standsIn(original: Source, via: Source): Boolean {
+        val usual = if (original == Source.SPOTIFY || original == Source.APPLE_MUSIC || original == Source.DEEZER) Source.YOUTUBE_MUSIC else original
+        return via != usual
+    }
+
+    fun notice(via: Source, error: Throwable): String {
+        val played = app.nocturne.i18n.t("Played from %s instead", via.label)
+        return if (app.nocturne.data.NetErrors.botCheck(error)) app.nocturne.data.NetErrors.botCheckMessage() + ". " + played else played
+    }
+}
+

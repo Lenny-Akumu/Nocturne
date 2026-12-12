@@ -16,6 +16,22 @@ object NetErrors {
     /** "YouTube Music: …" once, even when the message already names the service. */
     fun labeled(label: String, e: Throwable): String = message(e).let { if (it.startsWith("$label:")) it else "$label: $it" }
 
+    /** YouTube's "Sign in to confirm you're not a bot" (LOGIN_REQUIRED): it limits this network for a while. */
+    fun botCheck(e: Throwable): Boolean = chain(e).any { x ->
+        val m = x.message.orEmpty().replace('’', '\'')
+        name(x) == "SignInConfirmNotBotException" || m.contains("confirm you're not a bot", ignoreCase = true) ||
+            (m.contains("LOGIN_REQUIRED") && m.contains("bot", ignoreCase = true))
+    }
+
+    /** An age-gated upload. We don't get around those, another service may have the song. */
+    fun ageRestricted(e: Throwable): Boolean = chain(e).any { x ->
+        val m = x.message.orEmpty()
+        name(x) == "AgeRestrictedContentException" || m.contains("age-restricted", ignoreCase = true) ||
+            m.contains("age restricted", ignoreCase = true) || m.contains("confirm your age", ignoreCase = true)
+    }
+
+    fun botCheckMessage() = t("YouTube is temporarily limiting this network. Try again later or use a different network")
+
     /** No network at all (no DNS, no route): retrying right away can't help. */
     fun noNetwork(e: Throwable): Boolean = chain(e).any { name(it) in NO_NETWORK }
 
@@ -62,6 +78,7 @@ object NetErrors {
         }
         val n = name(e)
         val msg = e.message.orEmpty()
+        if (botCheck(e)) return botCheckMessage()
         return when {
             n == "ReCaptchaException" -> t("Too many requests from your network. Try again later or turn off VPN")
             n == "UnknownHostException" || n == "UnresolvedAddressException" ->

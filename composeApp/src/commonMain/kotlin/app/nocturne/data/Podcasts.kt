@@ -23,6 +23,15 @@ import kotlinx.serialization.json.jsonPrimitive
 @Serializable
 data class PodcastSub(val feedUrl: String, val title: String, val author: String = "", val artworkUrl: String? = null)
 
+/** One entry per feed: Apple's search and charts can list the same feed twice. */
+fun List<PodcastSub>.uniqueFeeds(): List<PodcastSub> = distinctBy { it.feedUrl.trim() }
+
+/** Subscribe to [sub], or unsubscribe when it's already there; never leaves a feed in twice. */
+fun List<PodcastSub>.toggled(sub: PodcastSub): List<PodcastSub> {
+    val url = sub.feedUrl.trim()
+    return if (any { it.feedUrl.trim() == url }) filterNot { it.feedUrl.trim() == url } else (this + sub).uniqueFeeds()
+}
+
 data class Episode(val guid: String, val title: String, val url: String, val published: String, val durationMs: Long, val art: String?, val summary: String, val transcript: String? = null)
 
 /** Episodes play as plain audio URLs through the local source. */
@@ -41,7 +50,7 @@ object Podcasts {
             fun s(k: String) = o[k]?.jsonPrimitive?.contentOrNull
             val feed = s("feedUrl") ?: return@mapNotNull null
             PodcastSub(feed, s("collectionName") ?: s("trackName") ?: feed, s("artistName").orEmpty(), s("artworkUrl600") ?: s("artworkUrl100"))
-        }
+        }.uniqueFeeds()
     }.getOrDefault(emptyList())
 
     private val topCache = mutableMapOf<String, List<PodcastSub>>()
@@ -64,7 +73,7 @@ object Podcasts {
                     val feed = s("feedUrl") ?: return@mapNotNull null
                     (s("collectionId") ?: s("trackId")) to PodcastSub(feed, s("collectionName") ?: feed, s("artistName").orEmpty(), s("artworkUrl600") ?: s("artworkUrl100"))
                 }.toMap()
-            ids.mapNotNull { found[it] } // keep chart order
+            ids.mapNotNull { found[it] }.uniqueFeeds() // keep chart order
         }.getOrDefault(emptyList())
         if (list.isNotEmpty()) topCache[cc] = list
         return list

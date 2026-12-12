@@ -1,8 +1,18 @@
 package app.nocturne.player
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.media3.common.Player
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.LibraryResult
@@ -39,12 +49,15 @@ object AutoBrowse {
         val graph = AppGraph.instance
         val lib = graph.library.state.value
         return when (parent) {
-            "root" -> folders.filter { (id, _) -> id != "podcasts" || graph.settings.value.podcasts.isNotEmpty() }
+            "root" -> folders.filter { (id, _) ->
+                val s = graph.settings.value
+                (id != "podcasts" || (s.podcasts.isNotEmpty() && !s.hidePodcasts)) && (id != "radio" || !s.hideRadio)
+            }
                 .map { (id, title) -> folder(id, app.nocturne.i18n.t(title), tracks(id).firstOrNull()?.artworkUrl) }
             "mixes" -> graph.dailyMixes.state.value.mapIndexed { i, m -> folder("mix:$i", m.title, m.tracks.firstOrNull()?.artworkUrl) }
             "playlists" -> lib.playlists.map { folder("pl:${it.id}", it.name, it.tracks.firstOrNull()?.artworkUrl) }
             "smart" -> graph.settings.value.smartPlaylists.map { folder("sp:${it.id}", it.name, tracks("sp:${it.id}").firstOrNull()?.artworkUrl) }
-            "podcasts" -> graph.settings.value.podcasts.map { folder("pod:${it.feedUrl}", it.title, it.artworkUrl) }
+            "podcasts" -> graph.settings.value.podcasts.distinctBy { it.feedUrl }.map { folder("pod:${it.feedUrl}", it.title, it.artworkUrl) }
             else -> {
                 val list = tracks(parent).ifEmpty { if (parent.startsWith("pod:")) podcast(parent) else emptyList() }
                 val shuffle = if (list.size > 2 && !parent.startsWith("pod:")) listOf(shuffleItem(parent)) else emptyList()
@@ -157,6 +170,8 @@ object AutoBrowse {
         .build()
 }
 
+private const val PLACEHOLDER_MS = 10_000L
+
 class PlaybackService : MediaLibraryService() {
     private var session: MediaLibrarySession? = null
 
@@ -222,6 +237,67 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val placeholderCheck = Runnable { dropPlaceholder() }
+
+    private fun activelyPlaying(): Boolean = session?.player?.let {
+        it.playWhenReady && (it.playbackState == Player.STATE_READY || it.playbackState == Player.STATE_BUFFERING)
+    } == true
+
+    // A media button (Bluetooth, car, lock screen resume) reaches us through Media3's
+    // PendingIntent.getForegroundService. Media3 only calls startForeground once a player really
+    // plays, so a press with nothing loaded, or a resume that has to fetch a stream first, blew the
+    // 5 s budget. Go foreground right away with a plain notification; Media3's own one replaces it.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val wasPlaying = activelyPlaying()
+        val result = super.onStartCommand(intent, flags, startId)
+        if (intent?.action == Intent.ACTION_MEDIA_BUTTON && !wasPlaying) {
+            val ok = runCatching {
+                ServiceCompat.startForeground(
+                    this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, placeholder(),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                )
+            }.isSuccess
+            if (!ok) {
+                // not allowed to go foreground (Android 12+ background rules): don't linger as a started service
+                if (session?.player?.mediaItemCount == 0) stopSelf()
+            } else {
+                handler.removeCallbacks(placeholderCheck)
+                handler.postDelayed(placeholderCheck, PLACEHOLDER_MS)
+            }
+        }
+        return result
+    }
+
+    private fun dropPlaceholder() {
+        if (activelyPlaying()) return // Media3 took over with the real notification
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        // let Media3 put back its paused notification, if there is anything to show
+        session?.let { runCatching { onUpdateNotification(it, false) } }
+        if (session?.player?.mediaItemCount == 0) stopSelf()
+    }
+
+    private fun placeholder(): android.app.Notification {
+        val nm = NotificationManagerCompat.from(this)
+        if (nm.getNotificationChannel(DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID,
+                    getString(androidx.media3.session.R.string.default_notification_channel_name),
+                    NotificationManager.IMPORTANCE_LOW,
+                ),
+            )
+        }
+        return NotificationCompat.Builder(this, DefaultMediaNotificationProvider.DEFAULT_CHANNEL_ID)
+            .setSmallIcon(androidx.media3.session.R.drawable.media3_notification_small_icon)
+            .setContentTitle("Nocturne")
+            .setContentIntent(session?.sessionActivity)
+            .setOngoing(true)
+            .setSilent(true)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .build()
+    }
+
     override fun onTaskRemoved(rootIntent: Intent?) {
         val graph = AppGraph.instance
         if (graph.settings.value.stopOnTaskRemoved || !graph.player.state.value.isPlaying) {
@@ -231,6 +307,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(placeholderCheck)
         (AppGraph.instance.engine as? AndroidAudioEngine)?.onSessionPlayer = null
         app.nocturne.data.Persist.flushAll()
         session?.run {

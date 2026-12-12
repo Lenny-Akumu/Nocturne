@@ -52,6 +52,8 @@ import app.nocturne.AppGraph
 import app.nocturne.data.Episode
 import app.nocturne.data.PodcastSub
 import app.nocturne.data.Podcasts
+import app.nocturne.data.toggled
+import app.nocturne.data.uniqueFeeds
 import app.nocturne.i18n.t
 import app.nocturne.model.formatDuration
 import app.nocturne.ui.components.Artwork
@@ -108,16 +110,18 @@ fun PodcastsView(padding: PaddingValues) {
             }
         }
         if (searching) item { LoadingBox() }
-        results?.let { list ->
+        results?.uniqueFeeds()?.let { list ->
             item { Text(t("Results"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp)) }
             if (list.isEmpty()) item { MessageBox(Icons.Rounded.Podcasts, "Nothing found", null) }
             items(list, key = { "r" + it.feedUrl }) { p -> ShowRow(p, settings.podcasts.any { it.feedUrl == p.feedUrl }) { open = p } }
         }
         item { Text(t("Subscriptions"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 16.dp, bottom = 4.dp)) }
-        if (settings.podcasts.isEmpty()) item { MessageBox(Icons.Rounded.Podcasts, "No podcasts yet", "Search for a show and subscribe to it.") }
-        items(settings.podcasts, key = { "s" + it.feedUrl }) { p -> ShowRow(p, true) { open = p } }
-        val subscribed = settings.podcasts.map { it.feedUrl }.toSet()
-        val mine = forYou.orEmpty().filter { it.feedUrl !in subscribed }
+        // older versions could save a feed twice
+        val subs = settings.podcasts.uniqueFeeds()
+        if (subs.isEmpty()) item { MessageBox(Icons.Rounded.Podcasts, "No podcasts yet", "Search for a show and subscribe to it.") }
+        items(subs, key = { "s" + it.feedUrl }) { p -> ShowRow(p, true) { open = p } }
+        val subscribed = subs.map { it.feedUrl }.toSet()
+        val mine = forYou.orEmpty().uniqueFeeds().filter { it.feedUrl !in subscribed }
         if (mine.isNotEmpty()) {
             item { Text(t("Podcasts for you"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp)) }
             items(mine.take(12), key = { "y" + it.feedUrl }) { p -> ShowRow(p, false) { open = p } }
@@ -125,7 +129,7 @@ fun PodcastsView(padding: PaddingValues) {
         item { Text(t("Popular now"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp)) }
         val popular = top
         if (popular == null) item { LoadingBox() }
-        else items(popular.filter { it.feedUrl !in subscribed && mine.none { m -> m.feedUrl == it.feedUrl } }, key = { "t" + it.feedUrl }) { p -> ShowRow(p, false) { open = p } }
+        else items(popular.uniqueFeeds().filter { it.feedUrl !in subscribed && mine.none { m -> m.feedUrl == it.feedUrl } }, key = { "t" + it.feedUrl }) { p -> ShowRow(p, false) { open = p } }
     }
     }
 }
@@ -169,7 +173,7 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
                     Text(sub.author, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     Spacer(Modifier.height(8.dp))
                     FilterChip(subscribed, {
-                        graph.settings.update { s -> s.copy(podcasts = if (s.podcasts.any { it.feedUrl == sub.feedUrl }) s.podcasts.filterNot { it.feedUrl == sub.feedUrl } else s.podcasts + sub) }
+                        graph.settings.update { s -> s.copy(podcasts = s.podcasts.toggled(sub)) }
                     }, label = { Text(if (subscribed) t("Subscribed") else t("Subscribe")) }, leadingIcon = { Icon(if (subscribed) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(18.dp)) })
                 }
             }
@@ -178,7 +182,8 @@ private fun PodcastPage(sub: PodcastSub, padding: PaddingValues, onBack: () -> U
         when {
             list == null -> item { LoadingBox() }
             list.isEmpty() -> item { MessageBox(Icons.Rounded.Podcasts, "No episodes", "This feed has no playable episodes.") }
-            else -> items(list.size, key = { list[it].guid }) { i ->
+            // feeds do reuse guids: the index keeps keys unique
+            else -> items(list.size, key = { "${list[it].guid}#$it" }) { i ->
                 val e = list[i]
                 val playing = player.current?.id == e.url
                 val done = Podcasts.progress(e)

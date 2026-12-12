@@ -263,7 +263,8 @@ private fun WideHero(tracks: List<Track>, onPlay: (Int) -> Unit) {
     Box {
         val rowState = rememberLazyListState()
         LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(tracks.size, key = { tracks[it].key }) { i ->
+            val keys = app.nocturne.ui.components.occurrenceKeys(tracks)
+            items(tracks.size, key = { keys[it] }) { i ->
                 Box(Modifier.width(300.dp).height(208.dp)) { HeroItem(tracks[i], large, { onPlay(i) }, { menu(tracks[i], TrackMenuContext()) }) }
             }
         }

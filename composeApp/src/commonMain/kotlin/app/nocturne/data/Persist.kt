@@ -37,7 +37,7 @@ class Persist(private val file: String, private val delayMs: Long = 350, private
     }
 
     companion object {
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + Errors.handler)
         private val all = mutableListOf<Persist>()
         private val registry = SyncLock()
 

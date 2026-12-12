@@ -40,7 +40,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 class AppGraph(val engine: AudioEngine) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> app.nocturne.data.Errors.report(e, "background") })
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + app.nocturne.data.Errors.handler)
     val settings = SettingsStore().also { store ->
         if (!store.value.localeConfigured) {
             val (lang, country) = systemLocale()

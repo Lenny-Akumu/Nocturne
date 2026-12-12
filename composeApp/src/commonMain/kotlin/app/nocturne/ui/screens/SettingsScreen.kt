@@ -90,6 +90,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
@@ -142,6 +143,7 @@ import androidx.compose.ui.unit.dp
 import app.nocturne.AppGraph
 import app.nocturne.PlatformKind
 import app.nocturne.data.has
+import app.nocturne.data.hiddenAudio
 import app.nocturne.data.with
 import app.nocturne.data.DesignStyle
 import app.nocturne.data.LyricsAlign
@@ -462,13 +464,16 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         // phones: Library has no other door, and Search only lives on Home in Material/Pixel/Glass
                         val pc = app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP
                         val searchOnHome = s.designStyle == DesignStyle.MATERIAL || s.designStyle == DesignStyle.PIXEL || s.designStyle == DesignStyle.GLASS
-                        app.nocturne.ui.NavPrefs.all.filter { it != app.nocturne.ui.Screen.Home && (pc || it != app.nocturne.ui.Screen.Library) && (pc || searchOnHome || it != app.nocturne.ui.Screen.Search || app.nocturne.ui.NavPrefs.key(it) in s.navHidden) }.forEach { sc ->
+                        app.nocturne.ui.NavPrefs.all.filter { app.nocturne.ui.NavPrefs.key(it) !in s.hiddenAudio && it != app.nocturne.ui.Screen.Home && (pc || it != app.nocturne.ui.Screen.Library) && (pc || searchOnHome || it != app.nocturne.ui.Screen.Search || app.nocturne.ui.NavPrefs.key(it) in s.navHidden) }.forEach { sc ->
                             val k = app.nocturne.ui.NavPrefs.key(sc)
                             Toggle(t("Show %s", t(app.nocturne.ui.NavPrefs.label(sc))), null, app.nocturne.ui.NavPrefs.icon(sc), k !in s.navHidden) { v ->
                                 set { it.copy(navHidden = if (v) it.navHidden - k else it.navHidden + k) }
                             }
                         }
                         Note(t("Home always stays. Hidden pages are still a search or a shortcut away."))
+                        Header("Podcasts and radio")
+                        Toggle("Show Podcasts", "Off: no Podcasts page, tab, Home row or car folder", Icons.Rounded.Podcasts, !s.hidePodcasts) { v -> set { it.copy(hidePodcasts = !v) } }
+                        Toggle("Show Radio", "Off: no Radio page, tab, Home row or car folder", Icons.Rounded.Radio, !s.hideRadio) { v -> set { it.copy(hideRadio = !v) } }
                         Header("On Home")
                         s.enabledSources.sortedBy { app.nocturne.data.orderedSources(s.sourceOrder).indexOf(it) }.forEach { src ->
                             val k = app.nocturne.data.HomeBlocks.sourceKey(src)
@@ -476,7 +481,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                                 set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) }
                             }
                         }
-                        app.nocturne.data.HomeBlocks.all.forEach { (k, label) ->
+                        app.nocturne.data.HomeBlocks.all.filterNot { (k, _) -> (k == "podcasts" && s.hidePodcasts) || (k == "radio" && s.hideRadio) }.forEach { (k, label) ->
                             Toggle(label, null, null, k !in s.homeHidden) { v -> set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) } }
                         }
                         if (s.designStyle == DesignStyle.GLASS) Toggle("Mixes as a 3D deck", "Off: plain cards in a row", Icons.Rounded.ViewCarousel, s.mixDeck) { v -> set { it.copy(mixDeck = v) } }
@@ -489,7 +494,10 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         }
                         Note(t(if (s.platformLikes) "Hearts go to YouTube Music, Spotify and SoundCloud, and their likes show up in Liked." else "Hearts stay in Nocturne's Liked tab. Your likes on the services stay there, under Library → Accounts."))
                         Header("Library tabs")
-                        OrderList(app.nocturne.ui.screens.libraryTabs(s.libraryTabs), { it.label }) { v -> set { it.copy(libraryTabs = v.map { tab -> tab.name }) } }
+                        // switched-off tabs keep their place for when they come back
+                        OrderList(app.nocturne.ui.screens.libraryTabs(s), { it.label }) { v ->
+                            set { it.copy(libraryTabs = v.map { tab -> tab.name } + (app.nocturne.ui.screens.libraryTabs(it.libraryTabs) - v.toSet()).map { tab -> tab.name }) }
+                        }
                         Note(t("The first tab opens when you go to Library."))
                         Header("Region")
                         TextPref("Content language", "e.g. en, uk, de", Icons.Rounded.Language, s.contentLanguage) { v -> set { it.copy(contentLanguage = v.trim().lowercase().take(5)) } }

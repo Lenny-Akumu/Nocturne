@@ -113,6 +113,8 @@ data class ResolvedStream(
     val levelKey: String? = null,
     /** Only the service's 30 s preview, not the full song. */
     val preview: Boolean = false,
+    /** Said once when this starts playing, e.g. that another service stood in for the chosen one. */
+    val notice: String? = null,
 )
 
 fun compactCount(n: Long): String = when {

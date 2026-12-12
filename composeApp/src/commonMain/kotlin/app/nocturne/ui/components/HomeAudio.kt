@@ -85,8 +85,8 @@ fun RadioPodcastRows() {
     val settings by graph.settings.state.collectAsState()
     LaunchedEffect(settings.radioCountry) { if (AudioPicks.radio == null) AudioPicks.radio = radioFor() }
     LaunchedEffect(Unit) { if (AudioPicks.podcasts == null) AudioPicks.podcasts = podcastsFor() }
-    val radio = if ("radio" in settings.homeHidden) emptyList() else AudioPicks.radio.orEmpty()
-    val pods = if ("podcasts" in settings.homeHidden) emptyList() else AudioPicks.podcasts.orEmpty()
+    val radio = if ("radio" in settings.homeHidden || settings.hideRadio) emptyList() else AudioPicks.radio.orEmpty().distinctBy { it.id }
+    val pods = if ("podcasts" in settings.homeHidden || settings.hidePodcasts) emptyList() else AudioPicks.podcasts.orEmpty().distinctBy { it.feedUrl }
     Column {
         if (radio.isNotEmpty()) {
             RowHeader(t("Radio for you")) { graph.navigator.push(Screen.Radio) }

@@ -27,19 +27,47 @@ actual object FileStore {
     actual fun write(name: String, content: String) {
         synchronized(lock) {
             AppDirs.root.mkdirs()
-            val tmp = File(AppDirs.root, "$name.tmp")
-            tmp.writeText(content)
-            val target = file(name)
-            try {
-                java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            } catch (e: Exception) {
-                java.nio.file.Files.move(tmp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            }
+            // a second copy of the app (or anything else) may write the same file: never let that become an error dialog
+            runCatching { replaceFile(AppDirs.root, name, content) }
+                .onFailure { runCatching { app.nocturne.data.AppLog.w("files", "couldn't save $name: $it") } }
         }
     }
 
     actual fun delete(name: String) {
         synchronized(lock) { file(name).delete() }
+    }
+}
+
+/**
+ * Writes [content] to [dir]/[name] through a temp file of its own, so two writers never rename each
+ * other's temp file away. Windows can refuse ATOMIC_MOVE (or briefly lock the target): fall back to
+ * a plain replace and try a few times before giving up.
+ */
+internal fun replaceFile(dir: File, name: String, content: String) {
+    val tmp = File(dir, "$name.${java.util.UUID.randomUUID().toString().take(8)}.tmp")
+    try {
+        tmp.writeText(content)
+        val from = tmp.toPath()
+        val to = File(dir, name).toPath()
+        var last: Exception? = null
+        for (attempt in 0 until 4) {
+            try {
+                java.nio.file.Files.move(from, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+                return
+            } catch (e: Exception) {
+                last = e
+            }
+            try {
+                java.nio.file.Files.move(from, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                return
+            } catch (e: Exception) {
+                last = e
+            }
+            Thread.sleep(15L * (attempt + 1))
+        }
+        throw last ?: IllegalStateException("can't replace $name")
+    } finally {
+        tmp.delete()
     }
 }
 

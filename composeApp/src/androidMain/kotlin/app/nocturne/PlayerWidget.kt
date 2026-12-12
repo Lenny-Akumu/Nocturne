@@ -77,7 +77,7 @@ class PlayTileService : TileService() {
 }
 
 object Widgets {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + app.nocturne.data.Errors.handler)
     var art: Pair<String?, Bitmap?> = null to null
         private set
 

@@ -370,7 +370,7 @@ fun AddToPlaylistDialog(tracks: List<Track>, onDismiss: () -> Unit) {
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
                             }
-                            else -> items(lists.orEmpty(), key = { it.key }) { ref ->
+                            else -> items(lists.orEmpty().distinctBy { it.key }, key = { it.key }) { ref ->
                                 ListItem(
                                     headlineContent = { Text(ref.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     supportingContent = { Text(ref.subtitle ?: ref.source.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
