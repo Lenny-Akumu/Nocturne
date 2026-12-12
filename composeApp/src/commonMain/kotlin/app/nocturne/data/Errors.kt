@@ -60,8 +60,20 @@ object Errors {
     private val playFails = ArrayDeque<Pair<Long, String>>()
 
     // the service's own limits, not bugs: nothing a report could fix
-    private val known = listOf("go+", "age-restricted", "age restricted", "age gate", "inappropriate", "sign in", "login_required", "not a bot", "region", "country", "not available", "unavailable", "private", "removed", "copyright")
-    internal fun expected(why: String) = why.lowercase().let { w -> known.any { it in w } }
+    private val known = listOf(
+        "go+", "age-restricted", "age restricted", "age gate", "inappropriate", "sign in", "login_required", "not a bot",
+        "region", "country", "not available", "unavailable", "private", "removed", "copyright", "no audio stream",
+        "no exact copy",
+        // no internet / flaky network
+        "unable to resolve host", "failed to connect", "timeout", "timed out", "network is unreachable", "connection reset",
+        "connection refused", "connection abort", "software caused connection", "no address associated",
+    )
+    internal fun expected(why: String) = why.lowercase().let { w ->
+        known.any { it in w } || exactCopyPrefix().let { p -> p.length > 3 && w.startsWith(p) }
+    }
+    private fun exactCopyPrefix() = runCatching {
+        app.nocturne.i18n.t("No exact copy of “%s” to play").substringBefore("%s").lowercase()
+    }.getOrDefault("")
 
     /** Called by the platform crash handlers; must not touch the UI. */
     fun crashed(t: Throwable) {

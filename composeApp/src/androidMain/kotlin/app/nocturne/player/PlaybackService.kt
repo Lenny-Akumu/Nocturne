@@ -248,10 +248,11 @@ class PlaybackService : MediaLibraryService() {
     // PendingIntent.getForegroundService. Media3 only calls startForeground once a player really
     // plays, so a press with nothing loaded, or a resume that has to fetch a stream first, blew the
     // 5 s budget. Go foreground right away with a plain notification; Media3's own one replaces it.
+    // Not "is it playing": playback can run without the foreground (a start Android refused, a player
+    // handoff), and a pause press then still owes Android a startForeground.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val wasPlaying = activelyPlaying()
         val result = super.onStartCommand(intent, flags, startId)
-        if (intent?.action == Intent.ACTION_MEDIA_BUTTON && !wasPlaying) {
+        if (intent?.action == Intent.ACTION_MEDIA_BUTTON && !isPlaybackOngoing() && !placeholderUp) {
             val ok = runCatching {
                 ServiceCompat.startForeground(
                     this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, placeholder(),
@@ -262,6 +263,7 @@ class PlaybackService : MediaLibraryService() {
                 // not allowed to go foreground (Android 12+ background rules): don't linger as a started service
                 if (session?.player?.mediaItemCount == 0) stopSelf()
             } else {
+                placeholderUp = true
                 handler.removeCallbacks(placeholderCheck)
                 handler.postDelayed(placeholderCheck, PLACEHOLDER_MS)
             }
@@ -269,8 +271,17 @@ class PlaybackService : MediaLibraryService() {
         return result
     }
 
+    private var placeholderUp = false
+
     private fun dropPlaceholder() {
-        if (activelyPlaying()) return // Media3 took over with the real notification
+        placeholderUp = false
+        if (isPlaybackOngoing()) return // Media3 took over with the real notification
+        if (activelyPlaying()) {
+            // playing but Media3 never got the foreground: hand it over while we still hold it
+            // (async: Media3 swaps its notification in under the same id, so keep ours till then)
+            session?.let { runCatching { onUpdateNotification(it, true) } }
+            return
+        }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         // let Media3 put back its paused notification, if there is anything to show
         session?.let { runCatching { onUpdateNotification(it, false) } }
