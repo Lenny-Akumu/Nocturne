@@ -50,7 +50,7 @@ internal fun replaceFile(dir: File, name: String, content: String) {
         val from = tmp.toPath()
         val to = File(dir, name).toPath()
         var last: Exception? = null
-        for (attempt in 0 until 4) {
+        for (attempt in 0 until 10) {
             try {
                 java.nio.file.Files.move(from, to, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
                 return
@@ -63,8 +63,11 @@ internal fun replaceFile(dir: File, name: String, content: String) {
             } catch (e: Exception) {
                 last = e
             }
-            Thread.sleep(15L * (attempt + 1))
+            // jitter so two writers stop colliding in lockstep
+            Thread.sleep(10L * (attempt + 1) + kotlin.random.Random.nextLong(20))
         }
+        // Windows' plain replace is delete + rename: losing that race means another writer just saved a newer copy
+        if (last is java.nio.file.FileAlreadyExistsException && File(dir, name).exists()) return
         throw last ?: IllegalStateException("can't replace $name")
     } finally {
         tmp.delete()
