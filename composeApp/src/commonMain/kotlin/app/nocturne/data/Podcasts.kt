@@ -147,7 +147,9 @@ object Podcasts {
     )
 
     /** Plays the episode and jumps back to where it was left. */
-    fun play(sub: PodcastSub, list: List<Episode>, index: Int) {
+    fun play(sub: PodcastSub, list: List<Episode>, at: Int) {
+        if (list.isEmpty()) return
+        val index = at.coerceIn(0, list.lastIndex)
         val graph = AppGraph.instance
         val tracks = list.map { toTrack(sub, it) }
         graph.player.play(tracks, index, sub.title)

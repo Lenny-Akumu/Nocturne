@@ -111,7 +111,9 @@ object Radio {
     )
 
     /** Plays [list] as a queue so next/previous flip between stations. */
-    fun play(list: List<RadioStation>, index: Int) {
+    fun play(list: List<RadioStation>, at: Int) {
+        if (list.isEmpty()) return
+        val index = at.coerceIn(0, list.lastIndex)
         val graph = AppGraph.instance
         graph.player.play(list.map(::toTrack), index, app.nocturne.i18n.t("Radio"))
         graph.settings.update { s -> s.copy(radioRecent = (listOf(list[index]) + s.radioRecent.filterNot { it.id == list[index].id }).take(20)) }
