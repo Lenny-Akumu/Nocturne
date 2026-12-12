@@ -57,7 +57,11 @@ object Errors {
     val pending: StateFlow<ErrorReport?> = _pending.asStateFlow()
     private val asked = mutableSetOf<String>()
     private var lastAsk = 0L
-    private val playFails = ArrayDeque<Long>()
+    private val playFails = ArrayDeque<Pair<Long, String>>()
+
+    // the service's own limits, not bugs: nothing a report could fix
+    private val known = listOf("go+", "age-restricted", "age restricted", "age gate", "inappropriate", "sign in", "login_required", "not a bot", "region", "country", "not available", "unavailable", "private", "removed", "copyright")
+    internal fun expected(why: String) = why.lowercase().let { w -> known.any { it in w } }
 
     /** Called by the platform crash handlers; must not touch the UI. */
     fun crashed(t: Throwable) {
@@ -83,10 +87,12 @@ object Errors {
     /** One song failing is normal (removed video, region lock); several in a row is worth a look. */
     fun playbackFailed(track: String, why: String) {
         AppLog.w("player", "can't play $track: $why")
+        if (expected(why)) return
         val now = nowMillis()
-        playFails.addLast(now)
-        while (playFails.isNotEmpty() && now - playFails.first() > 5 * 60_000) playFails.removeFirst()
-        if (playFails.size >= 3) {
+        playFails.addLast(now to track)
+        while (playFails.isNotEmpty() && now - playFails.first().first > 5 * 60_000) playFails.removeFirst()
+        // retrying one song isn't "several songs"
+        if (playFails.map { it.second }.distinct().size >= 3) {
             playFails.clear()
             ask(ErrorReport("Several songs failed to play: $why".take(160), "player\n$why", sig = "playback|${why.take(40)}"))
         }
