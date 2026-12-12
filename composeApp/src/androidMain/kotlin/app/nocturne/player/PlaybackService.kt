@@ -247,12 +247,13 @@ class PlaybackService : MediaLibraryService() {
     // A media button (Bluetooth, car, lock screen resume) reaches us through Media3's
     // PendingIntent.getForegroundService. Media3 only calls startForeground once a player really
     // plays, so a press with nothing loaded, or a resume that has to fetch a stream first, blew the
-    // 5 s budget. Go foreground right away with a plain notification; Media3's own one replaces it.
-    // Not "is it playing": playback can run without the foreground (a start Android refused, a player
-    // handoff), and a pause press then still owes Android a startForeground.
+    // 5 s budget. Same for Media3's own start-self intent landing on a fresh instance after the old
+    // one stopped: its startForeground went to the dead one. Go foreground right away with a plain
+    // notification whenever we aren't; Media3's own one replaces it.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val result = super.onStartCommand(intent, flags, startId)
-        if (intent?.action == Intent.ACTION_MEDIA_BUTTON && !isPlaybackOngoing() && !placeholderUp) {
+        val owesForeground = intent != null && (intent.action == Intent.ACTION_MEDIA_BUTTON || intent.action == null)
+        if (owesForeground && !inForeground()) {
             val ok = runCatching {
                 ServiceCompat.startForeground(
                     this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, placeholder(),
@@ -261,7 +262,7 @@ class PlaybackService : MediaLibraryService() {
             }.isSuccess
             if (!ok) {
                 // not allowed to go foreground (Android 12+ background rules): don't linger as a started service
-                if (session?.player?.mediaItemCount == 0) stopSelf()
+                if (session?.player?.mediaItemCount == 0) pauseAllPlayersAndStopSelf()
             } else {
                 placeholderUp = true
                 handler.removeCallbacks(placeholderCheck)
@@ -271,11 +272,15 @@ class PlaybackService : MediaLibraryService() {
         return result
     }
 
+    // the real state, not Media3's idea of it (our placeholder and its stopForeground share the service)
+    private fun inForeground(): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= 29) foregroundServiceType != 0 else isPlaybackOngoing() || placeholderUp
+
     private var placeholderUp = false
 
     private fun dropPlaceholder() {
         placeholderUp = false
-        if (isPlaybackOngoing()) return // Media3 took over with the real notification
+        if (isPlaybackOngoing() && inForeground()) return // Media3 took over with the real notification
         if (activelyPlaying()) {
             // playing but Media3 never got the foreground: hand it over while we still hold it
             // (async: Media3 swaps its notification in under the same id, so keep ours till then)
@@ -285,7 +290,7 @@ class PlaybackService : MediaLibraryService() {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         // let Media3 put back its paused notification, if there is anything to show
         session?.let { runCatching { onUpdateNotification(it, false) } }
-        if (session?.player?.mediaItemCount == 0) stopSelf()
+        if (session?.player?.mediaItemCount == 0) pauseAllPlayersAndStopSelf()
     }
 
     private fun placeholder(): android.app.Notification {
@@ -313,7 +318,9 @@ class PlaybackService : MediaLibraryService() {
         val graph = AppGraph.instance
         if (graph.settings.value.stopOnTaskRemoved || !graph.player.state.value.isPlaying) {
             graph.player.pause()
-            stopSelf()
+            // not a bare stopSelf: Media3 keeps the foreground for 10 min after a pause, and a
+            // notification update landing after the stop restarted us with nobody calling startForeground
+            pauseAllPlayersAndStopSelf()
         }
     }
 
