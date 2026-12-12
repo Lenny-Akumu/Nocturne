@@ -337,6 +337,10 @@ alter table public.friendships     enable row level security;
 alter table public.now_playing     enable row level security;
 alter table public.music_dna       enable row level security;
 alter table public.messages        enable row level security;
+-- private tables aren't reachable through the API; RLS on with no policies just to be safe
+alter table private.social_blocks    enable row level security;
+alter table private.social_cooldowns enable row level security;
+alter table private.social_hits      enable row level security;
 
 drop policy if exists "own or linked" on public.social_profiles;
 create policy "own or linked" on public.social_profiles for select to authenticated
