@@ -269,7 +269,7 @@ private fun MixCarousel(mixes: List<Mix>, onPlay: (Mix) -> Unit) {
             // plain row of fixed cards
             val rowState = rememberLazyListState()
             LazyRow(state = rowState, contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(mixes.size, key = { mixes[it].title }) { i -> Box(Modifier.width(420.dp).height(196.dp)) { MixCard(mixes[i], onPlay) } }
+                items(mixes.size, key = { i -> mixes[i].title + "#" + i }) { i -> Box(Modifier.width(420.dp).height(196.dp)) { MixCard(mixes[i], onPlay) } }
             }
             EdgeArrows(rowState)
         } else if (wide) MixDeck(mixes, onPlay, cardW = 380.dp, cardH = 300.dp, overlap = 110.dp, turn = 42f)
@@ -308,6 +308,8 @@ private fun Modifier.wheelPages(pager: androidx.compose.foundation.pager.PagerSt
 @Composable
 private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.compose.ui.unit.Dp, cardH: androidx.compose.ui.unit.Dp, overlap: androidx.compose.ui.unit.Dp, turn: Float) {
     val pager = rememberPagerState(pageCount = { mixes.size })
+    // the pager reads its page count and keys at different moments: a list that just shrank must not crash it
+    val keys = remember(mixes) { mixes.map { it.title }.let { t -> t.mapIndexed { i, k -> if (t.indexOf(k) == i) k else "$k#$i" } } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val desktop = app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 14.dp)) {
@@ -320,7 +322,7 @@ private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.com
                     contentPadding = PaddingValues(horizontal = side),
                     pageSpacing = -overlap,
                     beyondViewportPageCount = 2,
-                    key = { mixes[it].title },
+                    key = { keys.getOrNull(it) ?: "late#$it" },
                 ) { page ->
                     Box(
                         Modifier.fillMaxSize()
@@ -336,7 +338,7 @@ private fun MixDeck(mixes: List<Mix>, onPlay: (Mix) -> Unit, cardW: androidx.com
                                 alpha = 1f - 0.3f * a
                             },
                     ) {
-                        MixCard(mixes[page], onPlay)
+                        mixes.getOrNull(page)?.let { MixCard(it, onPlay) }
                         // a side card first comes to the middle
                         if (page != pager.currentPage) Box(
                             Modifier.matchParentSize().combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
