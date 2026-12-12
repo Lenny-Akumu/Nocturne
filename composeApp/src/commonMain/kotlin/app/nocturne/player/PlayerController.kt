@@ -87,8 +87,7 @@ class PlayerController(
     private var originalOrder: List<Track> = emptyList()
     private var loadJob: Job? = null
     private var radioJob: Job? = null
-    private var retried = false
-    private var retryPos = 0L
+    private val recovery = Recovery()
     private var loadingKey: String? = null
     private var loadedKey: String? = null
     private var pendingPlay: Boolean? = null
@@ -1207,7 +1206,11 @@ class PlayerController(
         if (loadingKey == null && loadedKey != null && s.queue.getOrNull(s.index + 1) != null) prefetchNext()
     }
 
-    private class CachedStream(val stream: ResolvedStream, val at: Long)
+    // a signed link dies when it says, often well before the TTL (SoundCloud: minutes)
+    private class CachedStream(val stream: ResolvedStream, val at: Long, key: String) {
+        val until = StreamExpiry.validUntil(key, stream.url, at, STREAM_TTL)
+        fun fresh(now: Long = nowMillis()) = now < until
+    }
 
     @kotlinx.serialization.Serializable
     private class StreamEntry(val k: String, val u: String, val m: String? = null, val h: Boolean = false, val b: Int = 0, val c: String? = null, val at: Long, val ld: Float? = null)
@@ -1218,9 +1221,10 @@ class PlayerController(
         val now = nowMillis()
         runCatching {
             json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), FileStore.read(STREAM_FILE) ?: "[]")
-                .filter { now - it.at < STREAM_TTL }
-                .sortedBy { it.at }
-                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c, it.ld), it.at) }
+                .map { it.k to CachedStream(ResolvedStream(it.u, it.m, it.h, it.b, it.c, it.ld), it.at, it.k) }
+                .filter { it.second.fresh(now) }
+                .sortedBy { it.second.at }
+                .associateTo(app.nocturne.data.Lru(STREAM_MAX)) { it }
         }.getOrDefault(app.nocturne.data.Lru(STREAM_MAX))
     }
     private var streamSave: Job? = null
@@ -1237,7 +1241,7 @@ class PlayerController(
 
     private fun writeStreams(all: List<Pair<String, CachedStream>>) {
         val now = nowMillis()
-        val list = all.filter { now - it.second.at < STREAM_TTL && !it.second.stream.url.startsWith("file") && !it.second.stream.url.startsWith("/") }
+        val list = all.filter { it.second.fresh(now) && !it.second.stream.url.startsWith("file") && !it.second.stream.url.startsWith("/") }
             .sortedByDescending { it.second.at }.take(150)
             .map { (k, v) -> StreamEntry(k, v.stream.url, v.stream.mimeType, v.stream.isHls, v.stream.bitrate, v.stream.codec, v.at, v.stream.loudnessDb) }
         runCatching { FileStore.write(STREAM_FILE, json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StreamEntry.serializer()), list)) }
@@ -1250,24 +1254,33 @@ class PlayerController(
 
     suspend fun streamFor(track: Track): ResolvedStream = resolve(track, allowLocal = false)
 
-    private suspend fun resolve(track: Track, fresh: Boolean = false, allowLocal: Boolean = true): ResolvedStream {
+    private suspend fun resolve(
+        track: Track,
+        fresh: Boolean = false,
+        allowLocal: Boolean = true,
+        quality: app.nocturne.model.AudioQuality = settings.value.audioQuality,
+    ): ResolvedStream {
         if (engine.fake) return ResolvedStream("demo:" + track.key)
         if (allowLocal) localOverride(track)?.let { return ResolvedStream(it) }
-        val key = track.key + ":" + settings.value.audioQuality
-        if (!fresh) streamCache[key]?.takeIf { nowMillis() - it.at < STREAM_TTL }?.let { return it.stream }
+        val key = track.key + ":" + quality
+        if (!fresh) streamCache[key]?.takeIf { it.fresh() }?.let { return it.stream }
         val pending = inFlight[key]?.takeIf { !fresh && it.isActive }
             ?: scope.async(Dispatchers.Default) {
                 val provider = providers[track.source] ?: error(app.nocturne.i18n.t("%s is disabled", track.source.label))
-                try {
-                    hedged(HEDGE_MS) { provider.stream(track, settings.value.audioQuality) }
+                val got = try {
+                    hedged(HEDGE_MS) { provider.stream(track, quality) }
                 } catch (e: Throwable) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     alternate(track, e) ?: throw e
                 }
+                // only a 30 s clip (SoundCloud Go+ snippet): the full song elsewhere beats it
+                if (got.preview && PlaybackFallback.fullSong(track.source)) {
+                    alternate(track, PreviewOnlyException()) ?: got.also { app.nocturne.source.Previews.mark(track, true) }
+                } else got
             }.also { inFlight[key] = it }
         return try {
             // previews aren't kept: their links expire and the full song may turn up next time
-            pending.await().also { if (!it.preview) { streamCache[key] = CachedStream(it, nowMillis()); saveStreams() } }
+            pending.await().also { if (!it.preview) { streamCache[key] = CachedStream(it, nowMillis(), key); saveStreams() } }
         } finally {
             if (inFlight[key] === pending && !pending.isActive) inFlight.remove(key)
         }
@@ -1276,21 +1289,23 @@ class PlayerController(
     // the chosen copy can't play (Go+ preview, region, age gate, removed, YouTube's bot check):
     // the same song from another enabled service, only on a confident match
     private suspend fun alternate(track: Track, error: Throwable): ResolvedStream? {
-        val artist = track.artists.firstOrNull()?.name.orEmpty()
-        val want = norm(track.title)
-        if (want.isEmpty()) return null
         val q = settings.value.audioQuality
         for (src in PlaybackFallback.sources(track.source, error, settings.value.enabledSources)) {
             val p = providers[src] ?: continue
-            val found = runCatching { p.search("${track.title} $artist", app.nocturne.model.SearchFilter.SONGS) }.getOrNull().orEmpty()
-                .filterIsInstance<app.nocturne.model.MediaEntry.Song>().map { it.track }
-                .filter { it.key != track.key && norm(it.title).let { t -> t.contains(want) || want.contains(t) } }
-                .filter { track.durationMs <= 0 || it.durationMs <= 0 || kotlin.math.abs(it.durationMs - track.durationMs) < 20_000 }
-                .filter { app.nocturne.source.YouTubeMusicProvider.sure(track.title, track.artists.map { a -> a.name }.ifEmpty { listOf(artist) }, track.durationMs, it) }
-                .sortedByDescending { c -> c.artists.count { norm(it.name).let { a -> a.isNotEmpty() && norm(artist).contains(a) } } }
-            for (c in found.take(4)) {
-                val s = runCatching { p.stream(c, q) }.getOrNull()?.takeUnless { it.preview } ?: continue
-                return if (PlaybackFallback.standsIn(track.source, src)) s.copy(notice = PlaybackFallback.notice(src, error)) else s
+            for ((title, artists) in PlaybackFallback.guesses(track)) {
+                val artist = artists.firstOrNull().orEmpty()
+                val want = norm(title)
+                if (want.isEmpty()) continue
+                val found = runCatching { p.search("$title $artist", app.nocturne.model.SearchFilter.SONGS) }.getOrNull().orEmpty()
+                    .filterIsInstance<app.nocturne.model.MediaEntry.Song>().map { it.track }
+                    .filter { it.key != track.key && norm(it.title).let { t -> t.contains(want) || want.contains(t) } }
+                    .filter { track.durationMs <= 0 || it.durationMs <= 0 || kotlin.math.abs(it.durationMs - track.durationMs) < 20_000 }
+                    .filter { app.nocturne.source.YouTubeMusicProvider.sure(title, artists, track.durationMs, it) }
+                    .sortedByDescending { c -> c.artists.count { norm(it.name).let { a -> a.isNotEmpty() && norm(artist).contains(a) } } }
+                for (c in found.take(4)) {
+                    val s = runCatching { p.stream(c, q) }.getOrNull()?.takeUnless { it.preview } ?: continue
+                    return if (PlaybackFallback.standsIn(track.source, src)) s.copy(notice = PlaybackFallback.notice(src, error)) else s
+                }
             }
         }
         return null
@@ -1330,7 +1345,7 @@ class PlayerController(
     fun prefetch(track: Track) {
         if (engine.fake || track.source == Source.LOCAL) return
         val key = track.key + ":" + settings.value.audioQuality
-        if (streamCache[key]?.takeIf { nowMillis() - it.at < STREAM_TTL } != null || inFlight[key]?.isActive == true) return
+        if (streamCache[key]?.takeIf { it.fresh() } != null || inFlight[key]?.isActive == true) return
         if (!hoverGate.tryAcquire()) return
         scope.launch {
             try { runCatching { resolve(track) } } finally { hoverGate.release() }
@@ -1366,7 +1381,7 @@ class PlayerController(
         preloaded = null
         handoff = null
         if (extKey != null) { if (external?.handles(track) == true && !synced) { extJob?.cancel(); extKey = null } else stopExternal() }
-        retried = false
+        recovery.reset()
         val gen = ++loadGen
         loadingKey = track.key
         loadedKey = null
@@ -1503,9 +1518,14 @@ class PlayerController(
         else -> null
     }
 
+    private fun forget(t: Track) {
+        val gone = app.nocturne.model.AudioQuality.entries.mapNotNull { streamCache.remove(t.key + ":" + it) }
+        if (gone.isNotEmpty()) saveStreams()
+    }
+
     // only already resolved streams: a handoff never waits on the network
     private fun readyStream(t: Track): ResolvedStream? = localOverride(t)?.let { ResolvedStream(it) }
-        ?: streamCache[t.key + ":" + settings.value.audioQuality]?.takeIf { nowMillis() - it.at < STREAM_TTL }?.stream
+        ?: streamCache[t.key + ":" + settings.value.audioQuality]?.takeIf { it.fresh() }?.stream
 
     // Gapless: near the end the engine gets the next song ready so it starts the instant this one ends.
     private fun armGapless() {
@@ -1561,7 +1581,7 @@ class PlayerController(
         swapJob?.cancel()
         loadGen++
         endWatch = null
-        retried = false
+        recovery.reset()
         userPaused = false
         loadedKey = next.key
         loadingKey = null
@@ -1633,21 +1653,37 @@ class PlayerController(
             if (gen0 != loadGen || loadingKey != null) return@launch
             noGapless = _state.value.current?.key
             val pos = engine.positionMs
-            // one retry per load, plus another after each half minute that played fine (flaky Wi-Fi, network switch)
-            if (!retried || pos - retryPos > 30_000) {
-                retried = true
-                retryPos = pos
-                val track = _state.value.current ?: return@launch
-                val gen = loadGen
-                runCatching {
-                    val src = audioTrack?.takeIf { _state.value.instrumental } ?: track
-                    val stream = resolve(src, fresh = true).forAudio(src, track)
-                    // skipped meanwhile: don't put the old song back
-                    if (gen != loadGen || _state.value.current?.key != track.key) return@launch
-                    overlap = null
-                    armedKey = null
-                    engine.load(stream, track, pos, !userPaused)
-                }.onSuccess { return@launch }
+            val track0 = _state.value.current ?: return@launch
+            val src = audioTrack?.takeIf { _state.value.instrumental } ?: track0
+            // the link that just failed (and a readied next one, likely as old) mustn't come back from the cache
+            forget(src)
+            _state.value.queue.firstOrNull { it.key == armedKey }?.let { forget(it) }
+            val gen = loadGen
+            while (true) {
+                val step = recovery.next(pos)
+                if (step == Recover.GIVE_UP) break
+                val stream = try {
+                    when (step) {
+                        Recover.FRESH -> resolve(src, fresh = true)
+                        Recover.OTHER_FORMAT -> if (src.source == Source.LOCAL) null
+                            else resolve(src, fresh = true, quality = Recovery.otherQuality(settings.value.audioQuality))
+                        else -> alternate(src, error)
+                    }?.forAudio(src, track0)
+                } catch (e: Throwable) {
+                    if (e is kotlinx.coroutines.CancellationException && !isActive) throw e
+                    // the provider itself failed: resolve() already looked elsewhere, nothing left to try
+                    if (gen != loadGen || _state.value.current?.key != track0.key) return@launch
+                    break
+                }
+                // skipped meanwhile: don't put the old song back
+                if (gen != loadGen || _state.value.current?.key != track0.key) return@launch
+                if (stream == null) continue
+                app.nocturne.data.AppLog.i("player", "retrying ${track0.title} (${step.name.lowercase()}) after: ${error.message}")
+                overlap = null
+                armedKey = null
+                engine.load(stream, track0, pos, !userPaused)
+                stream.notice?.let { showMessage(it) }
+                return@launch
             }
             if (gen0 != loadGen) return@launch
             val track = _state.value.current
@@ -1764,6 +1800,37 @@ internal object Gapless {
     fun armNow(durationMs: Long, positionMs: Long): Boolean = durationMs > 0 && durationMs - positionMs <= ARM_MS
 }
 
+/** The service only had its 30 s clip of the song. */
+class PreviewOnlyException : Exception("Only a preview of this song is available")
+
+/** What to try when the engine can't play a stream, in order. */
+internal enum class Recover { FRESH, OTHER_FORMAT, OTHER_SOURCE, GIVE_UP }
+
+/**
+ * Engine errors for one load: a fresh link first (the old one expired), then another format, then the
+ * same song elsewhere. After half a minute that played fine it starts over (flaky Wi-Fi, network switch).
+ */
+internal class Recovery {
+    private var step = 0
+    private var at = 0L
+
+    fun reset() { step = 0 }
+
+    fun next(posMs: Long): Recover {
+        if (step > 0 && posMs - at > 30_000) step = 0
+        at = posMs
+        val r = Recover.entries[minOf(step, Recover.entries.lastIndex)]
+        if (step < Recover.entries.lastIndex) step++
+        return r
+    }
+
+    companion object {
+        /** A different pick from the provider: usually another container (m4a vs webm/opus). */
+        fun otherQuality(q: app.nocturne.model.AudioQuality) =
+            if (q == app.nocturne.model.AudioQuality.HIGH) app.nocturne.model.AudioQuality.NORMAL else app.nocturne.model.AudioQuality.HIGH
+    }
+}
+
 /** Where to look for a playable copy when the chosen one fails. */
 object PlaybackFallback {
     // full songs only: Apple Music, Deezer (and Spotify without Connect) are 30 s previews
@@ -1784,6 +1851,21 @@ object PlaybackFallback {
     fun standsIn(original: Source, via: Source): Boolean {
         val usual = if (original == Source.SPOTIFY || original == Source.APPLE_MUSIC || original == Source.DEEZER) Source.YOUTUBE_MUSIC else original
         return via != usual
+    }
+
+    /** Services whose own copy is the full song: a preview from them is worth replacing. */
+    fun fullSong(source: Source) = source in FULL
+
+    /**
+     * What to search for: the song as listed, and for SoundCloud uploads titled "Artist - Song"
+     * (the uploader isn't the artist there) that split too.
+     */
+    fun guesses(track: Track): List<Pair<String, List<String>>> {
+        val listed = track.title to track.artists.map { it.name }.ifEmpty { listOf("") }
+        if (track.source != Source.SOUNDCLOUD) return listOf(listed)
+        val parts = track.title.split(" - ", " – ", " — ", limit = 2).map { it.trim() }
+        if (parts.size < 2 || parts.any { it.isEmpty() }) return listOf(listed)
+        return listOf(listed, parts[1] to listOf(parts[0]))
     }
 
     fun notice(via: Source, error: Throwable): String {

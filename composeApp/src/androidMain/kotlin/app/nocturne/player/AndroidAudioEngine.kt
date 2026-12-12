@@ -32,6 +32,7 @@ import app.nocturne.AppGraph
 import app.nocturne.model.ResolvedStream
 import app.nocturne.model.Track
 import app.nocturne.source.InnerTube
+import app.nocturne.source.StreamAgent
 import java.io.File
 
 @OptIn(UnstableApi::class)
@@ -51,14 +52,20 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
     private val dataSourceFactory = CacheDataSource.Factory()
         .setCache(cache)
         .setUpstreamDataSourceFactory(
-            androidx.media3.datasource.DefaultDataSource.Factory(
-                context,
-                DefaultHttpDataSource.Factory()
-                    .setUserAgent(InnerTube.USER_AGENT)
-                    .setAllowCrossProtocolRedirects(true)
-                    .setConnectTimeoutMs(15_000)
-                    .setReadTimeoutMs(20_000),
-            )
+            androidx.media3.datasource.ResolvingDataSource.Factory(
+                androidx.media3.datasource.DefaultDataSource.Factory(
+                    context,
+                    DefaultHttpDataSource.Factory()
+                        .setDefaultRequestProperties(mapOf("User-Agent" to InnerTube.USER_AGENT))
+                        .setAllowCrossProtocolRedirects(true)
+                        .setConnectTimeoutMs(15_000)
+                        .setReadTimeoutMs(20_000),
+                ),
+            ) { spec ->
+                // YouTube links want the client that asked for them
+                val ua = StreamAgent.forUrl(spec.uri.toString())
+                if (ua == InnerTube.USER_AGENT) spec else spec.withAdditionalHeaders(mapOf("User-Agent" to ua))
+            }
         )
         .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
@@ -243,8 +250,27 @@ class AndroidAudioEngine(context: Context, cacheMb: Int) : AudioEngine {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            if (p === exo) listener?.onError(error) else if (p === fading) endOutgoing()
+            if (p === exo) listener?.onError(IllegalStateException(describe(error), error)) else if (p === fading) endOutgoing()
         }
+    }
+
+    // ExoPlayer says just "Source error" for every load failure; the report needs the why
+    private fun describe(e: PlaybackException): String {
+        val causes = generateSequence(e.cause) { it.cause }.take(10).toList()
+        val base = e.message ?: e.errorCodeName
+        val why = causes.firstNotNullOfOrNull { it as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException }?.let { "HTTP ${it.responseCode}" }
+            ?: causes.firstOrNull { it is java.net.UnknownHostException || it is java.net.SocketTimeoutException }?.let { it.message ?: it::class.simpleName }
+            ?: when {
+                causes.any { it is androidx.media3.exoplayer.source.UnrecognizedInputFormatException } -> "unrecognized format"
+                e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> "failed to connect"
+                e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "timed out"
+                e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+                    e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                    e.errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED -> "unrecognized format"
+                e.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "unsupported codec"
+                else -> e.errorCodeName
+            }
+        return "$base ($why)"
     }
 
     override val positionMs: Long get() = exo.currentPosition

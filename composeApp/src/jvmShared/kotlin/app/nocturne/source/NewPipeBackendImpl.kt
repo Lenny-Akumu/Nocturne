@@ -114,6 +114,7 @@ class NewPipeBackendImpl : NewPipeBackend {
         val chosen = pick(pool, quality)
         val hls: String? = runCatching { extractor.hlsUrl }.getOrNull()
         val loudness = youTubeLoudness(extractor, chosen?.itag)
+        val sc = if (source == Source.SOUNDCLOUD) SoundCloudMedia.read(extractor) else null
         when {
             chosen != null -> ResolvedStream(
                 url = chosen.content,
@@ -122,8 +123,12 @@ class NewPipeBackendImpl : NewPipeBackend {
                 bitrate = chosen.averageBitrate,
                 codec = chosen.codec,
                 loudnessDb = loudness,
+                // a Go+ snippet isn't the song: the player looks for the full one elsewhere first
+                preview = source == Source.SOUNDCLOUD && (sc?.previewOnly == true || "/preview/" in chosen.content),
             )
             !hls.isNullOrBlank() -> ResolvedStream(hls, "application/x-mpegURL", isHls = true, loudnessDb = loudness)
+            // NewPipe drops DRM streams, and we never decrypt: another service plays it or it fails cleanly
+            sc?.encryptedOnly == true -> throw SourceUnavailableException("No audio stream available (SoundCloud only has an encrypted stream)")
             else -> throw SourceUnavailableException("No audio stream available")
         }
     }

@@ -471,14 +471,15 @@ class IosBackend : NewPipeBackend {
         fun preset(e: JsonElement) = e.path("preset").str.orEmpty()
         // Skip DRM ("encrypted") and opus (AVPlayer can't play it); NewPipe only knows mp3, opus and aac_160k presets.
         val usable = t.path("media", "transcodings").arr.orEmpty().filter {
-            !it.path("url").str.isNullOrEmpty() && "encrypted" !in protocol(it) &&
+            // a snipped transcoding is the 30 s Go+ preview, never the song
+            !it.path("url").str.isNullOrEmpty() && "encrypted" !in protocol(it) && it.path("snipped").bool != true &&
                 ("mp3" in preset(it) || preset(it).startsWith("aac") || it.path("format", "mime_type").str.orEmpty().startsWith("audio/mp4"))
         }
         val ordered = usable.filter { protocol(it) == "progressive" && "mp3" in preset(it) } +
             usable.filter { protocol(it) == "hls" && "aac_160k" in preset(it) } +
             usable.filter { protocol(it) == "hls" && "mp3" in preset(it) } +
             usable.filter { preset(it).startsWith("aac") && "160" !in preset(it) }
-        if (ordered.isEmpty()) throw SourceUnavailableException("No playable audio stream (only encrypted or opus streams)")
+        if (ordered.isEmpty()) throw SourceUnavailableException("No audio stream available (only encrypted, preview or opus streams)")
         var failure: String? = null
         for (tr in ordered) {
             val stream = try { scTranscodingUrl(tr.path("url").str!!, t.path("track_authorization").str) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.message; null }

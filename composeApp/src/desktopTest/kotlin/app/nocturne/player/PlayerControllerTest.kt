@@ -286,7 +286,10 @@ class PlayerControllerTest {
         loaded("a")
         engine.pos = 0
         engine.l.onError(IllegalStateException("VLC could not play this stream"))
-        waitFor("retry") { engine.loads.size == 2 }
+        waitFor("fresh link") { engine.loads.size == 2 }
+        engine.l.onError(IllegalStateException("VLC could not play this stream"))
+        waitFor("other format") { engine.loads.size == 3 }
+        // nothing else has it: on to the next song
         engine.l.onError(IllegalStateException("VLC could not play this stream"))
         loaded("b")
     }

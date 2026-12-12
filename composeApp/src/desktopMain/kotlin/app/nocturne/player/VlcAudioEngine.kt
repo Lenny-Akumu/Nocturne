@@ -3,7 +3,7 @@ package app.nocturne.player
 import app.nocturne.data.enabled
 import app.nocturne.model.ResolvedStream
 import app.nocturne.model.Track
-import app.nocturne.source.InnerTube
+import app.nocturne.source.StreamAgent
 import java.io.File
 import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
@@ -47,6 +47,8 @@ class VlcAudioEngine : AudioEngine {
         val dsp get() = sink.dsp
         /** VLC's rate and the pitch keeper's idea of it move together. */
         fun rate(s: Float) { sink.stage.speed = s; p.controls().setRate(s) }
+        /** What it was given, for the error message: VLC itself says nothing useful. */
+        @Volatile var what = ""
     }
     private val decks = java.util.concurrent.CopyOnWriteArrayList<Deck>()
     @Volatile private var deck: Deck? = null
@@ -163,7 +165,8 @@ class VlcAudioEngine : AudioEngine {
             readied.get()?.takeIf { it.deck.p === mediaPlayer }?.bad = true
             if (mediaPlayer !== player || stale) return
             playing = false
-            listener?.onError(IllegalStateException("VLC could not play this stream"))
+            val what = deck?.what.orEmpty()
+            listener?.onError(IllegalStateException("VLC could not play this stream" + if (what.isNotEmpty()) " ($what)" else ""))
         }
     }
 
@@ -367,8 +370,9 @@ class VlcAudioEngine : AudioEngine {
         }
         val rate = speed
         val gain = gainOf(level).coerceIn(0f, 2f)
-        val options = arrayOf(":http-user-agent=${InnerTube.USER_AGENT}", ":meta-title=${track.title}")
+        val options = arrayOf(":http-user-agent=${StreamAgent.forUrl(stream.url)}", ":meta-title=${track.title}")
         d.sink.held = true
+        d.what = describe(stream)
         d.dsp.song = EvenLoudness.levelFor(stream, track)
         d.p.submit {
             runCatching {
@@ -437,8 +441,9 @@ class VlcAudioEngine : AudioEngine {
         d.sink.held = false
         d.sink.flush()
         d.dsp.song = EvenLoudness.levelFor(stream, track)
+        d.what = describe(stream)
         val options = buildList {
-            add(":http-user-agent=${InnerTube.USER_AGENT}")
+            add(":http-user-agent=${StreamAgent.forUrl(stream.url)}")
             if (startPositionMs > 0) add(":start-time=${startPositionMs / 1000.0}")
             add(":meta-title=${track.title}")
         }
@@ -456,6 +461,12 @@ class VlcAudioEngine : AudioEngine {
                 }
             }
         }
+    }
+
+    // "opus, googlevideo.com": no full host or query, those carry the user's region and signature
+    private fun describe(stream: ResolvedStream): String {
+        val host = runCatching { java.net.URI(stream.url).host }.getOrNull()?.split('.')?.takeLast(2)?.joinToString(".")
+        return listOfNotNull(stream.codec ?: stream.mimeType, "HLS".takeIf { stream.isHls }, host).joinToString(", ")
     }
 
     override fun overlapTo(stream: ResolvedStream, track: Track): Boolean {
