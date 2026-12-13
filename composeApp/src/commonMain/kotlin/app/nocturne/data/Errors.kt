@@ -9,9 +9,9 @@ import app.nocturne.platformKind
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,14 +85,16 @@ object Errors {
     fun checkLastCrash() {
         val text = FileStore.read(CRASH) ?: return
         FileStore.delete(CRASH)
-        ask(ErrorReport(text.lineSequence().first().take(160), text, crash = true))
+        val title = text.lineSequence().first().take(160)
+        ask(ErrorReport(title, text, crash = true, sig = signature("crash", title, text)))
     }
 
     fun report(t: Throwable, where: String) {
         if (t.isCancellation()) return
         AppLog.e(where, "unexpected error", t)
-        val frame = t.stackTraceToString().lineSequence().drop(1).firstOrNull { "app.nocturne" in it }?.trim().orEmpty()
-        ask(ErrorReport("${t::class.simpleName}: ${t.message ?: ""}".take(160), "$where\n${t.stackTraceToString().take(6000)}", sig = "${t::class.simpleName}|$frame"))
+        val title = "${t::class.simpleName}: ${t.message ?: ""}".take(160)
+        val details = "$where\n${t.stackTraceToString().take(6000)}"
+        ask(ErrorReport(title, details, sig = signature("error", title, details)))
     }
 
     /** One song failing is normal (removed video, region lock); several in a row is worth a look. */
@@ -126,24 +128,62 @@ object Errors {
         return "Nocturne ${BuildInfo.VERSION} · ${platformKind.name.lowercase()} · ${deviceName()}" + (s?.let { " · ${it.designStyle.name.lowercase()} · ${it.uiLanguage}" } ?: "")
     }
 
+    private val exClass = Regex("^([A-Za-z_$][A-Za-z0-9_$]*):")
+    private val appFrame = Regex("at app\\.nocturne\\.([A-Za-z0-9_$.]+)")
+    private val lambdaNo = Regex("\\$[0-9]+")
+    private val digits = Regex("[0-9]+")
+
+    /**
+     * Groups reports of the same problem across versions: exception class plus the first app frame,
+     * no line numbers or lambda indices. Same rule as private.report_sig() on the server (v3-security.sql),
+     * so old apps that don't send it land in the same group.
+     */
+    fun signature(kind: String, title: String, details: String): String {
+        val cls = if (kind == "bug") null else exClass.find(title)?.groupValues?.get(1)?.takeIf { it != "null" }
+        val sig = if (cls != null) {
+            val frame = appFrame.find(details)?.groupValues?.get(1)?.replace(lambdaNo, "").orEmpty()
+            "$cls|$frame"
+        } else "$kind|" + title.take(120).replace(digits, "#")
+        return sig.take(200)
+    }
+
+    enum class Sent { OK, TOO_OFTEN, FAILED }
+
+    /** How the server answered a report: over the limit is not worth retrying soon. */
+    internal fun outcome(status: Int, body: String): Sent = when {
+        status in 200..299 -> Sent.OK
+        status == 429 || "slow down" in body -> Sent.TOO_OFTEN
+        else -> Sent.FAILED
+    }
+
+    /** An older server without the sig column says so; then the report goes without it. */
+    internal fun unknownColumn(status: Int, body: String) = status == 400 && ("PGRST204" in body || "'sig'" in body)
+
     /** Straight to the developer: no account needed. */
-    suspend fun send(graph: AppGraph, kind: String, title: String, note: String, details: String): Boolean = runCatching {
-        val body = buildJsonObject {
-            put("kind", kind)
-            put("title", title.take(200))
-            put("note", note.take(4000))
-            put("details", details.take(20_000))
-            put("log", AppLog.recent(150).take(40_000))
-            put("app", info().take(300))
-            if (graph.cloud.bearer() != null) graph.cloud.state.value.session?.userId?.let { put("user_id", it) }
+    suspend fun send(graph: AppGraph, kind: String, title: String, note: String, details: String, sig: String? = null): Sent = runCatching {
+        suspend fun post(withSig: Boolean): Pair<Int, String> {
+            val body = buildJsonObject {
+                put("kind", kind)
+                put("title", title.take(200))
+                put("note", note.take(4000))
+                put("details", details.take(20_000))
+                put("log", AppLog.recent(150).take(40_000))
+                put("app", info().take(300))
+                if (withSig && !sig.isNullOrBlank()) put("sig", sig.take(200))
+                if (graph.cloud.bearer() != null) graph.cloud.state.value.session?.userId?.let { put("user_id", it) }
+            }
+            val token = graph.cloud.bearer()
+            val r = graph.http.post("${Cloud.URL}/rest/v1/reports") {
+                header("apikey", Cloud.KEY)
+                header("Authorization", "Bearer ${token ?: Cloud.KEY}")
+                header("Prefer", "return=minimal")
+                contentType(ContentType.Application.Json)
+                setBody(body.toString())
+            }
+            return r.status.value to runCatching { r.bodyAsText() }.getOrDefault("")
         }
-        val token = graph.cloud.bearer()
-        graph.http.post("${Cloud.URL}/rest/v1/reports") {
-            header("apikey", Cloud.KEY)
-            header("Authorization", "Bearer ${token ?: Cloud.KEY}")
-            header("Prefer", "return=minimal")
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }.status.isSuccess()
-    }.getOrDefault(false)
+        var (code, text) = post(withSig = true)
+        if (!sig.isNullOrBlank() && unknownColumn(code, text)) post(withSig = false).let { code = it.first; text = it.second }
+        outcome(code, text).also { if (it != Sent.OK) AppLog.w("report", "not sent: $code ${text.take(200)}") }
+    }.getOrDefault(Sent.FAILED)
 }

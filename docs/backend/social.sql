@@ -2,6 +2,7 @@
 -- Run the whole file in the SQL editor of the account project (after docs/supabase/schema.sql). Running it again is safe.
 -- The app talks to these through PostgREST with the signed-in user's token; it never stores email here.
 -- Helpers, counters and the block list live in the "private" schema, which PostgREST doesn't expose.
+-- After re-running this, run docs/supabase/v3-security.sql again: it adds daily caps (social_find included).
 
 create schema if not exists private;
 revoke all on schema private from public, anon;

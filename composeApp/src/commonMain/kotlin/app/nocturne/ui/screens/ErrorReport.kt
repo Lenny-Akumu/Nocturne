@@ -60,7 +60,7 @@ fun ReportDialog(report: ErrorReport?, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var note by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<String?>(null) }
     var showLog by remember { mutableStateOf(false) }
     var dontAsk by remember { mutableStateOf(false) }
     val manual = report == null
@@ -101,17 +101,23 @@ fun ReportDialog(report: ErrorReport?, onDismiss: () -> Unit) {
                     Text(t("Don't offer this again"), style = MaterialTheme.typography.bodySmall)
                 }
                 if (sending) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                if (failed) Text(t("Couldn't send. Check the connection and try again."), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                failed?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
             Button(enabled = !sending && (!manual || note.isNotBlank()), onClick = {
-                sending = true; failed = false
+                sending = true; failed = null
                 scope.launch {
                     val title = report?.title ?: note.trim().lineSequence().first().take(120)
-                    val ok = Errors.send(graph, if (manual) "bug" else if (report!!.crash) "crash" else "error", title, note.trim(), report?.details.orEmpty())
+                    val res = Errors.send(graph, if (manual) "bug" else if (report!!.crash) "crash" else "error", title, note.trim(),
+                        report?.details.orEmpty(), sig = report?.sig?.takeIf { !manual })
                     sending = false
-                    if (ok) { graph.toast(t("Thanks! The report was sent")); close() } else failed = true
+                    when (res) {
+                        Errors.Sent.OK -> { graph.toast(t("Thanks! The report was sent")); close() }
+                        // the server is taking no more for now: say so once, no point retrying right away
+                        Errors.Sent.TOO_OFTEN -> failed = t("You're doing that too often. Wait a bit and try again.")
+                        Errors.Sent.FAILED -> failed = t("Couldn't send. Check the connection and try again.")
+                    }
                 }
             }) { Text(t("Send report")) }
         },
