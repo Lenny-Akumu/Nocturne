@@ -5,6 +5,7 @@ import app.nocturne.player.AndroidAudioEngine
 
 class NocturneApplication : Application() {
     override fun onCreate() {
+        val t0 = android.os.SystemClock.uptimeMillis()
         super.onCreate()
         AppDirs.root = filesDir
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -17,6 +18,11 @@ class NocturneApplication : Application() {
         AppGraph.init(AndroidAudioEngine(this, cacheMb))
         detectWeakPhone()
         Widgets.start(this)
+        // cold start budget: a media button start has to reach startForeground in 5-10 s
+        val now = android.os.SystemClock.uptimeMillis()
+        runCatching {
+            app.nocturne.data.AppLog.i("app", "init ${now - t0} ms, ${now - android.os.Process.getStartUptimeMillis()} ms since process start")
+        }
     }
 
     // cheap / old phones start with lighter effects

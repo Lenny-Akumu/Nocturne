@@ -255,11 +255,15 @@ class PlaybackService : MediaLibraryService() {
     // notification whenever we aren't; Media3's own one replaces it.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val result = super.onStartCommand(intent, flags, startId)
+        val firstStart = !startedOnce.also { startedOnce = true }
         val owesForeground = intent != null && (intent.action == Intent.ACTION_MEDIA_BUTTON || intent.action == null)
         // a start-self meant for an instance that's gone: let Media3 manage the session here too,
         // or its notification never comes back and the placeholder is all there is
         if (intent != null && intent.action == null) session?.let { if (!isSessionAdded(it)) addSession(it) }
         if (owesForeground && !inForeground()) {
+            if (firstStart) runCatching {
+                app.nocturne.data.AppLog.i("service", "foreground start ${android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()} ms after process start")
+            }
             val ok = runCatching {
                 ServiceCompat.startForeground(
                     this, DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, placeholder(),
@@ -292,6 +296,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var placeholderUp = false
+    private var startedOnce = false
 
     private fun dropPlaceholder() {
         placeholderUp = false
