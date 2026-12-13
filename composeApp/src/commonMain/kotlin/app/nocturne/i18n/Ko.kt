@@ -798,7 +798,7 @@ internal object Ko {
         "Keep pitch" to "음높이 유지",
         "30 s preview" to "30초 미리듣기",
         "Public, no sign-in needed" to "공개, 로그인 불필요",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "검색, 앨범, 아티스트, 플레이리스트. 곡은 YouTube Music으로 전체 재생되며, 일치하는 곡이 없으면 30초 미리듣기가 재생됩니다.",
+        "Search, albums, artists and playlists." to "검색, 앨범, 아티스트, 플레이리스트.",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "로그인 없는 공개 카탈로그. 전체 곡은 YouTube Music으로, 없으면 30초 미리듣기",
         "Deezer charts" to "Deezer 차트",
         "Top albums on Deezer" to "Deezer 인기 앨범",
@@ -930,7 +930,7 @@ internal object Ko {
         "No connection" to "연결 없음",
         "Joined the Blend" to "Blend에 참여했어요",
         "Only a 30-second preview is available, not the full song" to "전체 곡이 아닌 30초 미리듣기만 있습니다",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "검색, 앨범, 아티스트. 곡은 YouTube Music으로 전체 재생되며, 일치하는 곡이 없으면 30초 미리듣기가 재생됩니다.",
+        "Search, albums and artists." to "검색, 앨범, 아티스트.",
         "Radio" to "라디오",
     )
 }

@@ -377,8 +377,8 @@ private fun PublicSourceCard(source: Source) {
             Text(
                 // Apple's public API has no playlists
                 t(
-                    if (source == Source.APPLE_MUSIC) "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays."
-                    else "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays.",
+                    if (source == Source.APPLE_MUSIC) "Search, albums and artists."
+                    else "Search, albums, artists and playlists.",
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

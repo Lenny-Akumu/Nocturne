@@ -798,7 +798,7 @@ internal object Zh {
         "Keep pitch" to "保持音调",
         "30 s preview" to "30 秒试听",
         "Public, no sign-in needed" to "公开，无需登录",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "搜索、专辑、艺人和歌单。歌曲通过 YouTube Music 完整播放；没有匹配时播放 30 秒试听。",
+        "Search, albums, artists and playlists." to "搜索、专辑、艺人和歌单。",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "公开目录，无需登录。完整歌曲通过 YouTube Music 播放，否则播放 30 秒试听",
         "Deezer charts" to "Deezer 排行榜",
         "Top albums on Deezer" to "Deezer 热门专辑",
@@ -930,7 +930,7 @@ internal object Zh {
         "No connection" to "无网络连接",
         "Joined the Blend" to "已加入 Blend",
         "Only a 30-second preview is available, not the full song" to "只有 30 秒试听，没有完整歌曲",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "搜索、专辑和艺人。歌曲通过 YouTube Music 完整播放；没有匹配时播放 30 秒试听。",
+        "Search, albums and artists." to "搜索、专辑和艺人。",
         "Radio" to "电台",
     )
 }

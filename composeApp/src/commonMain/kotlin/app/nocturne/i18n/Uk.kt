@@ -1592,7 +1592,7 @@ internal object Uk {
         "Keep pitch" to "Зберігати висоту тону",
         "30 s preview" to "Прев’ю 30 с",
         "Public, no sign-in needed" to "Публічно, без входу",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Пошук, альбоми, артисти й плейлисти. Пісні грають повністю через YouTube Music, а якщо збігу нема — 30-секундне прев’ю.",
+        "Search, albums, artists and playlists." to "Пошук, альбоми, артисти й плейлисти.",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "Публічний каталог без входу. Повні пісні через YouTube Music, інакше 30-секундне прев’ю",
         "Deezer charts" to "Чарти Deezer",
         "Top albums on Deezer" to "Топ альбомів на Deezer",
@@ -1721,6 +1721,6 @@ internal object Uk {
         "Daytime" to "Вдень",
         "Decades" to "Десятиліття",
         "Only a 30-second preview is available, not the full song" to "Доступне лише 30-секундне прев’ю, а не повна пісня",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Пошук, альбоми й артисти. Пісні грають повністю через YouTube Music, а якщо збігу нема — 30-секундне прев’ю.",
+        "Search, albums and artists." to "Пошук, альбоми й артисти.",
     )
 }

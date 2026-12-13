@@ -798,7 +798,7 @@ internal object Es {
         "Keep pitch" to "Mantener el tono",
         "30 s preview" to "Vista previa de 30 s",
         "Public, no sign-in needed" to "Público, sin iniciar sesión",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Búsqueda, álbumes, artistas y playlists. Las canciones suenan completas a través de YouTube Music; si no hay coincidencia, suena la vista previa de 30 segundos.",
+        "Search, albums, artists and playlists." to "Búsqueda, álbumes, artistas y playlists.",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "Catálogo público sin iniciar sesión. Canciones completas vía YouTube Music, si no, vista previa de 30 segundos",
         "Deezer charts" to "Listas de Deezer",
         "Top albums on Deezer" to "Álbumes top en Deezer",
@@ -930,7 +930,7 @@ internal object Es {
         "No connection" to "Sin conexión",
         "Joined the Blend" to "Te has unido al Blend",
         "Only a 30-second preview is available, not the full song" to "Solo hay una vista previa de 30 segundos, no la canción completa",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Búsqueda, álbumes y artistas. Las canciones suenan completas a través de YouTube Music; si no hay coincidencia, suena la vista previa de 30 segundos.",
+        "Search, albums and artists." to "Búsqueda, álbumes y artistas.",
         "Radio" to "Radio",
     )
 }

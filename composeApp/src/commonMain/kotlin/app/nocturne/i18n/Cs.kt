@@ -798,7 +798,7 @@ internal object Cs {
         "Keep pitch" to "Zachovat výšku tónu",
         "30 s preview" to "Ukázka 30 s",
         "Public, no sign-in needed" to "Veřejné, bez přihlášení",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Vyhledávání, alba, interpreti a playlisty. Skladby hrají celé přes YouTube Music; bez shody hraje 30sekundová ukázka.",
+        "Search, albums, artists and playlists." to "Vyhledávání, alba, interpreti a playlisty.",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "Veřejný katalog bez přihlášení. Celé skladby přes YouTube Music, jinak 30sekundová ukázka",
         "Deezer charts" to "Žebříčky Deezer",
         "Top albums on Deezer" to "Top alba na Deezeru",
@@ -930,7 +930,7 @@ internal object Cs {
         "No connection" to "Žádné připojení",
         "Joined the Blend" to "Jsi v Blendu",
         "Only a 30-second preview is available, not the full song" to "Je k dispozici jen 30sekundová ukázka, ne celá skladba",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Vyhledávání, alba a interpreti. Skladby hrají celé přes YouTube Music; bez shody hraje 30sekundová ukázka.",
+        "Search, albums and artists." to "Vyhledávání, alba a interpreti.",
         "Radio" to "Rádio",
     )
 }

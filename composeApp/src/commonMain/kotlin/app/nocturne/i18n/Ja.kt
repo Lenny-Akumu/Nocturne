@@ -798,7 +798,7 @@ internal object Ja {
         "Keep pitch" to "ピッチを保つ",
         "30 s preview" to "30秒プレビュー",
         "Public, no sign-in needed" to "公開・ログイン不要",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "検索、アルバム、アーティスト、プレイリスト。曲はYouTube Music経由でフル再生され、一致がない場合は30秒プレビューを再生します。",
+        "Search, albums, artists and playlists." to "検索、アルバム、アーティスト、プレイリスト。",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "ログイン不要の公開カタログ。フル再生はYouTube Music経由、なければ30秒プレビュー",
         "Deezer charts" to "Deezerチャート",
         "Top albums on Deezer" to "Deezerのトップアルバム",
@@ -930,7 +930,7 @@ internal object Ja {
         "No connection" to "接続がありません",
         "Joined the Blend" to "Blendに参加しました",
         "Only a 30-second preview is available, not the full song" to "30秒プレビューしかなく、フルバージョンはありません",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "検索、アルバム、アーティスト。曲はYouTube Music経由でフル再生され、一致がない場合は30秒プレビューを再生します。",
+        "Search, albums and artists." to "検索、アルバム、アーティスト。",
         "Radio" to "ラジオ",
     )
 }

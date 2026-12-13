@@ -798,7 +798,7 @@ internal object Tr {
         "Keep pitch" to "Perdeyi koru",
         "30 s preview" to "30 sn önizleme",
         "Public, no sign-in needed" to "Herkese açık, giriş gerekmez",
-        "Search, albums, artists and playlists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Arama, albümler, sanatçılar ve çalma listeleri. Şarkılar YouTube Music üzerinden tam çalar; eşleşme yoksa 30 saniyelik önizleme çalar.",
+        "Search, albums, artists and playlists." to "Arama, albümler, sanatçılar ve çalma listeleri.",
         "Public catalog, no sign-in. Full songs via YouTube Music, else a 30-second preview" to "Girişsiz herkese açık katalog. Tam şarkılar YouTube Music ile, yoksa 30 saniyelik önizleme",
         "Deezer charts" to "Deezer listeleri",
         "Top albums on Deezer" to "Deezer’da en iyi albümler",
@@ -930,7 +930,7 @@ internal object Tr {
         "No connection" to "Bağlantı yok",
         "Joined the Blend" to "Blend'e katıldın",
         "Only a 30-second preview is available, not the full song" to "Yalnızca 30 saniyelik önizleme var, şarkının tamamı yok",
-        "Search, albums and artists. Songs play in full through YouTube Music; when there's no match, the 30-second preview plays." to "Arama, albümler ve sanatçılar. Şarkılar YouTube Music üzerinden tam çalar; eşleşme yoksa 30 saniyelik önizleme çalar.",
+        "Search, albums and artists." to "Arama, albümler ve sanatçılar.",
         "Radio" to "Radyo",
     )
 }
