@@ -27,7 +27,7 @@ counts = json.load(open(path)) if os.path.exists(path) else {}
 pages = json.loads(run("gh", "api", "--paginate", "--slurp", f"repos/{repo}/releases?per_page=100").stdout or "[]")
 for rel in (r for p in pages for r in p):
     for a in rel["assets"]:
-        if a["name"].endswith(".json"):
+        if a["name"].endswith((".json", ".sig")):
             continue
         k = str(a["id"])
         counts[k] = max(counts.get(k, 0), a["download_count"])

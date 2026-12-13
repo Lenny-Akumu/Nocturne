@@ -814,5 +814,6 @@ internal object FrExtra {
         "October" to "Octobre",
         "November" to "Novembre",
         "December" to "Décembre",
+        "Update signature check failed" to "Échec de la vérification de la signature de la mise à jour",
     )
 }

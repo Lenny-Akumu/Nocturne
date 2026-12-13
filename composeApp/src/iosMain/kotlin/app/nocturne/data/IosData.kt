@@ -103,7 +103,8 @@ actual fun notifyUpdateProgress(version: String, progress: Float?) = Unit
 
 // iOS can't install an .ipa itself: hand it to the sideloader that installed us (TrollStore, SideStore, AltStore),
 // which updates in place and keeps the app's data; GitHub only when none of them is there.
-actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress: (Float) -> Unit) {
+// The sideloader downloads the file, not us, so there's nothing here to check a signature against.
+actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
     val app = UIApplication.sharedApplication
     // apple-magnifier is also the stock Magnifier's scheme: only use it when TrollStore really installed us
     val bundle = platform.Foundation.NSBundle.mainBundle
@@ -126,4 +127,7 @@ actual fun isUpdateAsset(name: String): Boolean = name.endsWith(".ipa")
 actual val patchListName: String? = null
 
 // a phone installs whole packages only
-actual suspend fun applyPatch(listUrl: String, onProgress: (Float) -> Unit): Boolean = false
+actual suspend fun applyPatch(listUrl: String, sha256: String?, onProgress: (Float) -> Unit): Boolean = false
+
+// never called: see downloadAndInstall
+actual fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean = false

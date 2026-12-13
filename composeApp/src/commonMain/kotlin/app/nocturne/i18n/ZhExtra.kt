@@ -814,5 +814,6 @@ internal object ZhExtra {
         "October" to "十月",
         "November" to "十一月",
         "December" to "十二月",
+        "Update signature check failed" to "更新签名校验失败",
     )
 }

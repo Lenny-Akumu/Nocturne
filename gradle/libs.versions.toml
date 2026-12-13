@@ -18,6 +18,7 @@ vlcj = "4.11.0"
 jna = "5.17.0"
 desugar = "2.1.5"
 javafx = "21.0.8"
+bouncycastle = "1.79"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
@@ -49,6 +50,7 @@ desugar = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "de
 vlcj = { module = "uk.co.caprica:vlcj", version.ref = "vlcj" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
+bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

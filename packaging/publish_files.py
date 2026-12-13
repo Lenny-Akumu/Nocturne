@@ -37,7 +37,8 @@ for f in os.listdir(work):
 for f in glob.glob(os.path.join(pieces, "f-*")):
     shutil.copyfile(f, os.path.join(work, os.path.basename(f)))
 for f in os.listdir(work):
-    if f.endswith(".json"):
+    # the signature for the new list is added by the workflow's sign job
+    if f.endswith((".json", ".json.sig")):
         os.remove(os.path.join(work, f))
 base = os.path.basename(listfile)[:-5]
 version = json.load(open(listfile, encoding="utf-8"))["version"]

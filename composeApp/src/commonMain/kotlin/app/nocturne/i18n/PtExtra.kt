@@ -814,5 +814,6 @@ internal object PtExtra {
         "October" to "Outubro",
         "November" to "Novembro",
         "December" to "Dezembro",
+        "Update signature check failed" to "Falha na verificação da assinatura da atualização",
     )
 }

@@ -814,5 +814,6 @@ internal object JaExtra {
         "October" to "10月",
         "November" to "11月",
         "December" to "12月",
+        "Update signature check failed" to "アップデートの署名を確認できませんでした",
     )
 }

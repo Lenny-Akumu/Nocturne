@@ -227,6 +227,8 @@ data class Settings(
 
     val autoCheckUpdates: Boolean = true,
     val skippedVersion: String = "",
+    /** 0..99, picked once per install for staged rollouts (-1 = not yet); local only. */
+    val updateBucket: Int = -1,
 
     val pauseHistory: Boolean = false,
     val pauseSearchHistory: Boolean = false,
