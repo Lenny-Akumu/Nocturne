@@ -19,6 +19,11 @@ jna = "5.17.0"
 desugar = "2.1.5"
 javafx = "21.0.8"
 bouncycastle = "1.79"
+junit = "4.13.2"
+robolectric = "4.16"
+# the android-all jar Robolectric 4.16 runs SDK 34 on (see androidUnitTest)
+robolectricAndroidAll = "14-robolectric-10818077-i7"
+androidxTestCore = "1.7.0"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
@@ -51,6 +56,10 @@ vlcj = { module = "uk.co.caprica:vlcj", version.ref = "vlcj" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+robolectric-android-all = { module = "org.robolectric:android-all-instrumented", version.ref = "robolectricAndroidAll" }
+androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

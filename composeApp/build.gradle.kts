@@ -101,6 +101,16 @@ kotlin {
             }
         }
 
+        // Robolectric tests for the Android side (testDebugUnitTest)
+        val androidUnitTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.junit)
+                implementation(libs.robolectric)
+                implementation(libs.androidx.test.core)
+            }
+        }
+
         iosMain.dependencies {
             implementation("io.ktor:ktor-client-darwin:${libs.versions.ktor.get()}")
             implementation("io.coil-kt.coil3:coil-network-ktor3:${libs.versions.coil.get()}")
@@ -177,6 +187,11 @@ android {
         }
     }
 
+    testOptions {
+        // Robolectric needs the merged resources (Media3's notification strings and icons)
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -186,6 +201,20 @@ android {
 
 dependencies {
     coreLibraryDesugaring(libs.desugar)
+}
+
+// Robolectric's Android jar comes through Gradle (cached, retried) instead of its own
+// downloader, which Maven Central answers with 429s often enough to flake.
+val robolectricAndroidAll: Configuration by configurations.creating { isTransitive = false }
+dependencies { robolectricAndroidAll(libs.robolectric.android.all) }
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricAndroidAll)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+tasks.withType<Test>().matching { it.name.endsWith("UnitTest") }.configureEach {
+    dependsOn(robolectricJars)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricJars.get().destinationDir.absolutePath)
 }
 
 compose.desktop {
