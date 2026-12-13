@@ -11,7 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress: (Float) -> Unit) {
+actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
     val ctx = AndroidContext.app
     if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
         ctx.startActivity(
@@ -21,7 +21,10 @@ actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress:
         error(app.nocturne.i18n.t("Allow Nocturne to install apps, then tap Update again"))
     }
     val file = File(File(ctx.cacheDir, "updates"), fileName)
-    withContext(Dispatchers.IO) { downloadFile(url, file, onProgress) }
+    withContext(Dispatchers.IO) {
+        downloadFile(url, file, onProgress)
+        checkSignedHash(file, sha256)
+    }
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
     ctx.startActivity(
         Intent(Intent.ACTION_VIEW)
@@ -100,4 +103,7 @@ actual fun isUpdateAsset(name: String): Boolean = name.endsWith(".apk")
 actual val patchListName: String? = null
 
 // a phone installs whole packages only
-actual suspend fun applyPatch(listUrl: String, onProgress: (Float) -> Unit): Boolean = false
+actual suspend fun applyPatch(listUrl: String, sha256: String?, onProgress: (Float) -> Unit): Boolean = false
+
+actual fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean =
+    BcEd25519.verify(publicKey, message, signature)

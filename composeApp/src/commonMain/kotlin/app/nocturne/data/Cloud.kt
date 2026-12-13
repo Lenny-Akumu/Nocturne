@@ -601,7 +601,7 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
         private val LOCAL_SETTINGS = setOf(
             "localeConfigured", "uiScale", "refreshRate", "customTitleBar", "downloadFolder", "localFolders", "volume",
             "bluetoothDelayMs", "cacheSizeMb", "spotifyClientId", "spotifyClientSecret", "globalHotkeys", "closeToTray",
-            "trayHintShown", "lastSeenVersion", "skippedVersion", "deviceName", "connectedDevice", "stayConnected", "remoteControl",
+            "trayHintShown", "lastSeenVersion", "skippedVersion", "updateBucket", "deviceName", "connectedDevice", "stayConnected", "remoteControl",
             "auddToken", "lastfmKey", "lastfmSecret", "lastfmUser", "onboarded", "episodePositions", "alarmOn", "alarmMinute",
             "lyricsWidgetCorner", "lyricsWidgetOnTop", "discordAppId", "halloweenIcon", "winterIcon",
             "navOrder", "navHidden", "sideMenuWide", "catalogSourcesAdded",

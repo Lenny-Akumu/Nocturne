@@ -814,5 +814,6 @@ internal object KoExtra {
         "October" to "10월",
         "November" to "11월",
         "December" to "12월",
+        "Update signature check failed" to "업데이트 서명 확인 실패",
     )
 }

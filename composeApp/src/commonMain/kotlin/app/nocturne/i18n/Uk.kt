@@ -186,6 +186,7 @@ internal object Uk {
         "Done" to "Готово",
         "Download" to "Завантажити",
         "Download failed" to "Не вдалося завантажити",
+        "Update signature check failed" to "Не вдалося перевірити підпис оновлення",
         "Download quality" to "Якість завантажень",
         "Downloaded" to "Завантажені",
         "Downloading Nocturne %s" to "Завантаження Nocturne %s",

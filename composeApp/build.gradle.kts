@@ -52,7 +52,12 @@ kotlin {
     sourceSets {
         val desktopMain by getting
         val desktopTest by getting {
-            dependencies { implementation(kotlin("test")) }
+            // the Android Ed25519 check, tested here too
+            kotlin.srcDir("src/jvmBc/kotlin")
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(libs.bouncycastle)
+            }
         }
 
         commonMain.dependencies {
@@ -73,8 +78,11 @@ kotlin {
 
         androidMain {
             kotlin.srcDir("src/jvmShared/kotlin")
+            kotlin.srcDir("src/jvmBc/kotlin")
             dependencies {
                 implementation(libs.coroutines.android)
+                // Ed25519 for update signatures (Android has it only from API 33)
+                implementation(libs.bouncycastle)
                 implementation(libs.ktor.okhttp)
                 implementation(libs.coil.okhttp)
                 implementation(libs.okhttp)

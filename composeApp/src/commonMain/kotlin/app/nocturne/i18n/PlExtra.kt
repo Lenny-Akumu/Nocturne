@@ -814,5 +814,6 @@ internal object PlExtra {
         "October" to "Październik",
         "November" to "Listopad",
         "December" to "Grudzień",
+        "Update signature check failed" to "Weryfikacja podpisu aktualizacji nie powiodła się",
     )
 }

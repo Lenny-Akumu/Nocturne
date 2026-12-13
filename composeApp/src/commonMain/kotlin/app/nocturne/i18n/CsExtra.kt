@@ -814,5 +814,6 @@ internal object CsExtra {
         "October" to "Říjen",
         "November" to "Listopad",
         "December" to "Prosinec",
+        "Update signature check failed" to "Kontrola podpisu aktualizace selhala",
     )
 }

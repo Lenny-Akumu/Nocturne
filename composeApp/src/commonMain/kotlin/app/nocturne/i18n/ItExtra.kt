@@ -814,5 +814,6 @@ internal object ItExtra {
         "October" to "Ottobre",
         "November" to "Novembre",
         "December" to "Dicembre",
+        "Update signature check failed" to "Verifica della firma dell’aggiornamento non riuscita",
     )
 }

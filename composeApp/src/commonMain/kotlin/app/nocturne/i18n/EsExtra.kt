@@ -814,5 +814,6 @@ internal object EsExtra {
         "October" to "Octubre",
         "November" to "Noviembre",
         "December" to "Diciembre",
+        "Update signature check failed" to "Falló la verificación de la firma de la actualización",
     )
 }

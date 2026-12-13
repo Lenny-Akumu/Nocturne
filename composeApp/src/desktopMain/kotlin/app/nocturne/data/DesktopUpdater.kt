@@ -8,9 +8,12 @@ import java.awt.Desktop
 import java.io.File
 import kotlin.system.exitProcess
 
-actual suspend fun downloadAndInstall(url: String, fileName: String, onProgress: (Float) -> Unit) {
+actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
     val file = File(File(System.getProperty("java.io.tmpdir"), "nocturne-update"), fileName)
-    withContext(Dispatchers.IO) { downloadFile(url, file, onProgress) }
+    withContext(Dispatchers.IO) {
+        downloadFile(url, file, onProgress)
+        checkSignedHash(file, sha256)
+    }
     if (isWindows) {
         // stays wherever the user moved it (the installer defaults to %LOCALAPPDATA%\Programs)
         val dir = appInstallDir()?.let { "/DIR=$it" }
@@ -99,24 +102,19 @@ private class PatchFile(val p: String, val h: String, val s: Long, val u: String
 @kotlinx.serialization.Serializable
 private class PatchList(val version: String, val full: Long, val files: List<PatchFile>)
 
-private fun sha256(f: File): String {
-    val md = java.security.MessageDigest.getInstance("SHA-256")
-    f.inputStream().use { input ->
-        val buf = ByteArray(1 shl 16)
-        while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
-    }
-    return md.digest().joinToString("") { "%02x".format(it) }
-}
+private fun sha256(f: File): String = fileSha256(f)
 
 /**
  * Compares the release's file list with the installed files, downloads only what differs (checked against
  * its hash), then swaps those files in once the app has exited and starts it again.
  * Returns false whenever the full installer is the safer way: unknown layout, files without a link, or most of the app changed.
+ * With [sha256] set the list must match it; the list's own hashes then vouch for every piece.
  */
-actual suspend fun applyPatch(listUrl: String, onProgress: (Float) -> Unit): Boolean = withContext(Dispatchers.IO) {
+actual suspend fun applyPatch(listUrl: String, sha256: String?, onProgress: (Float) -> Unit): Boolean = withContext(Dispatchers.IO) {
     val root = appInstallDir()?.let(::File)?.takeIf { it.isDirectory } ?: return@withContext false
     val listFile = File(File(System.getProperty("java.io.tmpdir"), "nocturne-update"), "files.json")
     downloadFile(listUrl, listFile) {}
+    checkSignedHash(listFile, sha256)
     val list = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(PatchList.serializer(), listFile.readText())
     val need = list.files.filter { e ->
         val f = File(root, e.p)
@@ -176,3 +174,15 @@ private fun swapAndRestart(root: File, stage: File): Nothing {
     }
     exitProcess(0)
 }
+
+private val ED25519_X509_PREFIX = byteArrayOf(0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
+
+// the JDK has Ed25519 since 15, and the bundled runtime carries all modules
+actual fun ed25519Verify(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean = publicKey.size == 32 && signature.size == 64 && runCatching {
+    val key = java.security.KeyFactory.getInstance("Ed25519").generatePublic(java.security.spec.X509EncodedKeySpec(ED25519_X509_PREFIX + publicKey))
+    java.security.Signature.getInstance("Ed25519").run {
+        initVerify(key)
+        update(message)
+        verify(signature)
+    }
+}.getOrDefault(false)

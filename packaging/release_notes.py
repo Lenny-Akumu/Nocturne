@@ -35,5 +35,16 @@ except FileNotFoundError:
     min_version = ''
 if min_version:
     lines += ['', f'<!-- min-version: {min_version} -->']
+# packaging/rollout: the share of installs (1-100) offered it at first, reaching everyone 48 hours after publishing.
+# Empty = everyone at once. A manual check and a mandatory update ignore it.
+try:
+    rollout = open('packaging/rollout', encoding='utf-8').read().strip()
+except FileNotFoundError:
+    rollout = ''
+if rollout:
+    if not rollout.isdigit() or not 1 <= int(rollout) <= 100:
+        sys.exit(f'packaging/rollout must be a number from 1 to 100, got {rollout!r}')
+    if int(rollout) < 100:
+        lines += ([] if min_version else ['']) + [f'<!-- rollout: {int(rollout)} -->']
 open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 print('\n'.join(lines))

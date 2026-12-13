@@ -814,5 +814,6 @@ internal object TrExtra {
         "October" to "Ekim",
         "November" to "Kasım",
         "December" to "Aralık",
+        "Update signature check failed" to "Güncelleme imzası doğrulanamadı",
     )
 }

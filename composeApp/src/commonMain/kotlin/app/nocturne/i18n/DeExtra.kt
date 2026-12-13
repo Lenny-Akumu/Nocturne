@@ -814,5 +814,6 @@ internal object DeExtra {
         "October" to "Oktober",
         "November" to "November",
         "December" to "Dezember",
+        "Update signature check failed" to "Signaturprüfung des Updates fehlgeschlagen",
     )
 }

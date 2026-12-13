@@ -546,6 +546,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # stops here, before any release exists, if the app wants signed updates and the key is missing
+      - name: Update signing key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          pip install -q cryptography
+          python packaging/sign_update.py check
       - name: Turn the old release into this hotfix
         if: github.event_name == 'workflow_dispatch' && inputs.replace != ''
         env:
@@ -561,7 +572,6 @@ jobs:
           gh release view "v$VER" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | while read -r n; do
             gh release delete-asset "v$VER" "$n" -R "$GITHUB_REPOSITORY" -y
           done
-      - uses: actions/checkout@v4
       - name: Release notes from the app's What's new
         env:
           GH_TOKEN: ${{ github.token }}
@@ -574,6 +584,89 @@ jobs:
           name: Nocturne ${{ needs.meta.outputs.version }}
           target_commitish: ${{ github.sha }}
           body_path: notes.md
+
+  sign:
+    name: Sign updates
+    # after every build, so it signs what CI built; a failed build just leaves its file unsigned
+    if: always() && needs.release.result == 'success' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release))
+    needs: [meta, release, android, windows, linux, macos, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Signing key
+        id: key
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          pip install -q cryptography
+          python packaging/sign_update.py check
+      - uses: actions/download-artifact@v4
+        if: steps.key.outputs.sign == 'true'
+        with:
+          path: art
+      - name: Sign
+        if: steps.key.outputs.sign == 'true'
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          VER: ${{ needs.meta.outputs.version }}
+        run: |
+          shopt -s nullglob
+          # only the release builds (not the unsigned Windows setup or the screenshots)
+          files=(art/Nocturne-{android,windows,linux,macos,ios}/*)
+          [ ${#files[@]} -gt 0 ] || { echo "::warning::no build artifacts to sign"; exit 0; }
+          python packaging/sign_update.py sign "$VER" "${files[@]}"
+      # patch lists first: by the time the installers' .sig shows up, the app can take either path
+      - name: Signatures for the patch lists
+        if: steps.key.outputs.sign == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.meta.outputs.version }}
+        run: |
+          for pair in windows:Nocturne-patch-windows linux:Nocturne-files-linux; do
+            os=${pair%%:*}; base=${pair#*:}
+            list="art/Nocturne-$os/$base.json"
+            [ -f "$list.sig" ] || { echo "no $os list"; continue; }
+            # through the API: the branch holds hundreds of MB of pieces, no need to clone them
+            path="$base-$VER.json"
+            api="repos/$GITHUB_REPOSITORY/contents/$path"
+            # the app fetches <base>-<version>.json; sign it only if it's the list this run built
+            if ! gh api "$api?ref=update-files-$os" -H "Accept: application/vnd.github.raw" > remote.json || ! cmp -s "$list" remote.json; then
+              echo "::warning::update-files-$os doesn't hold this run's $path, not signing it"; continue
+            fi
+            old=$(gh api "$api.sig?ref=update-files-$os" -q .sha 2>/dev/null) || old=""
+            gh api -X PUT "$api.sig" -f branch="update-files-$os" -f message="$os update list signature" \
+              -f content="$(base64 -w0 "$list.sig")" ${old:+-f sha="$old"} > /dev/null
+            echo "signed $base-$VER.json"
+          done
+      - name: Signatures for the release files
+        if: steps.key.outputs.sign == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ needs.meta.outputs.version }}
+        run: |
+          shopt -s nullglob
+          tag="v$VER"
+          assets=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[] | "\(.name) \(.size)"')
+          up=()
+          for sig in art/Nocturne-{android,windows,linux,macos,ios}/*.sig; do
+            f="${sig%.sig}"; name=$(basename "$f")
+            case "$name" in *.json) continue;; esac
+            # a .sig for some other file than the one on the release would only make the app refuse it
+            if grep -qxF "$name $(stat -c %s "$f")" <<< "$assets"; then
+              up+=("$sig")
+            else
+              echo "::warning::$name isn't on $tag (or differs), not uploading its signature"
+            fi
+          done
+          if [ ${#up[@]} -gt 0 ]; then
+            gh release upload "$tag" "${up[@]}" -R "$GITHUB_REPOSITORY" --clobber
+            printf 'uploaded %s\n' "${up[@]}"
+          fi
 
   relay-test:
     name: Listen-together relays (${{ matrix.os }})
