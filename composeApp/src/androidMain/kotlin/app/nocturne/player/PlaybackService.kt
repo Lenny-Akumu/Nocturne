@@ -1,13 +1,16 @@
 package app.nocturne.player
 
+import android.app.ActivityManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -253,6 +256,9 @@ class PlaybackService : MediaLibraryService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val result = super.onStartCommand(intent, flags, startId)
         val owesForeground = intent != null && (intent.action == Intent.ACTION_MEDIA_BUTTON || intent.action == null)
+        // a start-self meant for an instance that's gone: let Media3 manage the session here too,
+        // or its notification never comes back and the placeholder is all there is
+        if (intent != null && intent.action == null) session?.let { if (!isSessionAdded(it)) addSession(it) }
         if (owesForeground && !inForeground()) {
             val ok = runCatching {
                 ServiceCompat.startForeground(
@@ -272,9 +278,18 @@ class PlaybackService : MediaLibraryService() {
         return result
     }
 
-    // the real state, not Media3's idea of it (our placeholder and its stopForeground share the service)
-    private fun inForeground(): Boolean =
-        if (android.os.Build.VERSION.SDK_INT >= 29) foregroundServiceType != 0 else isPlaybackOngoing() || placeholderUp
+    // the real state, not Media3's idea of it (our placeholder and its stopForeground share the service).
+    // Asks the system: foregroundServiceType isn't reliably cleared by stopForeground on every version.
+    private fun inForeground(): Boolean {
+        val me = ComponentName(this, javaClass)
+        @Suppress("DEPRECATION") // still lists the app's own services
+        val running = runCatching {
+            (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getRunningServices(Int.MAX_VALUE)
+                .firstOrNull { it.service == me && it.pid == Process.myPid() }
+        }.getOrNull()
+        if (running != null) return running.foreground
+        return if (android.os.Build.VERSION.SDK_INT >= 29) foregroundServiceType != 0 else isPlaybackOngoing() || placeholderUp
+    }
 
     private var placeholderUp = false
 
