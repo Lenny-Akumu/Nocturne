@@ -286,7 +286,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, badge: (@Composa
 }
 
 @Composable
-fun SectionView(section: Section, subtitle: String? = null, onPlay: (List<Track>, Int) -> Unit) {
+fun SectionView(section: Section, subtitle: String? = null, icon: (@Composable () -> Unit)? = null, onPlay: (List<Track>, Int) -> Unit) {
     val nav = AppGraph.instance.navigator
     val src = section.source
     val scope = rememberCoroutineScope()
@@ -304,7 +304,7 @@ fun SectionView(section: Section, subtitle: String? = null, onPlay: (List<Track>
     val canForward = if (quick) gridState.canScrollForward else rowState.canScrollForward
     SectionHeader(
         section.title,
-        badge = if (src != null) {
+        badge = icon ?: if (src != null) {
             { SourceBadge(src, size = 18.dp) }
         } else null,
         action = if (desktop && (canBack || canForward)) {

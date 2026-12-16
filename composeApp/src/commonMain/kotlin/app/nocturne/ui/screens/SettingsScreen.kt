@@ -5,6 +5,7 @@ import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.BugReport
@@ -501,6 +502,14 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                             set { it.copy(libraryTabs = v.map { tab -> tab.name } + (app.nocturne.ui.screens.libraryTabs(it.libraryTabs) - v.toSet()).map { tab -> tab.name }) }
                         }
                         Note(t("The first tab opens when you go to Library."))
+                        Header("Accounts tab")
+                        fun hide(k: String, v: Boolean) = set { it.copy(accountsHidden = if (v) it.accountsHidden - k else it.accountsHidden + k) }
+                        Toggle("Nocturne liked songs", null, null, "nocturne:liked" !in s.accountsHidden, leading = { app.nocturne.ui.NocturneLogo(Modifier.size(28.dp)) }) { v -> hide("nocturne:liked", v) }
+                        Toggle("Nocturne playlists", null, null, "nocturne:playlists" !in s.accountsHidden, leading = { app.nocturne.ui.NocturneLogo(Modifier.size(28.dp)) }) { v -> hide("nocturne:playlists", v) }
+                        Choice("Nocturne goes", Icons.Rounded.SwapVert, s.nocturneFirst, listOf(true, false), { if (it) "Above the services" else "Below the services" }) { v -> set { it.copy(nocturneFirst = v) } }
+                        graph.enabledProviders().filter { it.isSignedIn }.forEach { p ->
+                            Toggle(p.source.label, null, null, p.source.name !in s.accountsHidden, leading = { SourceBadge(p.source, size = 28.dp) }) { v -> hide(p.source.name, v) }
+                        }
                         Header("Region")
                         TextPref("Content language", "e.g. en, uk, de", Icons.Rounded.Language, s.contentLanguage) { v -> set { it.copy(contentLanguage = v.trim().lowercase().take(5)) } }
                         TextPref("Content country", "Two-letter code, e.g. US, UA", Icons.Rounded.Public, s.contentCountry) { v -> set { it.copy(contentCountry = v.trim().uppercase().take(2)) } }

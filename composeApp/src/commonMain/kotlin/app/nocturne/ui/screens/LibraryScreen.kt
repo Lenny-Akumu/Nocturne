@@ -288,8 +288,15 @@ private val onlineCache = mutableMapOf<Source, AccountLibrary>()
 private fun OnlineLibrary(padding: PaddingValues) {
     val graph = AppGraph.instance
     val accounts by graph.accounts.state.collectAsState()
-    val providers = graph.enabledProviders().filter { it.isSignedIn }
-    if (providers.isEmpty()) {
+    val settings by graph.settings.state.collectAsState()
+    val library by graph.library.state.collectAsState()
+    val hidden = settings.accountsHidden
+    val providers = graph.enabledProviders().filter { it.isSignedIn && it.source.name !in hidden }
+    val nocturne = buildList {
+        if ("nocturne:liked" !in hidden) add(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl))
+        if ("nocturne:playlists" !in hidden) addAll(library.playlists.map { it.ref })
+    }.distinctBy { it.key }
+    if (providers.isEmpty() && nocturne.isEmpty()) {
         MessageBox(
             Icons.Rounded.LibraryMusic,
             "No accounts connected",
@@ -307,7 +314,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
     // reload on sign-in changes only: the account record also changes when session cookies are refreshed
     val who = listOf(accounts.youtubeSignedIn, accounts.spotifySignedIn, accounts.soundcloudUserId)
     var refreshing by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(who, retry) {
+    androidx.compose.runtime.LaunchedEffect(who, retry, hidden) {
         // pull or Retry reads again; opening the tab takes a recent copy
         val fresh = retry > 0
         refreshing = fresh
@@ -324,6 +331,15 @@ private fun OnlineLibrary(padding: PaddingValues) {
     }
     app.nocturne.ui.components.RefreshBox(isRefreshing = refreshing, onRefresh = { retry++ }, modifier = Modifier.fillMaxSize()) {
     BarLazyColumn(contentPadding = padding) {
+        val own: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
+            if (nocturne.isNotEmpty()) item(key = "nocturne") {
+                SectionView(Section("Nocturne • ${t("Playlists")}", nocturne.map { MediaEntry.Collection(it) }), icon = { app.nocturne.ui.NocturneLogo(Modifier.size(18.dp)) }) { _, _ -> }
+            }
+        }
+        if (settings.nocturneFirst) own()
+        if (providers.isEmpty()) item(key = "connect") {
+            TextButton(onClick = { graph.navigator.push(Screen.SettingsPage(SettingsCategory.ACCOUNTS)) }, modifier = Modifier.padding(horizontal = 10.dp)) { Text(t("Connect accounts")) }
+        }
         sources.forEach { src ->
             val lib = libs[src]
             val err = errors[src]
@@ -356,6 +372,7 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 }
             }
         }
+        if (!settings.nocturneFirst) own()
     }
     }
 }

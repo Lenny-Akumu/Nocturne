@@ -113,6 +113,9 @@ data class Settings(
     val spotifyConnect: Boolean = true,
     /** LibraryTab names in the user's order; the first opens by default. */
     val libraryTabs: List<String> = emptyList(),
+    /** Sections switched off on Library → Accounts: "nocturne:liked", "nocturne:playlists", source names. */
+    val accountsHidden: Set<String> = emptySet(),
+    val nocturneFirst: Boolean = true,
     val contentLanguage: String = "en",
     val contentCountry: String = "US",
     val localeConfigured: Boolean = false,
