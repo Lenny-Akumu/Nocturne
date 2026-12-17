@@ -170,16 +170,24 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val sortMode = if (sortable) settings.playlistSort[ref.key] ?: "custom" else "custom"
     val downloaded by graph.downloads.items.collectAsState()
     val removedHere = graph.remotePlaylists.hidden.collectAsState().value[ref.key]
-    val raw = (localPage ?: page?.let { pg -> if (removedHere.isNullOrEmpty()) pg else pg.copy(tracks = pg.tracks.filter { it.key !in removedHere }) })?.let { pg ->
+    val full = localPage ?: page?.let { pg -> if (removedHere.isNullOrEmpty()) pg else pg.copy(tracks = pg.tracks.filter { it.key !in removedHere }) }
+    val raw = full?.let { pg ->
         // no connection: play what's on the device, in the playlist's own order
         if (!offline) pg else pg.tracks.filter { it.key in downloaded }.takeIf { it.isNotEmpty() }?.let { pg.copy(tracks = it) } ?: pg
     }
     val p = remember(raw, sortMode) { raw?.let { if (sortMode == "custom") it else it.copy(tracks = sortTracks(it.tracks, sortMode)) } }
     val header = p?.ref ?: ref
-    val dlProgress by graph.downloads.progress.collectAsState()
-    val offlineNow = p?.takeIf { header.type != CollectionType.ARTIST }?.let { app.nocturne.ui.components.offlineCount(it.tracks, downloaded.keys) }
-    val gettingHere = p?.tracks?.count { it.key in dlProgress } ?: 0
+    // counted on the whole list: offline it only shows the downloaded songs
+    val allTracks = full?.tracks.takeIf { header.type != CollectionType.ARTIST }
+    val offlineNow = remember(allTracks, downloaded) { allTracks?.let { app.nocturne.ui.components.offlineCount(it, downloaded.keys) } }
+    // progress ticks many times a second: only the count reaches the screen
+    val dlProgress = graph.downloads.progress.collectAsState()
+    val gettingHere by remember(allTracks) {
+        val keys = allTracks?.mapTo(HashSet()) { it.key }.orEmpty()
+        androidx.compose.runtime.derivedStateOf { dlProgress.value.keys.count { it in keys } }
+    }
     val dimHere = offlineNow?.let { it.mostly && !it.all } == true
+    val showDl = offlineNow != null && (offlineNow.any || gettingHere > 0)
     fun getRest() { if (local) app.nocturne.data.downloadForOffline(ref) else (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }
     val canReorder = local && ref.id != LikedRef.id
     var reorder by remember(ref.key) { mutableStateOf(false) }
@@ -189,7 +197,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playing by graph.player.state.collectAsState()
     val active = p?.let { pg -> playing.current?.key?.let { k -> pg.tracks.indexOfFirst { it.key == k } } }?.takeIf { it >= 0 }
-        ?.plus(if (header.type == CollectionType.ARTIST) 3 else 2)
+        ?.plus(listOf(true, true, local, showDl, offline, sortable && (p?.tracks?.size ?: 0) > 1, header.type == CollectionType.ARTIST).count { it })
     LaunchedEffect(header.key, playing.queueTitle, active != null, p?.tracks?.size) {
         if (p != null && active != null && playing.queueTitle == header.displayTitle()) app.nocturne.data.RecentLists.played(header, p.tracks.size)
     }
@@ -303,8 +311,8 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         item { topBar() }
         item { headerInfo() }
         if (local) item(key = "linked") { LinkedBar(ref.id) }
-        if (offlineNow != null && (offlineNow.any || gettingHere > 0)) item(key = "dlstate") {
-            app.nocturne.ui.components.OfflineStatus(offlineNow, gettingHere) { getRest() }
+        if (showDl) item(key = "dlstate") {
+            app.nocturne.ui.components.OfflineStatus(offlineNow!!, gettingHere, if (offline) null else ({ getRest() }))
         }
         if (offline) item(key = "offline") { OfflineBar(page?.tracks.orEmpty().count { it.key in downloaded }) { attempt++ } }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {

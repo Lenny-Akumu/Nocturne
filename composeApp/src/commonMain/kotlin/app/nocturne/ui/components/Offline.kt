@@ -67,13 +67,16 @@ fun rememberOffline(ref: CollectionRef): OfflineCount? {
     val graph = AppGraph.instance
     val dl by graph.downloads.items.collectAsState()
     if (dl.isEmpty() || ref.type == CollectionType.ARTIST) return null
-    val lib by graph.library.state.collectAsState()
     if (ref.type == CollectionType.LOCAL) {
+        val lib by graph.library.state.collectAsState()
         val tracks = if (ref.id == LikedRef.id) lib.liked else lib.playlists.firstOrNull { it.id == ref.id }?.tracks ?: return null
-        return offlineCount(tracks, dl.keys).takeIf { it.any }
+        return remember(tracks, dl) { offlineCount(tracks, dl.keys) }.takeIf { it.any }
     }
+    // the index loads late and pages get saved while the card is on screen
+    val saved by app.nocturne.data.OfflinePages.entries.collectAsState()
+    val kept = saved.any { it.ref.key == ref.key }
     var count by remember(ref.key) { mutableStateOf<OfflineCount?>(null) }
-    LaunchedEffect(ref.key, dl.size) {
+    LaunchedEffect(ref.key, dl.size, kept) {
         count = withContext(Dispatchers.Default) {
             app.nocturne.data.OfflinePages.trackKeys(ref)?.let { keys -> OfflineCount(keys.count { it in dl }, keys.size) }
         }
