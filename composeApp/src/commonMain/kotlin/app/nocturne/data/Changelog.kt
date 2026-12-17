@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.3",
+        en = listOf("iOS: songs play again (in 2.1.2 nothing would start)", "Song matching handles fancy text like 𝐒𝐥𝐨𝐰𝐞𝐝 and rare characters", "Search in your Library", "Downloaded playlists and albums are easy to spot, with what's left to get", "Accounts tab shows your Nocturne likes and playlists", "Pick which services feed your recommendations"),
+        uk = listOf("iOS: пісні знову грають (у 2.1.2 нічого не запускалось)", "Матчинг пісень розуміє фенсі-текст типу 𝐒𝐥𝐨𝐰𝐞𝐝 і рідкісні символи", "Пошук у Бібліотеці", "Завантажені плейлисти й альбоми одразу видно, і скільки ще лишилось", "Вкладка Акаунти показує вподобані й плейлисти Nocturne", "Можна обрати, з яких сервісів брати рекомендації"),
+    ),
+    ChangelogEntry(
         "2.1.2",
         en = listOf("Android: the player no longer crashes after you swipe the app away while paused", "Android: pressing play after a long pause no longer crashes", "Other people's profiles are private now", "Limits against spam in reports, chat and friend requests"),
         uk = listOf("Android: плеєр більше не падає, коли змахнув апку на паузі", "Android: play після довгої паузи більше не валить апку", "Чужі профілі тепер приватні", "Ліміти від спаму у звітах, чаті й заявках у друзі"),
