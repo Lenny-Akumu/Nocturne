@@ -117,8 +117,12 @@ object OfflinePages {
     }.getOrNull()
 
     /** The saved list's song keys; read from disk only the first time. */
-    fun trackKeys(ref: CollectionRef): Set<String>? =
-        cacheLock.locked { keyCache[ref.key] } ?: load(ref)?.let { cacheLock.locked { keyCache[ref.key] } }
+    fun trackKeys(ref: CollectionRef): Set<String>? {
+        cacheLock.locked { keyCache[ref.key] }?.let { return it }
+        // cards ask for every list on Home: one that isn't saved shouldn't touch the disk
+        if (!keeps(ref) || (ready.isCompleted && _entries.value.none { it.ref.key == ref.key })) return null
+        return load(ref)?.let { cacheLock.locked { keyCache[ref.key] } }
+    }
 
     /** Lists to show under Downloads: pinned ones plus the 150 last opened. */
     fun candidates(all: List<OfflineEntry> = _entries.value): List<OfflineEntry> =

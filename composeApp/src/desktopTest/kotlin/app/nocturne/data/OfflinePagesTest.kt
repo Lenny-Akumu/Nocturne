@@ -90,11 +90,21 @@ class OfflinePagesTest {
         fresh()
         val a = ref("cached")
         OfflinePages.save(CollectionPage(a, tracks("1", "2")), a, downloaded = emptySet())
+        OfflinePages.flush()
         OfflinePages.reload()
         assertEquals(2, OfflinePages.trackKeys(a)?.size)
         // the page file is gone, the cached keys answer
         FileStore.delete(OfflinePagesTestFiles.page(a))
         assertEquals(2, OfflinePages.trackKeys(a)?.size)
+    }
+
+    @Test fun listsThatArentSavedHaveNoKeys() = runBlocking {
+        fresh()
+        val a = ref("saved")
+        OfflinePages.save(CollectionPage(a, tracks("1")), a, downloaded = emptySet())
+        assertNull(OfflinePages.trackKeys(ref("never")))
+        assertNull(OfflinePages.trackKeys(a.copy(type = CollectionType.ARTIST)))
+        assertEquals(1, OfflinePages.trackKeys(a)?.size)
     }
 
     @Test fun concurrentSavesLeaveTheLatestIndexOnDisk() = runBlocking {
