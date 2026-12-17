@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -135,7 +136,8 @@ fun OfflineStatus(count: OfflineCount, downloading: Int, onDownload: (() -> Unit
         }
         if (!count.all && downloading == 0 && onDownload != null) {
             Spacer(Modifier.width(2.dp))
-            FilledTonalButton(onClick = onDownload) { Text(t("Get the rest")) }
+            // tight padding: the default one squeezed "4 of 6 downloaded" onto two lines on phones
+            FilledTonalButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Get the rest")) }
         }
     }
 }
