@@ -367,7 +367,8 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
     val hidden = settings.accountsHidden
     val providers = graph.enabledProviders().filter { it.isSignedIn && it.source.name !in hidden }
     val nocturne = buildList {
-        if ("nocturne:liked" !in hidden) add(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl))
+        // an empty Liked card says nothing here (and would hide "No accounts connected")
+        if ("nocturne:liked" !in hidden && library.liked.isNotEmpty()) add(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl))
         if ("nocturne:playlists" !in hidden) addAll(library.playlists.map { it.ref })
     }.distinctBy { it.key }.matchingRefs(q)
     if (providers.isEmpty() && nocturne.isEmpty() && q.isEmpty()) {
@@ -388,7 +389,7 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
     // reload on sign-in changes only: the account record also changes when session cookies are refreshed
     val who = listOf(accounts.youtubeSignedIn, accounts.spotifySignedIn, accounts.soundcloudUserId)
     var refreshing by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(who, retry, hidden) {
+    androidx.compose.runtime.LaunchedEffect(who, retry, sources) {
         // pull or Retry reads again; opening the tab takes a recent copy
         val fresh = retry > 0
         refreshing = fresh
@@ -403,6 +404,11 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
         }.forEach { it.join() }
         refreshing = false
     }
+    // a search that matches nothing anywhere (still loading isn't nothing)
+    val nothing = q.isNotEmpty() && nocturne.isEmpty() && sources.all { src ->
+        libs[src]?.let { (listOfNotNull(it.liked) + it.playlists + it.albums + it.artists).matchingRefs(q).isEmpty() } ?: (src in errors)
+    }
+    if (nothing) { NothingFound(); return }
     app.nocturne.ui.components.RefreshBox(isRefreshing = refreshing, onRefresh = { retry++ }, modifier = Modifier.fillMaxSize()) {
     BarLazyColumn(contentPadding = padding) {
         val own: androidx.compose.foundation.lazy.LazyListScope.() -> Unit = {
@@ -411,7 +417,7 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
             }
         }
         if (settings.nocturneFirst) own()
-        if (providers.isEmpty()) item(key = "connect") {
+        if (providers.isEmpty() && q.isEmpty()) item(key = "connect") {
             TextButton(onClick = { graph.navigator.push(Screen.SettingsPage(SettingsCategory.ACCOUNTS)) }, modifier = Modifier.padding(horizontal = 10.dp)) { Text(t("Connect accounts")) }
         }
         sources.forEach { src ->

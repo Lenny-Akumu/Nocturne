@@ -2,6 +2,7 @@ package app.nocturne.data
 
 import app.nocturne.AppGraph
 import app.nocturne.FileStore
+import app.nocturne.model.Source
 import app.nocturne.model.Track
 import app.nocturne.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,13 +17,14 @@ import kotlinx.serialization.json.Json
 data class DailyMix(val title: String, val artists: List<String>, val tracks: List<Track>)
 
 @Serializable
-private data class DailyCache(val day: Long, val mixes: List<DailyMix>)
+private data class DailyCache(val day: Long, val mixes: List<DailyMix>, val sources: Set<Source> = emptySet())
 
 // Spotify-style Daily Mixes: one per favourite artist cluster, your tracks mixed with radio picks, rebuilt once a day.
 class DailyMixes(private val graph: AppGraph) {
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Mutex()
     private var day = -1L
+    private var sources = emptySet<Source>()
     private val _state = MutableStateFlow(load())
     val state: StateFlow<List<DailyMix>> = _state.asStateFlow()
 
@@ -31,16 +33,20 @@ class DailyMixes(private val graph: AppGraph) {
     private fun load(): List<DailyMix> {
         val c = FileStore.read(FILE)?.let { runCatching { json.decodeFromString(DailyCache.serializer(), it) }.getOrNull() } ?: return emptyList()
         day = c.day
+        sources = c.sources
         return c.mixes
     }
 
     suspend fun refresh(force: Boolean = false) = lock.withLock {
-        if (!force && day == today() && _state.value.isNotEmpty()) return@withLock
+        // a service switched off under "Suggestions from" rebuilds them the same day
+        val on = graph.settings.state.value.suggestSources
+        if (!force && day == today() && sources == on && _state.value.isNotEmpty()) return@withLock
         val mixes = runCatching { build() }.getOrNull() ?: return@withLock
         if (mixes.isEmpty()) return@withLock
         day = today()
+        sources = on
         _state.value = mixes
-        FileStore.write(FILE, json.encodeToString(DailyCache.serializer(), DailyCache(day, mixes)))
+        FileStore.write(FILE, json.encodeToString(DailyCache.serializer(), DailyCache(day, mixes, on)))
     }
 
     private suspend fun build(): List<DailyMix> {
@@ -53,7 +59,7 @@ class DailyMixes(private val graph: AppGraph) {
         val weight = HashMap<String, Int>()
         val byKey = known.associateBy { it.key }
         lib.plays.filter { it.t >= since }.forEach { p -> byKey[p.k]?.let { weight[lead(it)] = (weight[lead(it)] ?: 0) + 1 } }
-        lib.liked.forEach { weight[lead(it)] = (weight[lead(it)] ?: 0) + 2 }
+        lib.liked.filter { s.suggests(it.source) }.forEach { weight[lead(it)] = (weight[lead(it)] ?: 0) + 2 }
         val top = weight.entries.sortedByDescending { it.value }.map { it.key }.filter { it.isNotBlank() }.take(MIXES)
         val used = HashSet<String>()
         return top.mapIndexedNotNull { i, artist ->

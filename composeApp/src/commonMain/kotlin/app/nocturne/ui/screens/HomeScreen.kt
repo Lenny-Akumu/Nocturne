@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.suggests
 import app.nocturne.ui.kit.materialLike
 
 import app.nocturne.ui.components.BarLazyColumn
@@ -154,7 +155,7 @@ fun HomeScreen(contentPadding: PaddingValues) {
     }
 
     val shown = app.nocturne.data.HomeBlocks.filter(sections, settings.homeHidden)
-    val picks = if ("recommended" in settings.homeHidden) emptyList() else recommended
+    val picks = if ("recommended" in settings.homeHidden) emptyList() else recommended.filter { settings.suggests(it.source) }
     val homeStyle = app.nocturne.ui.kit.LocalDesignStyle.current
     if (homeStyle.dashboardPages) {
         DashboardHome(contentPadding, listState, greeting(), picks, shown) { list, i, title -> playTrack(list, i, title) }

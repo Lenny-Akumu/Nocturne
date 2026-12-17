@@ -1,5 +1,7 @@
 package app.nocturne.ui.components
 
+import app.nocturne.data.suggests
+import app.nocturne.data.suggestSources
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
@@ -89,13 +91,18 @@ val Repentance = Mood("Repentance", Icons.Rounded.Church, 0xFF2B1A12, 0xFF8A5A2B
  */
 suspend fun buildMoodMix(mood: Mood): List<Track> = coroutineScope {
     val g = AppGraph.instance
-    val yt = g.provider(Source.YOUTUBE_MUSIC)
+    // YouTube Music unless it's off under "Suggestions from": then the first full-song service that's on
+    val s = g.settings.state.value
+    val from = Source.YOUTUBE_MUSIC.takeIf { s.suggests(it) }
+        ?: app.nocturne.data.orderedSources(s.sourceOrder).firstOrNull { it in s.suggestSources && g.provider(it) !is app.nocturne.source.PreviewCatalog }
+        ?: Source.YOUTUBE_MUSIC
+    val yt = g.provider(from)
     if (mood.only.isNotEmpty()) {
         val hits = mood.only.map { q ->
             async { runCatching { yt.search(q, SearchFilter.SONGS).mapNotNull { (it as? MediaEntry.Song)?.track }.take(6) }.getOrDefault(emptyList()) }
         }.awaitAll()
         val mixed = buildList { for (i in 0 until 6) hits.forEach { l -> l.getOrNull(i)?.let(::add) } }
-        return@coroutineScope mixed.filterNot { g.library.isBlocked(it) }.distinctBy { it.key }
+        return@coroutineScope mixed.filterNot { g.library.isBlocked(it) || !s.suggests(it.source) }.distinctBy { it.key }
     }
     val artists = g.library.state.value.plays.flatMap { it.a.split(", ") }.filter { it.isNotBlank() }
         .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(3).map { it.key }
@@ -106,7 +113,7 @@ suspend fun buildMoodMix(mood: Mood): List<Track> = coroutineScope {
     val generic = found.last()
     val radio = generic.take(2).map { seed -> async { runCatching { yt.related(seed).take(15) }.getOrDefault(emptyList()) } }.awaitAll().flatten()
     (found.dropLast(1).flatten() + generic + radio)
-        .filterNot { g.library.isBlocked(it) }
+        .filterNot { g.library.isBlocked(it) || !s.suggests(it.source) }
         .distinctBy { it.key }
         .distinctBy { it.title.lowercase() + it.artistNames.lowercase() }
         .shuffled()

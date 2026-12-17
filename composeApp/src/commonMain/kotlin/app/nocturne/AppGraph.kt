@@ -260,14 +260,16 @@ class AppGraph(val engine: AudioEngine) {
     }
 
     private var recommendationCache: Pair<Long, List<Track>>? = null
+    // a service switched off under "Suggestions from" must not linger in the cached picks
+    private var recommendationSources: Set<Source> = emptySet()
 
     /** History or likes changed (e.g. merged from another device). */
     fun invalidateRecommendations() { recommendationCache = null }
 
     suspend fun recommendations(force: Boolean = false): List<Track> {
-        recommendationCache?.let { (at, list) -> if (!force && nowMillis() - at < 30 * 60_000 && list.isNotEmpty()) return list }
-        val d = library.state.value
         val enabled = settings.value.suggestSources
+        recommendationCache?.let { (at, list) -> if (!force && enabled == recommendationSources && nowMillis() - at < 30 * 60_000 && list.isNotEmpty()) return list }
+        val d = library.state.value
         val seeds = (d.history.take(10).map { it.track } + d.liked.take(10))
             .distinctBy { it.key }
             .filter { it.source in enabled && !library.isBlocked(it) }
@@ -294,6 +296,7 @@ class AppGraph(val engine: AudioEngine) {
         }
         val result = out.take(40)
         recommendationCache = nowMillis() to result
+        recommendationSources = enabled
         return result
     }
 

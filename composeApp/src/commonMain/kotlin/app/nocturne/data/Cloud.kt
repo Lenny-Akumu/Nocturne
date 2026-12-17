@@ -404,7 +404,6 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
         return CloudMerge.stripDeviceSources(JsonObject(o.filterKeys { !isLocalSetting(it) }))
     }
 
-    private fun isLocalSetting(k: String) = k in LOCAL_SETTINGS || k in DESIGN_SETTINGS || k.startsWith("christian") || k.startsWith("window") || k.startsWith("floating")
 
     /** What a kind looks like before encryption; hashes and merge bases use this. */
     private fun plain(kind: String): String? {
@@ -615,7 +614,10 @@ class Cloud(private val graph: AppGraph, private val scope: CoroutineScope) {
             "playerBackground", "seekBarStyle", "playerArtworkTint", "playerButtonScale", "playerActionsHeight",
             "playerPanel", "playerPanelOpacity", "playerPanelSize", "showVideo", "videoFullWidth",
             "lyricsTextSize", "lyricsAlign", "homeHidden", "libraryTabs", "hidePodcasts", "hideRadio",
+            "accountsHidden", "nocturneFirst",
         )
+
+        internal fun isLocalSetting(k: String) = k in LOCAL_SETTINGS || k in DESIGN_SETTINGS || k.startsWith("christian") || k.startsWith("window") || k.startsWith("floating")
 
         private fun b64(bytes: ByteArray) = Base64.UrlSafe.encode(bytes).trimEnd('=')
 
