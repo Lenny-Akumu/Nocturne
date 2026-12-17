@@ -303,6 +303,19 @@ class SettingsStore {
     }
 }
 
+/** Services Home, radio, autoplay and recommendations draw from: switched on and not hidden on Home. */
+val Settings.suggestSources: Set<Source> get() =
+    enabledSources.filterTo(mutableSetOf()) { HomeBlocks.sourceKey(it) !in homeHidden }.ifEmpty { enabledSources }
+
+/** Services switched off under "Suggestions from" (not the ones off app-wide). */
+val Settings.suggestOff: Set<Source> get() = (enabledSources - suggestSources)
+
+fun Settings.suggests(s: Source): Boolean = s !in suggestOff
+
+/** Search leads with this one: the default search source if it still suggests, else the first that does. */
+val Settings.primarySource: Source get() =
+    defaultSearchSource.takeIf { it in suggestSources } ?: orderedSources(sourceOrder).firstOrNull { it in suggestSources } ?: defaultSearchSource
+
 /** Online services in the user's order; ones missing from [order] keep their usual place after it. */
 fun orderedSources(order: List<Source>): List<Source> =
     (order.filter { it.isOnline } + Source.entries.filter { it.isOnline }).distinct()

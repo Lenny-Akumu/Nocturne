@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.suggestSources
+import app.nocturne.data.suggests
+import app.nocturne.data.primarySource
 import app.nocturne.data.userMessage
 import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
@@ -477,13 +480,19 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Header("Podcasts and radio")
                         Toggle("Show Podcasts", "Off: no Podcasts page, tab, Home row or car folder", Icons.Rounded.Podcasts, !s.hidePodcasts) { v -> set { it.copy(hidePodcasts = !v) } }
                         Toggle("Show Radio", "Off: no Radio page, tab, Home row or car folder", Icons.Rounded.Radio, !s.hideRadio) { v -> set { it.copy(hideRadio = !v) } }
-                        Header("On Home")
+                        Header("Suggestions from")
                         s.enabledSources.sortedBy { app.nocturne.data.orderedSources(s.sourceOrder).indexOf(it) }.forEach { src ->
                             val k = app.nocturne.data.HomeBlocks.sourceKey(src)
-                            Toggle(t("From %s", src.label), null, null, k !in s.homeHidden, leading = { SourceBadge(src, size = 28.dp) }) { v ->
+                            val on = k !in s.homeHidden
+                            // the last one stays: suggestions need at least one service
+                            val last = on && s.enabledSources.count { app.nocturne.data.HomeBlocks.sourceKey(it) !in s.homeHidden } == 1
+                            Toggle(src.label, if (src == s.primarySource) t("Main · searched first") else null, null, on, leading = { SourceBadge(src, size = 28.dp) }) { v ->
+                                if (!v && last) return@Toggle
                                 set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) }
                             }
                         }
+                        Note(t("Home, radio, autoplay, Smart Shuffle and recommendations only use the services that are on. Search still finds songs everywhere, the main service first."))
+                        Header("On Home")
                         app.nocturne.data.HomeBlocks.all.filterNot { (k, _) -> (k == "podcasts" && s.hidePodcasts) || (k == "radio" && s.hideRadio) }.forEach { (k, label) ->
                             Toggle(label, null, null, k !in s.homeHidden) { v -> set { it.copy(homeHidden = if (v) it.homeHidden - k else it.homeHidden + k) } }
                         }

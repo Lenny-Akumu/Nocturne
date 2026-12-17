@@ -159,6 +159,7 @@ class RadioGather(
     private val providers: Map<Source, MusicProvider>,
     private val enabled: () -> Set<Source>,
     private val matcher: TrackMatcher,
+    private val off: () -> Set<Source> = { emptySet() },
     private val ownMs: Long = OWN_MS,
     private val otherMs: Long = OTHER_MS,
     private val mapMs: Long = MAP_MS,
@@ -172,12 +173,15 @@ class RadioGather(
      */
     suspend fun gather(seed: Track, emit: suspend (RadioPart) -> Unit): Unit = coroutineScope {
         val src = seed.source
+        val on = enabled()
+        // a switched-off service still seeds the radio, its own picks just stay out
+        val muted = off()
+        val ownOk = src !in muted
         val radio = fetch(src, seed, ownMs)
-        val mine = radio.filter { it.source == src }.distinctBy { it.key }
+        val mine = if (ownOk) radio.filter { it.source == src }.distinctBy { it.key } else emptyList()
         if (mine.isNotEmpty()) emit(RadioPart(own = mine))
         if (!src.isOnline) return@coroutineScope
         var ownCount = mine.size
-        val on = enabled()
         fun usable(s: Source) = s.isOnline && s != src && s in on && providers[s] != null && !previewOnly(s)
         val borrowed = radio.filter { it.source != src }.distinctBy { it.key }
         val bySource = borrowed.groupBy { it.source }
@@ -189,7 +193,7 @@ class RadioGather(
 
         // few of its own (Spotify borrows YouTube's radio): look some up on the seed's service
         val mapped = mutableSetOf<String>()
-        if (mine.size < MAP_LOOKUPS && borrowed.isNotEmpty()) {
+        if (ownOk && mine.size < MAP_LOOKUPS && borrowed.isNotEmpty()) {
             val want = borrowed.take(MAP_LOOKUPS)
             val looks = want.map { b -> async { quiet { matcher.find(src, b)?.takeIf { it.source == src } } } }
             val batch = mutableListOf<Track>()
@@ -220,7 +224,7 @@ class RadioGather(
 
         val sent = linkedMapOf<Source, MutableList<Track>>()
         suspend fun offer(tracks: List<Track>) {
-            val own = tracks.filter { it.source == src }
+            val own = if (ownOk) tracks.filter { it.source == src } else emptyList()
             val others = tracks.filter { usable(it.source) }.groupBy { it.source }
             if (own.isEmpty() && others.isEmpty()) return
             ownCount += own.size
@@ -233,7 +237,7 @@ class RadioGather(
         // nothing of the seed's service at all: the others alone, else what its radio borrowed
         if (ownCount == 0) {
             val last = if (sent.values.any { it.isNotEmpty() }) RadioMix.mix(src, sent, fill = true)
-            else borrowed.filter { it.key !in mapped && it.source.isOnline && providers[it.source] != null && !previewOnly(it.source) }
+            else borrowed.filter { it.key !in mapped && it.source.isOnline && it.source !in muted && providers[it.source] != null && !previewOnly(it.source) }
             if (last.isNotEmpty()) emit(RadioPart(fallback = last))
         }
     }

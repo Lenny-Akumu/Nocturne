@@ -1,5 +1,8 @@
 package app.nocturne.ui.screens
 
+import app.nocturne.data.suggestSources
+import app.nocturne.data.suggests
+import app.nocturne.data.primarySource
 import app.nocturne.data.userMessage
 import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
@@ -192,7 +195,9 @@ fun SearchScreen(contentPadding: PaddingValues) {
                 s.error = t("This link isn't supported")
             } else {
                 val target = s.source
-                val providers = if (target == null) graph.enabledProviders() else listOf(graph.provider(target))
+                val main = settings.primarySource
+                val providers = if (target == null) graph.enabledProviders().sortedBy { p -> if (p.source == main) 0 else if (settings.suggests(p.source)) 1 else 2 }
+                    else listOf(graph.provider(target))
                 val errs = mutableListOf<String>()
                 val lists = coroutineScope {
                     providers.map { p ->

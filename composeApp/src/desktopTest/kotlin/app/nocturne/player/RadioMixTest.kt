@@ -272,6 +272,18 @@ class RadioMixTest {
     }
 
     @Test
+    fun switchedOffServiceSeedsButNeverFillsTheQueue() = runBlocking {
+        val seed = tr(Source.SOUNDCLOUD, "Teardrop", "Massive Attack")
+        val sc = Fake(Source.SOUNDCLOUD, emptyList()) { (1..6).map { tr(Source.SOUNDCLOUD, "s$it") } + tr(Source.YOUTUBE_MUSIC, "b1") }
+        val yt = Fake(Source.YOUTUBE_MUSIC, listOf(tr(Source.YOUTUBE_MUSIC, "Teardrop", "Massive Attack"))) { (1..3).map { tr(Source.YOUTUBE_MUSIC, "y$it") } }
+        val providers = mapOf<Source, MusicProvider>(Source.SOUNDCLOUD to sc, Source.YOUTUBE_MUSIC to yt)
+        val parts = RadioGather(providers, { setOf(Source.YOUTUBE_MUSIC) }, TrackMatcher { providers[it] }, off = { setOf(Source.SOUNDCLOUD) }).gatherAll(seed)
+        val all = parts.flatMap { it.own + it.others.values.flatten() + it.fallback }
+        assertTrue(all.isNotEmpty())
+        assertTrue(all.none { it.source == Source.SOUNDCLOUD })
+    }
+
+    @Test
     fun ownSongsArriveBeforeSlowServicesAnswer() = runBlocking {
         val seed = tr(Source.YOUTUBE_MUSIC, "Teardrop", "Massive Attack")
         val youtube = Fake(Source.YOUTUBE_MUSIC, emptyList(), relatedDelay = 100) { (1..10).map { tr(Source.YOUTUBE_MUSIC, "y$it") } }

@@ -46,7 +46,8 @@ class DailyMixes(private val graph: AppGraph) {
     private suspend fun build(): List<DailyMix> {
         val lib = graph.library.state.value
         val since = nowMillis() - 60L * 86_400_000L
-        val known = (lib.history.map { it.track } + lib.liked).distinctBy { it.key }
+        val s = graph.settings.state.value
+        val known = (lib.history.map { it.track } + lib.liked).distinctBy { it.key }.filter { s.suggests(it.source) }
         fun lead(t: Track) = t.artists.firstOrNull()?.name ?: t.artistNames
         // artist weight: recent plays + likes count double
         val weight = HashMap<String, Int>()
@@ -59,7 +60,7 @@ class DailyMixes(private val graph: AppGraph) {
             val own = known.filter { lead(it) == artist }.shuffled().take(10)
             val seed = own.firstOrNull() ?: return@mapIndexedNotNull null
             val radio = runCatching { graph.provider(seed.source).related(seed) }.getOrDefault(emptyList())
-                .filter { it.key !in used && !graph.library.isBlocked(it) }
+                .filter { it.key !in used && !graph.library.isBlocked(it) && s.suggests(it.source) }
                 .take(30)
             val tracks = interleave(own.filter { it.key !in used }, radio).distinctBy { it.key }.take(40)
             if (tracks.size < 8) return@mapIndexedNotNull null

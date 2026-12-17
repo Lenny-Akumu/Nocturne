@@ -1,5 +1,9 @@
 package app.nocturne.player
 
+import app.nocturne.data.suggestSources
+import app.nocturne.data.suggests
+import app.nocturne.data.suggestOff
+import app.nocturne.data.primarySource
 import app.nocturne.data.userMessage
 import app.nocturne.data.isCancellation
 import app.nocturne.data.isPodcast
@@ -102,7 +106,7 @@ class PlayerController(
     private val json = Json { ignoreUnknownKeys = true }
     private val instrumentals = Instrumentals(providers, scope)
     val matcher = TrackMatcher { providers[it] }
-    private val radioGather = RadioGather(providers, { settings.value.enabledSources }, matcher)
+    private val radioGather = RadioGather(providers, { settings.value.suggestSources }, matcher, off = { settings.value.suggestOff })
     private var lastVocal = settings.value.vocalRemover
     private var swapJob: Job? = null
     private var audioTrack: Track? = null // what the engine really plays (the instrumental or the track itself)
@@ -617,7 +621,7 @@ class PlayerController(
             val liked = if (smart) library.state.value.liked else emptyList()
             val seeds = if (smart) smartSeeds(st.queue, liked) else st.queue.shuffled().take(6)
             val found = withContext(Dispatchers.Default) {
-                seeds.map { seed -> async { runCatching { providers[seed.source]?.related(seed).orEmpty() }.getOrDefault(emptyList()) } }.awaitAll()
+                seeds.map { seed -> async { runCatching { providers[seed.source]?.related(seed).orEmpty() }.getOrDefault(emptyList()).filter { settings.value.suggests(it.source) } } }.awaitAll()
             }
             val picks = if (smart) Shuffle.rankPicks(found, liked, st.queue, have, recentKeys(), library::isBlocked)
             else {
@@ -819,7 +823,7 @@ class PlayerController(
         val queueKeys = _state.value.queue.map { it.key }.toSet()
         val recent = library.state.value.history.take(25).map { it.track.key }.toSet()
         val musical = filterExplicit(candidates)
-            .filter { it.key !in queueKeys && !library.isBlocked(it) }
+            .filter { it.key !in queueKeys && !library.isBlocked(it) && settings.value.suggests(it.source) }
             .filter { it.durationMs == 0L || it.durationMs in 45_000L..15 * 60_000L }
         val pool = musical.filter { it.key !in recent }.takeIf { it.size >= 5 } ?: musical
         val favorites = library.favoriteArtists()
