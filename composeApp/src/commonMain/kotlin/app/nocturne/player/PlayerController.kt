@@ -1,5 +1,6 @@
 package app.nocturne.player
 
+import app.nocturne.model.onlyWordChars
 import app.nocturne.data.suggestSources
 import app.nocturne.data.suggests
 import app.nocturne.data.suggestOff
@@ -1319,7 +1320,7 @@ class PlayerController(
 
     private fun norm(s: String) = s.lowercase()
         .replace(Regex("\\(.*?\\)|\\[.*?]|feat\\..*|ft\\..*"), "")
-        .replace(Regex("[^\\p{L}\\p{N} ]"), "")
+        .onlyWordChars(' ')
         .trim()
 
     // a stalled extraction (slow CDN, dropped connection) gets a second attempt in parallel; first answer wins

@@ -1,5 +1,7 @@
 package app.nocturne.source
 
+import app.nocturne.model.onlyWordChars
+import app.nocturne.model.hasStandalone
 import app.nocturne.model.AccountLibrary
 import app.nocturne.model.AudioQuality
 import app.nocturne.model.CollectionPage
@@ -199,14 +201,14 @@ class YouTubeMusicProvider(
 
         private fun normalize(s: String) = s.lowercase()
             .replace(Regex("\\(.*?\\)|\\[.*?]|feat\\..*|ft\\..*| - .*"), "")
-            .replace(Regex("[^\\p{L}\\p{N} ]"), "")
+            .onlyWordChars(' ')
             .replace(Regex("\\s+"), " ")
             .trim()
 
         // "(hardtekk)", "- Sped Up", "[Live]" — what makes this version this version
         private fun versionTags(s: String): Set<String> {
             val l = s.lowercase()
-            return versionWords.filter { w -> Regex("(^|[^\\p{L}])" + Regex.escape(w) + "($|[^\\p{L}])").containsMatchIn(l) }.toSet()
+            return versionWords.filter { w -> l.hasStandalone(w) }.toSet()
                 .let { tags -> if ("radio edit" in tags) tags - "edit" else tags }
         }
 

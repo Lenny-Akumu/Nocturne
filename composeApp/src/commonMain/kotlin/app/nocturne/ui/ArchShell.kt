@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import app.nocturne.model.collapseNonWord
 import app.nocturne.ui.components.trackMenuClick
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -279,7 +280,7 @@ private fun TreeNav() {
                     val on = nav.currentTab == tab.screen
                     TreeLine(if (last) "└── " else "├── ", t(tab.label).lowercase() + "/", on) { nav.selectTab(tab.screen) }
                     if (tab.screen == Screen.Library) lists.take(room).forEachIndexed { j, r ->
-                        val name = r.ref.displayTitle().lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "_").trim('_').take(22) + ".m3u"
+                        val name = r.ref.displayTitle().lowercase().collapseNonWord("_").take(22) + ".m3u"
                         TreeLine((if (last) "    " else "│   ") + (if (j == room - 1) "└── " else "├── "), name, false, count = r.count) { openList(r) }
                     }
                 }

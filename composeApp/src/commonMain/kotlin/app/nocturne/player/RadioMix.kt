@@ -1,5 +1,6 @@
 package app.nocturne.player
 
+import app.nocturne.model.collapseNonWord
 import app.nocturne.data.Lru
 import app.nocturne.model.MediaEntry
 import app.nocturne.model.SearchFilter
@@ -29,10 +30,10 @@ object RadioMix {
         val title = t.title.lowercase()
             .replace(Regex("[(\\[](feat|ft|with)\\.?\\s[^)\\]]*[)\\]]"), "")
             .replace(Regex("\\s(feat|ft)\\.?\\s.*"), "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+            .collapseNonWord(" ")
         val artist = t.artists.firstOrNull()?.name.orEmpty().lowercase()
             .replace(Regex("\\s*-\\s*topic$|vevo$"), "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+            .collapseNonWord(" ")
         return "$title|$artist"
     }
 

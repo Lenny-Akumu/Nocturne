@@ -1,5 +1,6 @@
 package app.nocturne.data
 
+import app.nocturne.model.words
 import app.nocturne.model.CollectionRef
 import app.nocturne.model.MediaEntry
 import app.nocturne.model.Track
@@ -35,7 +36,7 @@ object RuFilter {
     private fun russianText(s: String): Boolean {
         if (s.isBlank() || notRu.containsMatchIn(s)) return false
         if (ruOnly.containsMatchIn(s)) return true
-        return s.lowercase().split(Regex("[^\\p{L}]+")).any { it in words }
+        return s.lowercase().words().any { it in words }
     }
 
     private fun russianArtist(name: String) = name.lowercase().trim() in artists

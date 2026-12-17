@@ -1,5 +1,6 @@
 package app.nocturne.source
 
+import app.nocturne.model.onlyWordChars
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -56,7 +57,7 @@ class LyricSearch(private val http: HttpClient) {
         }.distinctBy { (it.title + "|" + it.artist).lowercase() }.take(15)
     }
 
-    private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), "").replace(Regex("\\s+"), " ").trim()
+    private fun norm(s: String) = s.lowercase().onlyWordChars(' ').replace(Regex("\\s+"), " ").trim()
 
     private fun JsonElement.obj(key: String? = null): JsonObject? {
         val o = this as? JsonObject ?: return null

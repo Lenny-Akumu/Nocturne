@@ -1,5 +1,6 @@
 package app.nocturne.source
 
+import app.nocturne.model.onlyWordChars
 import app.nocturne.model.Source
 import app.nocturne.model.Track
 import io.ktor.client.HttpClient
@@ -240,7 +241,7 @@ class LyricsProvider(private val http: HttpClient, private val innerTube: InnerT
         return Lyrics(null, text, "Genius")
     }
 
-    private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+    private fun norm(s: String) = s.lowercase().onlyWordChars()
 
     companion object {
         private val tag = Regex("\\[(\\d+):(\\d+)(?:[.:](\\d+))?]")

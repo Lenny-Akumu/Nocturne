@@ -1,5 +1,6 @@
 package app.nocturne.data
 
+import app.nocturne.model.onlyWordChars
 import app.nocturne.i18n.t
 import app.nocturne.model.CollectionRef
 import app.nocturne.model.MediaEntry
@@ -77,7 +78,7 @@ class RemotePlaylists(
 
     private fun norm(s: String) = s.lowercase()
         .replace(Regex("\\(.*?\\)|\\[.*?]|feat\\..*|ft\\..*"), "")
-        .replace(Regex("[^\\p{L}\\p{N} ]"), "")
+        .onlyWordChars(' ')
         .trim()
 
     // Same song on another service: title + first artist search, scored by title/artist/duration.
