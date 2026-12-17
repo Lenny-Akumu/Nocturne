@@ -7,7 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -27,7 +27,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -108,10 +108,47 @@ fun SwipeActions(track: Track, ctx: TrackMenuContext, enabled: Boolean = true, c
     var armed by remember { mutableStateOf(false) }
     val x = offset.value
     val action = if (x > 0) start else if (x < 0) end else null
+    Swiped(x, action, armed, Modifier.onSizeChanged { width = it.width }, Modifier.pointerInput(start, end) {
+        detectHorizontalDragGestures(
+            onDragEnd = {
+                val v = offset.value
+                val limit = width * 0.3f
+                val hit = if (v > limit) start else if (v < -limit) end else null
+                armed = false
+                scope.launch {
+                    if (hit != null && hit.dismisses) {
+                        offset.animateTo(if (v > 0) width.toFloat() else -width.toFloat())
+                        hit.run(track, ctx)
+                        offset.snapTo(0f)
+                    } else {
+                        hit?.run(track, ctx)
+                        offset.animateTo(0f)
+                    }
+                }
+            },
+            onDragCancel = { armed = false; scope.launch { offset.animateTo(0f) } },
+        ) { change, dx ->
+            val next = (offset.value + dx).let { if ((it > 0 && start == null) || (it < 0 && end == null)) 0f else it }
+            change.consume()
+            scope.launch { offset.snapTo(next) }
+            val now = abs(next) > width * 0.3f
+            if (now != armed) {
+                armed = now
+                if (now) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+        }
+    }, content)
+}
+
+/**
+ * The row moved [x] px sideways with [action] under it. Drag deltas are physical pixels, so
+ * offsets and sides are absolute too: in RTL a right swipe still moves the row right.
+ */
+@Composable
+internal fun Swiped(x: Float, action: SwipeAction?, armed: Boolean, modifier: Modifier = Modifier, rowModifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val pop by animateFloatAsState(if (armed) 1.2f else 1f, label = "swipe-pop")
-    val shape = MaterialTheme.shapes.medium
     Box(
-        Modifier.fillMaxWidth().onSizeChanged { width = it.width }.clip(shape)
+        modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .drawBehind {
                 if (action == null) return@drawBehind
                 val c = Color(action.color).copy(alpha = if (armed) 1f else 0.55f)
@@ -124,42 +161,11 @@ fun SwipeActions(track: Track, ctx: TrackMenuContext, enabled: Boolean = true, c
             Modifier.matchParentSize()
                 .drawWithContent { clipRect(left = if (x > 0) 0f else size.width + x, right = if (x > 0) x else size.width) { this@drawWithContent.drawContent() } }
                 .padding(horizontal = 24.dp),
-            contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd,
+            contentAlignment = if (x > 0) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight,
         ) {
             Icon(action.icon, null, Modifier.size(24.dp).scale(pop), tint = Color.White)
         }
-        Box(
-            Modifier.offset { IntOffset(offset.value.roundToInt(), 0) }.pointerInput(start, end) {
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        val v = offset.value
-                        val limit = width * 0.3f
-                        val hit = if (v > limit) start else if (v < -limit) end else null
-                        armed = false
-                        scope.launch {
-                            if (hit != null && hit.dismisses) {
-                                offset.animateTo(if (v > 0) width.toFloat() else -width.toFloat())
-                                hit.run(track, ctx)
-                                offset.snapTo(0f)
-                            } else {
-                                hit?.run(track, ctx)
-                                offset.animateTo(0f)
-                            }
-                        }
-                    },
-                    onDragCancel = { armed = false; scope.launch { offset.animateTo(0f) } },
-                ) { change, dx ->
-                    val next = (offset.value + dx).let { if ((it > 0 && start == null) || (it < 0 && end == null)) 0f else it }
-                    change.consume()
-                    scope.launch { offset.snapTo(next) }
-                    val now = abs(next) > width * 0.3f
-                    if (now != armed) {
-                        armed = now
-                        if (now) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    }
-                }
-            },
-        ) { content() }
+        Box(Modifier.absoluteOffset { IntOffset(x.roundToInt(), 0) }.then(rowModifier)) { content() }
     }
 }
 
