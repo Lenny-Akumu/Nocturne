@@ -1,5 +1,7 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.ui.focus.focusRequester
 import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
@@ -119,6 +121,10 @@ fun LibraryScreen(contentPadding: PaddingValues) {
     var blending by remember { mutableStateOf(false) }
     if (blending) BlendDialog { blending = false }
     var joining by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var onlyDownloaded by rememberSaveable { mutableStateOf(false) }
+    val q = if (searching) query.trim() else ""
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { graph.syncLikes() } }
 
     Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
@@ -126,9 +132,28 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             // Liquid Glass already shows "Library" as the large title above
             if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             else Text(t("Library"), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            // lit while a search is open, so it's clear the lists below are filtered
+            val cs = MaterialTheme.colorScheme
+            androidx.compose.material3.IconButton(
+                onClick = { searching = !searching; if (!searching) query = "" },
+                colors = if (searching) androidx.compose.material3.IconButtonDefaults.iconButtonColors(containerColor = cs.primary, contentColor = cs.onPrimary)
+                else androidx.compose.material3.IconButtonDefaults.iconButtonColors(),
+            ) { androidx.compose.material3.Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, t("Search your library")) }
             IconButton(onClick = { joining = true }) { Icon(Icons.Rounded.Groups, t("Join a shared playlist")) }
             IconButton(onClick = { blending = true }) { Icon(Icons.Rounded.Diversity3, t("Blend with a friend")) }
             IconButton(onClick = { creating = true }) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "New playlist") }
+        }
+        if (searching) {
+            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            OutlinedTextField(
+                query, { query = it }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
+                placeholder = { Text(t("Playlists, albums, artists, songs")) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.primary) },
+                trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, t("Clear")) } },
+                shape = MaterialTheme.shapes.extraLarge,
+            )
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(tabs) { lt -> FilterChip(selected = tab == lt || (tab !in tabs && lt == tabs.first()), onClick = { tab = lt }, label = { Text(t(lt.label)) }) }
@@ -136,9 +161,9 @@ fun LibraryScreen(contentPadding: PaddingValues) {
         val bottom = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp)
         // the open tab may just have been switched off in Settings
         when (if (tab in tabs) tab else tabs.first()) {
-            LibraryTab.ONLINE -> OnlineLibrary(bottom)
-            LibraryTab.SONGS -> TrackList(library.liked, t("Liked songs"), bottom, Icons.Rounded.FavoriteBorder, "No liked songs yet", "Tap the heart in the player to save songs here.")
-            LibraryTab.HISTORY -> TrackList(library.history.map { it.track }, t("History"), bottom, Icons.Rounded.History, "Nothing played yet", null,
+            LibraryTab.ONLINE -> OnlineLibrary(bottom, q)
+            LibraryTab.SONGS -> TrackList(library.liked.matching(q), t("Liked songs"), bottom, Icons.Rounded.FavoriteBorder, "No liked songs yet", "Tap the heart in the player to save songs here.")
+            LibraryTab.HISTORY -> TrackList(library.history.map { it.track }.matching(q), t("History"), bottom, Icons.Rounded.History, "Nothing played yet", null,
                 action = { if (library.history.isNotEmpty()) IconButton(onClick = { app.nocturne.ui.Confirm.ask("Clear listening history?", "Stats, Recap and recommendations based on it will start from zero.", "Clear") { graph.library.clearHistory() } }) { Icon(Icons.Rounded.Delete, "Clear history") } })
             LibraryTab.SMART -> SmartPlaylistsView(bottom)
             LibraryTab.PODCASTS -> PodcastsView(bottom)
@@ -148,7 +173,7 @@ fun LibraryScreen(contentPadding: PaddingValues) {
                 val dl by graph.downloads.items.collectAsState()
                 Column {
                     DownloadedLists(dl.keys, listOf(LikedRef.copy(title = t("Liked songs"), artworkUrl = library.liked.firstOrNull()?.artworkUrl) to library.liked) + library.playlists.map { it.ref to it.tracks })
-                    TrackList(dl.values.map { it.track }.reversed(), t("All downloaded songs"), bottom, Icons.Rounded.LibraryMusic, "No downloads yet",
+                    TrackList(dl.values.map { it.track }.reversed().matching(q), t("All downloaded songs"), bottom, Icons.Rounded.LibraryMusic, "No downloads yet",
                         "Use “Download” in a song's menu or on an album or playlist to listen offline.")
                 }
             }
@@ -156,21 +181,28 @@ fun LibraryScreen(contentPadding: PaddingValues) {
                 val refs = listOf(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl)) +
                     library.playlists.map { it.ref } + library.saved.filter { it.type == CollectionType.PLAYLIST }
                 val folders = app.nocturne.data.Feature.FOLDERS.on()
-                if (folders) FolderedGrid(refs.distinctBy { it.key }, library.folders, bottom)
-                else Column {
-                    if (library.playlists.size + library.saved.size >= 30 && !settings.foldersHintDismissed) FoldersHint()
-                    CollectionGrid(refs.distinctBy { it.key }, bottom)
+                Column {
+                    val shown = offlineFilter(refs.distinctBy { it.key }.matchingRefs(q), onlyDownloaded) { onlyDownloaded = it }
+                    if (folders && q.isEmpty() && !onlyDownloaded) FolderedGrid(shown, library.folders, bottom)
+                    else {
+                        if (library.playlists.size + library.saved.size >= 30 && !settings.foldersHintDismissed && q.isEmpty()) FoldersHint()
+                        if (shown.isEmpty() && (q.isNotEmpty() || onlyDownloaded)) NothingFound()
+                        else CollectionGrid(shown, bottom)
+                    }
                 }
             }
             LibraryTab.ALBUMS -> {
                 val refs = library.saved.filter { it.type == CollectionType.ALBUM }
                 if (refs.isEmpty()) MessageBox(Icons.Rounded.LibraryMusic, "No saved albums", "Save albums from their page to find them here.")
-                else CollectionGrid(refs, bottom)
+                else Column {
+                    val shown = offlineFilter(refs.matchingRefs(q), onlyDownloaded) { onlyDownloaded = it }
+                    if (shown.isEmpty()) NothingFound() else CollectionGrid(shown, bottom)
+                }
             }
             LibraryTab.ARTISTS -> {
                 val refs = library.saved.filter { it.type == CollectionType.ARTIST }
                 if (refs.isEmpty()) MessageBox(Icons.Rounded.LibraryMusic, "No followed artists", "Follow artists from their page.")
-                else CollectionGrid(refs, bottom)
+                else refs.matchingRefs(q).let { if (it.isEmpty()) NothingFound() else CollectionGrid(it, bottom) }
             }
         }
     }
@@ -246,6 +278,48 @@ private fun TrackList(
     }
 }
 
+private fun String.hit(q: String) = contains(q, ignoreCase = true)
+
+fun List<Track>.matching(q: String): List<Track> =
+    if (q.isEmpty()) this else filter { it.title.hit(q) || it.artistNames.hit(q) || it.album?.hit(q) == true }
+
+fun List<CollectionRef>.matchingRefs(q: String): List<CollectionRef> =
+    if (q.isEmpty()) this else filter { it.title.hit(q) || it.subtitle?.hit(q) == true }
+
+@Composable
+private fun NothingFound() = MessageBox(Icons.Rounded.Search, "Nothing found", null)
+
+/** "Downloaded" chip over a grid: narrows it to lists with songs on the device, whole ones first. */
+@Composable
+private fun offlineFilter(refs: List<CollectionRef>, on: Boolean, set: (Boolean) -> Unit): List<CollectionRef> {
+    val graph = AppGraph.instance
+    val dl by graph.downloads.items.collectAsState()
+    if (dl.isEmpty()) return refs
+    val lib by graph.library.state.collectAsState()
+    var counts by remember { mutableStateOf<Map<String, app.nocturne.ui.components.OfflineCount>>(emptyMap()) }
+    androidx.compose.runtime.LaunchedEffect(refs, dl.size, lib.liked.size, lib.playlists) {
+        counts = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            refs.mapNotNull { r ->
+                val c = when {
+                    r.type == CollectionType.LOCAL && r.id == LikedRef.id -> app.nocturne.ui.components.offlineCount(lib.liked, dl.keys)
+                    r.type == CollectionType.LOCAL -> lib.playlists.firstOrNull { it.id == r.id }?.let { app.nocturne.ui.components.offlineCount(it.tracks, dl.keys) }
+                    else -> app.nocturne.data.OfflinePages.trackKeys(r)?.let { k -> app.nocturne.ui.components.OfflineCount(k.count { it in dl }, k.size) }
+                }
+                c?.takeIf { it.any }?.let { r.key to it }
+            }.toMap()
+        }
+    }
+    if (counts.isEmpty() && !on) return refs
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        FilterChip(
+            selected = on, onClick = { set(!on) },
+            label = { Text(t("Downloaded") + " · ${counts.size}") },
+            leadingIcon = { app.nocturne.ui.components.DownloadedBadge(size = 18.dp) },
+        )
+    }
+    return if (!on) refs else refs.filter { it.key in counts }.sortedByDescending { counts[it.key]?.all == true }
+}
+
 @Composable
 private fun CollectionGrid(refs: List<CollectionRef>, padding: PaddingValues) {
     val nav = AppGraph.instance.navigator
@@ -285,7 +359,7 @@ private fun DownloadedLists(downloaded: Set<String>, mine: List<Pair<CollectionR
 private val onlineCache = mutableMapOf<Source, AccountLibrary>()
 
 @Composable
-private fun OnlineLibrary(padding: PaddingValues) {
+private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
     val graph = AppGraph.instance
     val accounts by graph.accounts.state.collectAsState()
     val settings by graph.settings.state.collectAsState()
@@ -295,8 +369,8 @@ private fun OnlineLibrary(padding: PaddingValues) {
     val nocturne = buildList {
         if ("nocturne:liked" !in hidden) add(LikedRef.copy(title = t("Liked songs"), subtitle = t("%s songs", library.liked.size), artworkUrl = library.liked.firstOrNull()?.artworkUrl))
         if ("nocturne:playlists" !in hidden) addAll(library.playlists.map { it.ref })
-    }.distinctBy { it.key }
-    if (providers.isEmpty() && nocturne.isEmpty()) {
+    }.distinctBy { it.key }.matchingRefs(q)
+    if (providers.isEmpty() && nocturne.isEmpty() && q.isEmpty()) {
         MessageBox(
             Icons.Rounded.LibraryMusic,
             "No accounts connected",
@@ -357,17 +431,19 @@ private fun OnlineLibrary(padding: PaddingValues) {
                 }
                 lib == null -> item(key = "load:${src.name}") { app.nocturne.ui.components.LoadingBox() }
                 else -> {
-                    val top = listOfNotNull(lib.liked) + lib.playlists
+                    val top = (listOfNotNull(lib.liked) + lib.playlists).matchingRefs(q)
                     if (top.isNotEmpty()) item(key = "pl:${src.name}") {
                         // Spotify keeps its own mixes from other apps: say so once, quietly
                         val hint = if (src == Source.SPOTIFY) "Spotify's own mixes (Discover Weekly, Daily Mix) aren't available to other apps" else null
                         SectionView(Section("${lib.source.label} • ${t("Playlists")}", top.map { MediaEntry.Collection(it) }, source = lib.source), subtitle = hint) { _, _ -> }
                     }
-                    if (lib.albums.isNotEmpty()) item(key = "al:${src.name}") {
-                        SectionView(Section("${lib.source.label} • ${t("Albums")}", lib.albums.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }
+                    val albums = lib.albums.matchingRefs(q)
+                    val artists = lib.artists.matchingRefs(q)
+                    if (albums.isNotEmpty()) item(key = "al:${src.name}") {
+                        SectionView(Section("${lib.source.label} • ${t("Albums")}", albums.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }
                     }
-                    if (lib.artists.isNotEmpty()) item(key = "ar:${src.name}") {
-                        SectionView(Section("${lib.source.label} • ${t("Artists")}", lib.artists.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }
+                    if (artists.isNotEmpty()) item(key = "ar:${src.name}") {
+                        SectionView(Section("${lib.source.label} • ${t("Artists")}", artists.map { MediaEntry.Collection(it) }, source = lib.source)) { _, _ -> }
                     }
                 }
             }

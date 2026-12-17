@@ -1,11 +1,15 @@
 package app.nocturne.ui.components
 
+import app.nocturne.model.isOnline
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material.icons.rounded.Download
 import app.nocturne.i18n.t
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -109,10 +113,15 @@ fun TrackRow(
     androidx.compose.runtime.LaunchedEffect(hovered) {
         if (hovered && !isCurrent) { kotlinx.coroutines.delay(350); graph.player.prefetch(track) }
     }
+    val dl by graph.downloads.items.collectAsState()
+    val dlProgress by graph.downloads.progress.collectAsState()
+    val onDevice = track.key in dl
+    val faded = LocalOfflineDim.current && !onDevice && track.source.isOnline
     SwipeActions(track, menuContext, enabled = selection == null) {
     Row(
         modifier
             .fillMaxWidth()
+            .alpha(if (faded) 0.42f else 1f)
             .clip(MaterialTheme.shapes.medium)
             .hoverable(hover)
             .background(if (selection == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
@@ -145,6 +154,12 @@ fun TrackRow(
                     contentAlignment = Alignment.Center,
                 ) { EqBars(player.isPlaying, Modifier.size(22.dp), Color.White) }
             }
+            if (onDevice) DownloadedBadge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp), if (dense) 16.dp else 18.dp)
+            else dlProgress[track.key]?.let { p ->
+                Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                }
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -159,15 +174,6 @@ fun TrackRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (settings.showSourceBadges) {
                     SourceBadge(track.source, size = 13.dp)
-                    Spacer(Modifier.width(5.dp))
-                }
-                val dl by graph.downloads.items.collectAsState()
-                val dlProgress by graph.downloads.progress.collectAsState()
-                if (track.key in dl) {
-                    Icon(Icons.Rounded.DownloadDone, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(4.dp))
-                } else dlProgress[track.key]?.let { p ->
-                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(12.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(5.dp))
                 }
                 if (track.explicit) {
@@ -245,8 +251,10 @@ fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier =
             .combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(6.dp),
         horizontalAlignment = if (ref.type == app.nocturne.model.CollectionType.ARTIST) Alignment.CenterHorizontally else Alignment.Start,
     ) {
+        val offline = rememberOffline(ref)
         Box {
             CollectionArtwork(ref, Modifier.fillMaxWidth().aspectRatio(1f), ref.type.shape())
+            offline?.let { OfflineMark(it, Modifier.align(if (it.all) Alignment.TopEnd else Alignment.BottomStart)) }
             // own playlists aren't from any service
             if (settings.showSourceBadges && ref.likedBrand() == null && ref.type != app.nocturne.model.CollectionType.LOCAL) {
                 SourceBadge(ref.source, Modifier.align(Alignment.BottomEnd).padding(6.dp), 18.dp)

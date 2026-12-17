@@ -1,5 +1,7 @@
 package app.nocturne.ui.components
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -117,7 +119,13 @@ fun SwipeActions(track: Track, ctx: TrackMenuContext, enabled: Boolean = true, c
                 else drawRect(c, topLeft = Offset(size.width + x, 0f), size = Size(-x, size.height))
             },
     ) {
-        if (action != null) Box(Modifier.matchParentSize().padding(horizontal = 24.dp), contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd) {
+        // the icon lives under the row: only the strip the row has uncovered shows it
+        if (action != null) Box(
+            Modifier.matchParentSize()
+                .drawWithContent { clipRect(left = if (x > 0) 0f else size.width + x, right = if (x > 0) x else size.width) { this@drawWithContent.drawContent() } }
+                .padding(horizontal = 24.dp),
+            contentAlignment = if (x > 0) Alignment.CenterStart else Alignment.CenterEnd,
+        ) {
             Icon(action.icon, null, Modifier.size(24.dp).scale(pop), tint = Color.White)
         }
         Box(

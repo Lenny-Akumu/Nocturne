@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.DownloadDone
 import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
@@ -175,6 +176,11 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     }
     val p = remember(raw, sortMode) { raw?.let { if (sortMode == "custom") it else it.copy(tracks = sortTracks(it.tracks, sortMode)) } }
     val header = p?.ref ?: ref
+    val dlProgress by graph.downloads.progress.collectAsState()
+    val offlineNow = p?.takeIf { header.type != CollectionType.ARTIST }?.let { app.nocturne.ui.components.offlineCount(it.tracks, downloaded.keys) }
+    val gettingHere = p?.tracks?.count { it.key in dlProgress } ?: 0
+    val dimHere = offlineNow?.let { it.mostly && !it.all } == true
+    fun getRest() { if (local) app.nocturne.data.downloadForOffline(ref) else (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }
     val canReorder = local && ref.id != LikedRef.id
     var reorder by remember(ref.key) { mutableStateOf(false) }
     var selected by remember(ref.key) { mutableStateOf<Set<String>?>(null) }
@@ -257,8 +263,9 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                         Icon(Icons.Rounded.Shuffle, "Shuffle")
                     }
                     if (header.source != app.nocturne.model.Source.LOCAL) {
-                        FilledTonalIconButton(onClick = { (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }, enabled = tracks.isNotEmpty()) {
-                            Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Download")
+                        FilledTonalIconButton(onClick = { getRest() }, enabled = tracks.isNotEmpty()) {
+                            if (offlineNow?.all == true) Icon(androidx.compose.material.icons.Icons.Rounded.DownloadDone, t("Downloaded"), tint = MaterialTheme.colorScheme.primary)
+                            else Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Download")
                         }
                     }
                     FilledTonalIconButton(onClick = { val had = graph.player.state.value.current != null; if (graph.player.addToQueue(tracks) && had) graph.toast(app.nocturne.i18n.t("Added to queue")) }, enabled = tracks.isNotEmpty()) {
@@ -296,6 +303,9 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         item { topBar() }
         item { headerInfo() }
         if (local) item(key = "linked") { LinkedBar(ref.id) }
+        if (offlineNow != null && (offlineNow.any || gettingHere > 0)) item(key = "dlstate") {
+            app.nocturne.ui.components.OfflineStatus(offlineNow, gettingHere) { getRest() }
+        }
         if (offline) item(key = "offline") { OfflineBar(page?.tracks.orEmpty().count { it.key in downloaded }) { attempt++ } }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
             ListTools(ref.key, sortMode, canReorder, reorder, { on -> if (on && sortMode != "custom") graph.settings.update { it.copy(playlistSort = it.playlistSort - ref.key) }; reorder = on; selected = null }) { selected = if (selected == null) emptySet() else null }
@@ -314,6 +324,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                 val folds = header.type == CollectionType.ARTIST && p.tracks.size > ARTIST_PREVIEW
                 if (reorder && canReorder && sortMode == "custom") reorderItems(ref.id, p.tracks)
                 else items(if (folds && !showAll) ARTIST_PREVIEW else p.tracks.size, key = { keys[it] }) { i ->
+                    androidx.compose.runtime.CompositionLocalProvider(app.nocturne.ui.components.LocalOfflineDim provides dimHere) {
                     Box(rowMotion().padding(horizontal = 4.dp)) {
                         TrackRow(
                             p.tracks[i],
@@ -324,6 +335,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                             selection = selected?.let { p.tracks[i].key in it },
                             onSelect = if (sortable) ({ pick(p.tracks[i]) }) else null,
                         )
+                    }
                     }
                 }
                 if (folds) item(key = "fold") {
