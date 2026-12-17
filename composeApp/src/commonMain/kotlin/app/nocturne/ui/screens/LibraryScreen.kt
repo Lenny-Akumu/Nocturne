@@ -469,9 +469,6 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
             }
         }
         if (!settings.nocturneFirst) own()
-        val loaded = sources.all { it in libs || it in errors }
-        val anyHit = nocturne.isNotEmpty() || sources.any { s -> libs[s]?.let { (listOfNotNull(it.liked) + it.playlists + it.albums + it.artists).matchingRefs(q).isNotEmpty() } == true }
-        if (q.isNotEmpty() && loaded && !anyHit) item(key = "none") { NothingFound() }
     }
     }
 }
