@@ -1261,6 +1261,15 @@ class PlayerController(
 
     suspend fun streamFor(track: Track): ResolvedStream = resolve(track, allowLocal = false)
 
+    /** A whole file to save: the same fallbacks as playback, but no HLS and no previews. */
+    suspend fun downloadStream(track: Track, quality: app.nocturne.model.AudioQuality): ResolvedStream {
+        val got = runCatching { resolve(track, allowLocal = false, quality = quality) }
+        got.getOrNull()?.takeUnless { it.isHls || it.preview }?.let { return it }
+        val why = got.exceptionOrNull() ?: PreviewOnlyException()
+        if (why is kotlinx.coroutines.CancellationException) throw why
+        return alternate(track, why, quality) { !it.isHls && !it.preview } ?: got.getOrThrow()
+    }
+
     private suspend fun resolve(
         track: Track,
         fresh: Boolean = false,
@@ -1295,8 +1304,12 @@ class PlayerController(
 
     // the chosen copy can't play (Go+ preview, region, age gate, removed, YouTube's bot check):
     // the same song from another enabled service, only on a confident match
-    private suspend fun alternate(track: Track, error: Throwable): ResolvedStream? {
-        val q = settings.value.audioQuality
+    private suspend fun alternate(
+        track: Track,
+        error: Throwable,
+        q: app.nocturne.model.AudioQuality = settings.value.audioQuality,
+        ok: (ResolvedStream) -> Boolean = { !it.preview },
+    ): ResolvedStream? {
         for (src in PlaybackFallback.sources(track.source, error, settings.value.enabledSources)) {
             val p = providers[src] ?: continue
             for ((title, artists) in PlaybackFallback.guesses(track)) {
@@ -1310,7 +1323,7 @@ class PlayerController(
                     .filter { app.nocturne.source.YouTubeMusicProvider.sure(title, artists, track.durationMs, it) }
                     .sortedByDescending { c -> c.artists.count { norm(it.name).let { a -> a.isNotEmpty() && norm(artist).contains(a) } } }
                 for (c in found.take(4)) {
-                    val s = runCatching { p.stream(c, q) }.getOrNull()?.takeUnless { it.preview } ?: continue
+                    val s = runCatching { p.stream(c, q) }.getOrNull()?.takeIf(ok) ?: continue
                     return if (PlaybackFallback.standsIn(track.source, src)) s.copy(notice = PlaybackFallback.notice(src, error)) else s
                 }
             }

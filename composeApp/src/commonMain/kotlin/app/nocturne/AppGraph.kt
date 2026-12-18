@@ -144,7 +144,7 @@ class AppGraph(val engine: AudioEngine) {
     val cloud = app.nocturne.data.Cloud(this, scope)
     val social = app.nocturne.data.Social(this, scope)
     val dailyMixes = app.nocturne.data.DailyMixes(this)
-    val downloads = app.nocturne.data.Downloads(scope) { t -> provider(t.source).stream(t, settings.value.downloadQuality) }.also { d ->
+    val downloads = app.nocturne.data.Downloads(scope) { t -> player.downloadStream(t, settings.value.downloadQuality) }.also { d ->
         player.localOverride = { t -> d.uriFor(t) }
     }
     val navigator = Navigator()
