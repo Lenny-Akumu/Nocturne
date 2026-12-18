@@ -187,7 +187,6 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         androidx.compose.runtime.derivedStateOf { dlProgress.value.keys.count { it in keys } }
     }
     val dimHere = offlineNow?.let { it.mostly && !it.all } == true
-    val showDl = offlineNow != null && (offlineNow.any || gettingHere > 0)
     fun getRest() { if (local) app.nocturne.data.downloadForOffline(ref) else (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }
     val canReorder = local && ref.id != LikedRef.id
     var reorder by remember(ref.key) { mutableStateOf(false) }
@@ -197,7 +196,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val playing by graph.player.state.collectAsState()
     val active = p?.let { pg -> playing.current?.key?.let { k -> pg.tracks.indexOfFirst { it.key == k } } }?.takeIf { it >= 0 }
-        ?.plus(listOf(true, true, local, showDl, offline, sortable && (p?.tracks?.size ?: 0) > 1, header.type == CollectionType.ARTIST).count { it })
+        ?.plus(listOf(true, true, local, offline, sortable && (p?.tracks?.size ?: 0) > 1, header.type == CollectionType.ARTIST).count { it })
     LaunchedEffect(header.key, playing.queueTitle, active != null, p?.tracks?.size) {
         if (p != null && active != null && playing.queueTitle == header.displayTitle()) app.nocturne.data.RecentLists.played(header, p.tracks.size)
     }
@@ -271,10 +270,7 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                         Icon(Icons.Rounded.Shuffle, "Shuffle")
                     }
                     if (header.source != app.nocturne.model.Source.LOCAL) {
-                        FilledTonalIconButton(onClick = { getRest() }, enabled = tracks.isNotEmpty()) {
-                            if (offlineNow?.all == true) Icon(androidx.compose.material.icons.Icons.Rounded.DownloadDone, t("Downloaded"), tint = MaterialTheme.colorScheme.primary)
-                            else Icon(androidx.compose.material.icons.Icons.Rounded.Download, "Download")
-                        }
+                        app.nocturne.ui.components.OfflineButton(offlineNow, gettingHere, tracks.isNotEmpty(), if (offline) null else ({ getRest() }))
                     }
                     FilledTonalIconButton(onClick = { val had = graph.player.state.value.current != null; if (graph.player.addToQueue(tracks) && had) graph.toast(app.nocturne.i18n.t("Added to queue")) }, enabled = tracks.isNotEmpty()) {
                         Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Add to queue")
@@ -311,9 +307,6 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         item { topBar() }
         item { headerInfo() }
         if (local) item(key = "linked") { LinkedBar(ref.id) }
-        if (showDl) item(key = "dlstate") {
-            app.nocturne.ui.components.OfflineStatus(offlineNow!!, gettingHere, if (offline) null else ({ getRest() }))
-        }
         if (offline) item(key = "offline") { OfflineBar(page?.tracks.orEmpty().count { it.key in downloaded }) { attempt++ } }
         if (sortable && (p?.tracks?.size ?: 0) > 1) item(key = "tools") {
             ListTools(ref.key, sortMode, canReorder, reorder, { on -> if (on && sortMode != "custom") graph.settings.update { it.copy(playlistSort = it.playlistSort - ref.key) }; reorder = on; selected = null }) { selected = if (selected == null) emptySet() else null }

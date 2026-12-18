@@ -34,7 +34,7 @@ import app.nocturne.model.Track
 import app.nocturne.player.DemoAudioEngine
 import app.nocturne.ui.components.CollectionCard
 import app.nocturne.ui.components.OfflineCount
-import app.nocturne.ui.components.OfflineStatus
+import app.nocturne.ui.components.OfflineButton
 import app.nocturne.ui.components.SwipeAction
 import app.nocturne.ui.components.Swiped
 import app.nocturne.ui.components.TrackRow
@@ -94,9 +94,12 @@ class OfflineSwipeShots {
                         CollectionCard(remoteAll, {}, width = 190.dp)
                         CollectionCard(remoteHalf, {}, width = 190.dp)
                     }
-                    OfflineStatus(OfflineCount(4, 4), 0, null)
-                    OfflineStatus(OfflineCount(4, 6), 0) {}
-                    OfflineStatus(OfflineCount(4, 6), 2) {}
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OfflineButton(OfflineCount(4, 4), 0, true, null)
+                        OfflineButton(OfflineCount(4, 6), 0, true) {}
+                        OfflineButton(OfflineCount(1, 6), 2, true) {}
+                        OfflineButton(null, 0, true) {}
+                    }
                 }
             }
         }

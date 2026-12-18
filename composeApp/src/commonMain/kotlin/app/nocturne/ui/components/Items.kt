@@ -155,11 +155,7 @@ fun TrackRow(
                 ) { EqBars(player.isPlaying, Modifier.size(22.dp), Color.White) }
             }
             if (onDevice) DownloadedBadge(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp), if (dense) 16.dp else 18.dp)
-            else dlProgress[track.key]?.let { p ->
-                Box(Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp).size(18.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                }
-            }
+            else dlProgress[track.key]?.let { p -> DownloadRing(p, Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp), if (dense) 16.dp else 18.dp) }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
@@ -254,7 +250,7 @@ fun CollectionCard(ref: CollectionRef, onClick: () -> Unit, modifier: Modifier =
         val offline = rememberOffline(ref)
         Box {
             CollectionArtwork(ref, Modifier.fillMaxWidth().aspectRatio(1f), ref.type.shape())
-            offline?.let { OfflineMark(it, Modifier.align(if (it.all) Alignment.TopEnd else Alignment.BottomStart)) }
+            offline?.let { OfflineMark(it, Modifier.align(Alignment.TopEnd)) }
             // own playlists aren't from any service
             if (settings.showSourceBadges && ref.likedBrand() == null && ref.type != app.nocturne.model.CollectionType.LOCAL) {
                 SourceBadge(ref.source, Modifier.align(Alignment.BottomEnd).padding(6.dp), 18.dp)

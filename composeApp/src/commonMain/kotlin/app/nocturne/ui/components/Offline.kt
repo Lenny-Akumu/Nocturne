@@ -95,52 +95,64 @@ fun DownloadedBadge(modifier: Modifier = Modifier, size: Dp = 18.dp) {
     ) { Icon(Icons.Rounded.DownloadDone, t("Downloaded"), Modifier.size(size * 0.62f), tint = cs.onPrimary) }
 }
 
-/** Over a card's artwork: the badge when all of it is here, a thin bar while part of it is. */
+/** Not all here yet: a disc that fills round as songs land. */
+@Composable
+fun DownloadRing(progress: Float, modifier: Modifier = Modifier, size: Dp = 18.dp) {
+    val cs = MaterialTheme.colorScheme
+    Box(modifier.size(size).clip(CircleShape).background(cs.surface).border(1.5.dp, cs.surface, CircleShape), contentAlignment = Alignment.Center) {
+        app.nocturne.ui.kit.CircularProgressIndicator(
+            progress = { progress }, modifier = Modifier.size(size * 0.78f), strokeWidth = size * 0.12f,
+            color = cs.primary, trackColor = cs.onSurface.copy(alpha = 0.18f),
+        )
+    }
+}
+
+/** Over a card's artwork: the badge when all of it is here, a filling ring while part of it is. */
 @Composable
 fun OfflineMark(count: OfflineCount, modifier: Modifier = Modifier) {
     if (count.all) DownloadedBadge(modifier.padding(6.dp), 22.dp)
-    else LinearProgressIndicator(
-        progress = { count.done / count.total.toFloat() },
-        modifier = modifier.fillMaxWidth().padding(start = 8.dp, end = 34.dp, top = 7.dp, bottom = 14.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-        drawStopIndicator = {},
-    )
+    else DownloadRing(count.done / count.total.toFloat(), modifier.padding(6.dp), 22.dp)
 }
 
-/** Under a playlist's buttons: how much is on the device, and a way to get the rest. */
+/** A playlist's download button: ringed with how much is here, the details in a popup. */
 @Composable
-fun OfflineStatus(count: OfflineCount, downloading: Int, onDownload: (() -> Unit)?) {
+fun OfflineButton(count: OfflineCount?, downloading: Int, enabled: Boolean, onDownload: (() -> Unit)?) {
     val cs = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clip(MaterialTheme.shapes.large)
-            .background(cs.primaryContainer.copy(alpha = 0.55f)).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (count.all) DownloadedBadge(size = 26.dp)
-        else Box(Modifier.size(26.dp).clip(CircleShape).background(cs.primary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Download, null, Modifier.size(17.dp), tint = cs.primary)
+    var open by remember { mutableStateOf(false) }
+    val started = count != null && (count.any || downloading > 0)
+    Box(contentAlignment = Alignment.Center) {
+        if (started && count?.all != true) app.nocturne.ui.kit.CircularProgressIndicator(
+            progress = { count!!.done / count.total.toFloat() }, modifier = Modifier.matchParentSize(), strokeWidth = 3.dp,
+            color = cs.primary, trackColor = cs.onSurface.copy(alpha = 0.15f),
+        )
+        app.nocturne.ui.kit.FilledTonalIconButton(
+            onClick = { if (started) open = true else onDownload?.invoke() },
+            enabled = enabled,
+            modifier = if (started) Modifier.padding(4.dp) else Modifier,
+        ) {
+            if (count?.all == true) Icon(Icons.Rounded.DownloadDone, t("Downloaded"), tint = cs.primary)
+            else Icon(Icons.Rounded.Download, t("Download"), tint = if (started) cs.primary else androidx.compose.material3.LocalContentColor.current)
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (count.all) t("Downloaded") else t("%s of %s downloaded", count.done, count.total),
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer,
-            )
-            if (!count.all) {
-                Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { count.done / count.total.toFloat() },
-                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
-                    drawStopIndicator = {},
+        if (open && count != null) androidx.compose.material3.DropdownMenu(expanded = true, onDismissRequest = { open = false }) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).width(220.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    if (count.all) t("Downloaded") else t("%s of %s downloaded", count.done, count.total),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
                 )
-                if (downloading > 0) Text(t("%s downloading", downloading), style = MaterialTheme.typography.labelSmall, color = cs.onPrimaryContainer.copy(alpha = 0.75f), modifier = Modifier.padding(top = 4.dp))
-            } else Text(t("Plays without internet"), style = MaterialTheme.typography.bodySmall, color = cs.onPrimaryContainer.copy(alpha = 0.75f))
-        }
-        if (!count.all && downloading == 0 && onDownload != null) {
-            Spacer(Modifier.width(2.dp))
-            // tight padding: the default one squeezed "4 of 6 downloaded" onto two lines on phones
-            FilledTonalButton(onClick = onDownload, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Get the rest")) }
+                if (count.all) Text(t("Plays without internet"), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                else {
+                    LinearProgressIndicator(
+                        progress = { count.done / count.total.toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
+                        drawStopIndicator = {},
+                    )
+                    if (downloading > 0) Text(t("%s downloading", downloading), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                    else if (onDownload != null) {
+                        Spacer(Modifier.height(2.dp))
+                        FilledTonalButton(onClick = { open = false; onDownload() }, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(t("Get the rest")) }
+                    }
+                }
+            }
         }
     }
 }
