@@ -323,6 +323,7 @@ internal object KoExtra {
         "Couldn't make the picture" to "이미지를 만들지 못했어요",
         "Saved to %s" to "%s에 저장됨",
         "Playlist cover" to "플레이리스트 커버",
+        "Your photo" to "내 사진",
         "First song" to "첫 곡",
         "Edit together" to "함께 편집",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "코드를 가진 친구는 이 플레이리스트를 보고 곡을 추가하거나 뺄 수 있어요. 변경 사항은 모두에게 바로 표시돼요.",

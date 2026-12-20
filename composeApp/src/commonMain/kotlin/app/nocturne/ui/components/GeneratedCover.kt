@@ -37,6 +37,12 @@ fun mosaicCover(artworks: List<String?>): String? {
 
 fun gradientCover(style: Int, name: String) = GEN + "grad" + SEP + style + SEP + name.take(40)
 
+/** The user's own picture, kept inline so it syncs and shares like the other covers. */
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+fun imageCover(jpeg: ByteArray) = GEN + "img" + SEP + kotlin.io.encoding.Base64.encode(jpeg)
+
+fun isImageCover(url: String?) = url?.startsWith(GEN + "img" + SEP) == true
+
 val coverPalettes = listOf(
     listOf(Color(0xFF7B2FF7), Color(0xFFF107A3)),
     listOf(Color(0xFF0F9B8E), Color(0xFF2E3192)),
@@ -53,8 +59,16 @@ fun GeneratedCover(spec: String, modifier: Modifier = Modifier) {
     val parts = spec.removePrefix(GEN).split(SEP)
     when (parts.firstOrNull()) {
         "mosaic" -> Mosaic(parts.drop(1), modifier)
+        "img" -> PickedCover(parts.getOrNull(1).orEmpty(), modifier)
         else -> Gradient(parts.getOrNull(1)?.toIntOrNull() ?: 0, parts.getOrNull(2).orEmpty(), modifier)
     }
+}
+
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+@Composable
+private fun PickedCover(b64: String, modifier: Modifier) {
+    val bytes = androidx.compose.runtime.remember(b64) { runCatching { kotlin.io.encoding.Base64.decode(b64) }.getOrNull() }
+    coil3.compose.AsyncImage(bytes, null, modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
 }
 
 @Composable

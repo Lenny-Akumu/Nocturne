@@ -323,6 +323,7 @@ internal object PtExtra {
         "Couldn't make the picture" to "Não foi possível criar a imagem",
         "Saved to %s" to "Salvo em %s",
         "Playlist cover" to "Capa da playlist",
+        "Your photo" to "Sua foto",
         "First song" to "Primeira música",
         "Edit together" to "Editar juntos",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Amigos com o código veem esta playlist e podem adicionar ou remover músicas. As mudanças aparecem para todos na hora.",

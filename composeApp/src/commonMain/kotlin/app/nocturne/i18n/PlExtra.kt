@@ -323,6 +323,7 @@ internal object PlExtra {
         "Couldn't make the picture" to "Nie udało się utworzyć obrazu",
         "Saved to %s" to "Zapisano w %s",
         "Playlist cover" to "Okładka playlisty",
+        "Your photo" to "Twoje zdjęcie",
         "First song" to "Pierwszy utwór",
         "Edit together" to "Edytuj wspólnie",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Znajomi z kodem widzą tę playlistę i mogą dodawać lub usuwać utwory. Zmiany od razu widzą wszyscy.",

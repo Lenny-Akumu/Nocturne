@@ -1079,6 +1079,7 @@ internal object Uk {
         "Couldn't make the picture" to "Не вдалося створити картинку",
         "Saved to %s" to "Збережено в %s",
         "Playlist cover" to "Обкладинка плейлиста",
+        "Your photo" to "Своє фото",
         "First song" to "Перша пісня",
         "Edit together" to "Редагувати разом",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Друзі з кодом бачать цей плейлист і можуть додавати чи прибирати пісні. Зміни одразу з'являються в усіх.",

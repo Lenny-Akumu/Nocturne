@@ -323,6 +323,7 @@ internal object JaExtra {
         "Couldn't make the picture" to "画像を作成できませんでした",
         "Saved to %s" to "%sに保存しました",
         "Playlist cover" to "プレイリストのカバー",
+        "Your photo" to "自分の写真",
         "First song" to "最初の曲",
         "Edit together" to "一緒に編集",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "コードを知っている友達はこのプレイリストを見て、曲を追加・削除できます。変更はすぐに全員に反映されます。",

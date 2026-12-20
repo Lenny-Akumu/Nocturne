@@ -323,6 +323,7 @@ internal object CsExtra {
         "Couldn't make the picture" to "Obrázek se nepodařilo vytvořit",
         "Saved to %s" to "Uloženo do %s",
         "Playlist cover" to "Obal playlistu",
+        "Your photo" to "Vlastní foto",
         "First song" to "První skladba",
         "Edit together" to "Upravovat společně",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Přátelé s kódem vidí tento playlist a mohou přidávat nebo odebírat skladby. Změny se všem zobrazí hned.",

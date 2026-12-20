@@ -323,6 +323,7 @@ internal object TrExtra {
         "Couldn't make the picture" to "Görsel oluşturulamadı",
         "Saved to %s" to "%s konumuna kaydedildi",
         "Playlist cover" to "Çalma listesi kapağı",
+        "Your photo" to "Kendi fotoğrafın",
         "First song" to "İlk şarkı",
         "Edit together" to "Birlikte düzenle",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Kodu olan arkadaşlar bu çalma listesini görür, şarkı ekleyip çıkarabilir. Değişiklikler herkese anında yansır.",

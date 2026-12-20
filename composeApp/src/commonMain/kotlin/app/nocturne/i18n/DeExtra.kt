@@ -323,6 +323,7 @@ internal object DeExtra {
         "Couldn't make the picture" to "Bild konnte nicht erstellt werden",
         "Saved to %s" to "Gespeichert in %s",
         "Playlist cover" to "Playlist-Cover",
+        "Your photo" to "Eigenes Foto",
         "First song" to "Erster Song",
         "Edit together" to "Gemeinsam bearbeiten",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Freunde mit dem Code sehen diese Playlist und können Songs hinzufügen oder entfernen. Änderungen erscheinen sofort bei allen.",

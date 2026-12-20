@@ -1,5 +1,6 @@
 package app.nocturne.ui.screens
 
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.DownloadDone
 import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
@@ -463,6 +464,7 @@ private fun CoverDialog(playlistId: String, onDismiss: () -> Unit) {
         listOfNotNull(app.nocturne.ui.components.mosaicCover(p.tracks.map { it.artworkUrl })) +
             (0 until 24).shuffled(r).take(5).map { app.nocturne.ui.components.gradientCover(it, p.name) }
     }
+    val pick = app.nocturne.ui.rememberImagePicker { graph.library.setPlaylistCover(playlistId, app.nocturne.ui.components.imageCover(it)) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.Palette, null) },
@@ -472,7 +474,7 @@ private fun CoverDialog(playlistId: String, onDismiss: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                options.forEach { spec ->
+                (listOfNotNull(p.cover?.takeIf { app.nocturne.ui.components.isImageCover(it) }) + options).forEach { spec ->
                     val on = p.cover == spec
                     app.nocturne.ui.components.Artwork(
                         spec,
@@ -482,6 +484,15 @@ private fun CoverDialog(playlistId: String, onDismiss: () -> Unit) {
                             .clickable { graph.library.setPlaylistCover(playlistId, spec) },
                         MaterialTheme.shapes.medium,
                     )
+                }
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(96.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { pick() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Rounded.AddPhotoAlternate, null)
+                        Text(t("Your photo"), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    }
                 }
             }
         },

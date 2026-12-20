@@ -323,6 +323,7 @@ internal object EsExtra {
         "Couldn't make the picture" to "No se pudo crear la imagen",
         "Saved to %s" to "Guardado en %s",
         "Playlist cover" to "Portada de la playlist",
+        "Your photo" to "Tu foto",
         "First song" to "Primera canción",
         "Edit together" to "Editar juntos",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Los amigos con el código ven esta playlist y pueden añadir o quitar canciones. Los cambios aparecen al instante para todos.",

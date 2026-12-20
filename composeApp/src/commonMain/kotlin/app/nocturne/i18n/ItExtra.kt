@@ -323,6 +323,7 @@ internal object ItExtra {
         "Couldn't make the picture" to "Impossibile creare l'immagine",
         "Saved to %s" to "Salvato in %s",
         "Playlist cover" to "Copertina della playlist",
+        "Your photo" to "La tua foto",
         "First song" to "Primo brano",
         "Edit together" to "Modifica insieme",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Gli amici con il codice vedono questa playlist e possono aggiungere o togliere brani. Le modifiche compaiono subito per tutti.",

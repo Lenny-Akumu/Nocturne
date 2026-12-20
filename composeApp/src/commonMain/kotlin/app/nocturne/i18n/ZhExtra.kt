@@ -323,6 +323,7 @@ internal object ZhExtra {
         "Couldn't make the picture" to "无法生成图片",
         "Saved to %s" to "已保存到 %s",
         "Playlist cover" to "歌单封面",
+        "Your photo" to "自己的照片",
         "First song" to "第一首歌",
         "Edit together" to "一起编辑",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "有代码的好友可以看到此歌单，并能添加或移除歌曲。更改会立即对所有人显示。",

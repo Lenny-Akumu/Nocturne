@@ -323,6 +323,7 @@ internal object FrExtra {
         "Couldn't make the picture" to "Impossible de créer l'image",
         "Saved to %s" to "Enregistré dans %s",
         "Playlist cover" to "Couverture de la playlist",
+        "Your photo" to "Ta photo",
         "First song" to "Premier titre",
         "Edit together" to "Modifier ensemble",
         "Friends with the code see this playlist and can add or remove songs. Changes show up for everyone right away." to "Les amis qui ont le code voient cette playlist et peuvent ajouter ou retirer des titres. Les changements apparaissent aussitôt pour tous.",
