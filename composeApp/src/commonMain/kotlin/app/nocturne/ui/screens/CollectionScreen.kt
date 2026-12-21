@@ -187,7 +187,6 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
         val keys = allTracks?.mapTo(HashSet()) { it.key }.orEmpty()
         androidx.compose.runtime.derivedStateOf { dlProgress.value.keys.count { it in keys } }
     }
-    val dimHere = offlineNow?.let { it.mostly && !it.all } == true
     fun getRest() { if (local) app.nocturne.data.downloadForOffline(ref) else (page ?: p)?.let { app.nocturne.data.downloadPage(it, ref) } }
     val canReorder = local && ref.id != LikedRef.id
     var reorder by remember(ref.key) { mutableStateOf(false) }
@@ -326,7 +325,6 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                 val folds = header.type == CollectionType.ARTIST && p.tracks.size > ARTIST_PREVIEW
                 if (reorder && canReorder && sortMode == "custom") reorderItems(ref.id, p.tracks)
                 else items(if (folds && !showAll) ARTIST_PREVIEW else p.tracks.size, key = { keys[it] }) { i ->
-                    androidx.compose.runtime.CompositionLocalProvider(app.nocturne.ui.components.LocalOfflineDim provides dimHere) {
                     Box(rowMotion().padding(horizontal = 4.dp)) {
                         TrackRow(
                             p.tracks[i],
@@ -337,7 +335,6 @@ fun CollectionScreen(ref: CollectionRef, contentPadding: PaddingValues) {
                             selection = selected?.let { p.tracks[i].key in it },
                             onSelect = if (sortable) ({ pick(p.tracks[i]) }) else null,
                         )
-                    }
                     }
                 }
                 if (folds) item(key = "fold") {

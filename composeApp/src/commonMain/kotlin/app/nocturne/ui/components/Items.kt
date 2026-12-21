@@ -116,12 +116,10 @@ fun TrackRow(
     val dl by graph.downloads.items.collectAsState()
     val dlProgress by graph.downloads.progress.collectAsState()
     val onDevice = track.key in dl
-    val faded = LocalOfflineDim.current && !onDevice && track.source.isOnline
     SwipeActions(track, menuContext, enabled = selection == null) {
     Row(
         modifier
             .fillMaxWidth()
-            .alpha(if (faded) 0.42f else 1f)
             .clip(MaterialTheme.shapes.medium)
             .hoverable(hover)
             .background(if (selection == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)

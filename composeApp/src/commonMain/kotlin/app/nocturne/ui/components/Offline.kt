@@ -47,9 +47,6 @@ import app.nocturne.ui.screens.LikedRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Rows that aren't on the device fade back in a list that mostly is. */
-val LocalOfflineDim = compositionLocalOf { false }
-
 data class OfflineCount(val done: Int, val total: Int) {
     val all get() = total > 0 && done >= total
     val any get() = done > 0
