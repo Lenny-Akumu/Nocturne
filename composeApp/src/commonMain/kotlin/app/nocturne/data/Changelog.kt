@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.4",
+        en = listOf("Download progress fills a ring on playlist cards and the download button; tap it for details", "Songs from Spotify, Apple Music, Deezer and SoundCloud download in full", "Your own photo as a playlist cover", "Songs that aren't downloaded no longer fade out"),
+        uk = listOf("Прогрес завантаження заповнює кільце на картках плейлистів і кнопці завантаження; тапни, щоб побачити деталі", "Пісні зі Spotify, Apple Music, Deezer і SoundCloud завантажуються повністю", "Своє фото як обкладинка плейлиста", "Незавантажені пісні більше не бліднуть"),
+    ),
+    ChangelogEntry(
         "2.1.3",
         en = listOf("iOS: songs play again (in 2.1.2 nothing would start)", "Song matching handles fancy text like 𝐒𝐥𝐨𝐰𝐞𝐝 and rare characters", "Search in your Library", "Downloaded playlists and albums are easy to spot, with what's left to get", "Accounts tab shows your Nocturne likes and playlists", "Pick which services feed your recommendations"),
         uk = listOf("iOS: пісні знову грають (у 2.1.2 нічого не запускалось)", "Матчинг пісень розуміє фенсі-текст типу 𝐒𝐥𝐨𝐰𝐞𝐝 і рідкісні символи", "Пошук у Бібліотеці", "Завантажені плейлисти й альбоми одразу видно, і скільки ще лишилось", "Вкладка Акаунти показує вподобані й плейлисти Nocturne", "Можна обрати, з яких сервісів брати рекомендації"),
