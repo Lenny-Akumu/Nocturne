@@ -83,19 +83,29 @@ actual suspend fun downloadToFile(url: String, path: String, onProgress: (Float)
 
 private var notificationsAsked = false
 
-private fun notify(heading: String, text: String) {
+private fun askNotifications() {
+    if (notificationsAsked) return
+    notificationsAsked = true
+    UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { _, _ -> }
+}
+
+private fun notify(heading: String, text: String, id: String = "nocturne-${heading.hashCode()}") {
     val center = UNUserNotificationCenter.currentNotificationCenter()
-    if (!notificationsAsked) {
-        notificationsAsked = true
-        center.requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound) { _, _ -> }
-    }
+    askNotifications()
     val content = UNMutableNotificationContent()
     content.setTitle(heading)
     content.setBody(text)
-    center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier("nocturne-${heading.hashCode()}", content, null), null)
+    center.addNotificationRequest(UNNotificationRequest.requestWithIdentifier(id, content, null), null)
 }
 
 actual fun notifyRelease(title: String, text: String) = notify(title, text)
+
+actual fun notifySocial(tag: String, title: String, text: String) = notify(title, text, "social-$tag")
+
+actual fun clearSocialNotice(tag: String) =
+    UNUserNotificationCenter.currentNotificationCenter().removeDeliveredNotificationsWithIdentifiers(listOf("social-$tag"))
+
+actual fun askSocialNotices() = askNotifications()
 
 actual fun notifyUpdateAvailable(version: String, notes: String) = notify(app.nocturne.i18n.t("Nocturne %s is available", version), app.nocturne.i18n.t("Open Nocturne to get the new version."))
 

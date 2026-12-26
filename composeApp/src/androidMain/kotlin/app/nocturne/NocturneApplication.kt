@@ -15,7 +15,10 @@ class NocturneApplication : Application() {
         }
         AndroidContext.app = this
         val cacheMb = runCatching { app.nocturne.data.SettingsStore().value.cacheSizeMb }.getOrDefault(512)
+        // the process also starts without a screen (widget, media button, job)
+        AppForeground.visible.value = false
         AppGraph.init(AndroidAudioEngine(this, cacheMb))
+        SocialJob.follow(this)
         detectWeakPhone()
         Widgets.start(this)
         // cold start budget: a media button start has to reach startForeground in 5-10 s

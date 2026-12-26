@@ -511,6 +511,8 @@ internal object Pt {
         "Mute" to "Silenciar",
         "Neutral" to "Neutro",
         "New from %s" to "Novidade de %s",
+        "Messages and friend requests" to "Mensagens e pedidos de amizade",
+        "Notify about new messages and friend requests" to "Avisar sobre novas mensagens e pedidos de amizade",
         "New release alerts" to "Alertas de lançamentos",
         "New releases" to "Novos lançamentos",
         "No downloads yet" to "Nenhum download ainda",

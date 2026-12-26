@@ -98,6 +98,35 @@ actual fun notifyRelease(title: String, text: String) {
     runCatching { nm.notify(4300 + (title.hashCode() and 0xff), n) }
 }
 
+actual fun notifySocial(tag: String, title: String, text: String) {
+    val ctx = AndroidContext.app
+    val nm = ctx.getSystemService(android.app.NotificationManager::class.java) ?: return
+    if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("social") == null) {
+        nm.createNotificationChannel(android.app.NotificationChannel("social", app.nocturne.i18n.t("Messages and friend requests"), android.app.NotificationManager.IMPORTANCE_HIGH))
+    }
+    val open = Intent(ctx, app.nocturne.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(SOCIAL_EXTRA, tag)
+    val n = androidx.core.app.NotificationCompat.Builder(ctx, "social")
+        .setSmallIcon(app.nocturne.R.drawable.ic_notification)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+        .setCategory(if (tag == REQUESTS_TAG) androidx.core.app.NotificationCompat.CATEGORY_SOCIAL else androidx.core.app.NotificationCompat.CATEGORY_MESSAGE)
+        .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+        .setContentIntent(android.app.PendingIntent.getActivity(ctx, tag.hashCode(), open, android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))
+        .setAutoCancel(true)
+        .build()
+    runCatching { nm.notify(tag, SOCIAL_ID, n) }
+}
+
+actual fun clearSocialNotice(tag: String) {
+    runCatching { AndroidContext.app.getSystemService(android.app.NotificationManager::class.java)?.cancel(tag, SOCIAL_ID) }
+}
+
+actual fun askSocialNotices() = Unit
+
+const val SOCIAL_EXTRA = "social"
+private const val SOCIAL_ID = 4400
+
 actual fun isUpdateAsset(name: String): Boolean = name.endsWith(".apk")
 
 actual val patchListName: String? = null

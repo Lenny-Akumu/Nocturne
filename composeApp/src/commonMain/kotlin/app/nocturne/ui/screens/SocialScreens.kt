@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nocturne.AppGraph
 import app.nocturne.AppForeground
+import app.nocturne.data.ChatLinks
 import app.nocturne.data.ChatMessage
 import app.nocturne.data.ChatTimeline
 import app.nocturne.data.Dna
@@ -91,6 +92,7 @@ import app.nocturne.data.SocialState
 import app.nocturne.data.SocialStatus
 import app.nocturne.data.SocialUser
 import app.nocturne.data.playableForFriend
+import app.nocturne.data.summary
 import app.nocturne.i18n.t
 import app.nocturne.model.Track
 import app.nocturne.nowMillis
@@ -114,6 +116,7 @@ import app.nocturne.ui.style.pixel.pxCircle
 import app.nocturne.ui.style.pixel.pxRound
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Shared bits for the friends pages. */
 object SocialUi {
@@ -162,6 +165,30 @@ fun CountBadge(n: Int, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     Box(modifier.defaultMinSize(20.dp, 20.dp).clip(pxCircle).background(cs.error).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
         Text(if (n > 99) "99+" else "$n", color = cs.onError, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Red dot on the profile picture while a friend request waits. */
+@Composable
+fun RequestDot(content: @Composable () -> Unit) {
+    val st by AppGraph.instance.social.state.collectAsState()
+    Box {
+        content()
+        if (st.pendingIn > 0) Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(pxCircle).background(MaterialTheme.colorScheme.surface).padding(2.dp)) {
+            Box(Modifier.fillMaxSize().clip(pxCircle).background(Color(0xFFFF3B30)))
+        }
+    }
+}
+
+/** Shows up next to the profile while there are unread messages. */
+@Composable
+fun UnreadChatsButton() {
+    val graph = AppGraph.instance
+    val st by graph.social.state.collectAsState()
+    if (st.unreadTotal <= 0) return
+    Box {
+        IconButton(onClick = { graph.navigator.push(Screen.Chats) }) { Icon(Icons.AutoMirrored.Rounded.Chat, t("Chats"), tint = MaterialTheme.colorScheme.onSurface) }
+        CountBadge(st.unreadTotal, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -465,11 +492,7 @@ fun ChatsScreen(padding: PaddingValues) {
 }
 
 private fun preview(m: ChatMessage, me: String?): String {
-    val text = when (m.kind) {
-        "track" -> "♪ " + (m.track?.let { "${it.title} · ${it.artistNames}" } ?: t("Song"))
-        "blend" -> t("Blend invite")
-        else -> m.body
-    }
+    val text = m.summary()
     return if (m.from == me) t("You: %s", text) else text
 }
 
@@ -516,7 +539,12 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         val text = draft.trim()
         if (text.isEmpty()) return
         draft = ""
-        scope.launch { graph.social.send(friendId, text)?.let(::sent) ?: run { draft = text } }
+        scope.launch {
+            // a bare song link goes out as the song itself
+            val song = ChatLinks.only(text)?.let { withTimeoutOrNull(4000) { ChatLinks.resolve(it) } }
+            val m = if (song != null) graph.social.send(friendId, track = song) else graph.social.send(friendId, text)
+            m?.let(::sent) ?: run { if (draft.isEmpty()) draft = text }
+        }
     }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()).imePadding()) {
@@ -570,8 +598,12 @@ private fun Bubble(m: ChatMessage, mine: Boolean) {
             Modifier.widthIn(max = 300.dp).clip(pxRound(18.dp)).background(bg).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         ) {
-            when (m.kind) {
-                "track" -> m.track?.let { tr ->
+            val link = remember(m.body, m.kind) { if (m.kind == "text") ChatLinks.find(m.body) else null }
+            LaunchedEffect(link) { if (link != null) ChatLinks.resolve(link) }
+            val linked = link?.let { ChatLinks.cached(it) }
+            when (if (linked != null) "track" else m.kind) {
+                "track" -> (linked ?: m.track)?.let { tr ->
+                    val body = if (link != null) ChatLinks.without(m.body, link) else m.body
                     Row(
                         Modifier.clip(pxRound(12.dp)).onRightClick { if (tr.playableForFriend) menu(tr, TrackMenuContext()) }.combinedClickable(onClick = { SocialUi.play(tr) }, onLongClick = { if (tr.playableForFriend) menu(tr, TrackMenuContext()) }),
                         verticalAlignment = Alignment.CenterVertically,
@@ -584,7 +616,7 @@ private fun Bubble(m: ChatMessage, mine: Boolean) {
                             Text(t("Tap to play"), color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                    if (m.body.isNotBlank()) Text(m.body, color = fg, modifier = Modifier.padding(top = 6.dp))
+                    if (body.isNotBlank()) Text(body, color = fg, modifier = Modifier.padding(top = 6.dp))
                 }
                 "blend" -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {

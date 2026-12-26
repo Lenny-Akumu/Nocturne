@@ -144,8 +144,9 @@ fun MaterialSearchBar(modifier: Modifier = Modifier) {
         Spacer(Modifier.width(14.dp))
         Text(t("Search songs, artists"), style = MaterialTheme.typography.bodyLarge, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         app.nocturne.ui.screens.HistoryButton()
+        app.nocturne.ui.screens.UnreadChatsButton()
         ExpressiveIconButton(onClick = { nav.push(Screen.Profile) }, modifier = Modifier.demo("open_settings") { nav.push(Screen.Profile) }) {
-            app.nocturne.ui.components.ProfileAvatar(34.dp)
+            app.nocturne.ui.screens.RequestDot { app.nocturne.ui.components.ProfileAvatar(34.dp) }
         }
     }
 }

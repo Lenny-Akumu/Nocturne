@@ -232,6 +232,6 @@ fun GlassAvatar(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .graphicsLayer { val s = 1f - 0.08f * press.value; scaleX = s; scaleY = s },
         contentAlignment = Alignment.Center,
     ) {
-        app.nocturne.ui.components.ProfileAvatar(38.dp, gradient = true)
+        app.nocturne.ui.screens.RequestDot { app.nocturne.ui.components.ProfileAvatar(38.dp, gradient = true) }
     }
 }

@@ -58,6 +58,13 @@ actual fun notifyRelease(title: String, text: String) {
     runCatching { Tray.show(title, text) }
 }
 
+actual fun notifySocial(tag: String, title: String, text: String) {
+    runCatching { Tray.show(title, text) }
+}
+
+actual fun clearSocialNotice(tag: String) = Unit
+actual fun askSocialNotices() = Unit
+
 actual fun isUpdateAsset(name: String): Boolean = when {
     isWindows -> name.contains("Setup", ignoreCase = true) && name.endsWith(".exe")
     app.nocturne.isMac -> name.endsWith("-macos-" + (if (System.getProperty("os.arch") == "aarch64") "arm64" else "x64") + ".dmg")

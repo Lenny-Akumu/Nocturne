@@ -511,6 +511,8 @@ internal object Tr {
         "Mute" to "Sesi kapat",
         "Neutral" to "Nötr",
         "New from %s" to "%s yeni çıkardı",
+        "Messages and friend requests" to "Mesajlar ve arkadaşlık istekleri",
+        "Notify about new messages and friend requests" to "Yeni mesajları ve arkadaşlık isteklerini bildir",
         "New release alerts" to "Yeni çıkış bildirimleri",
         "New releases" to "Yeni çıkışlar",
         "No downloads yet" to "Henüz indirme yok",

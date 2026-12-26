@@ -300,6 +300,7 @@ fun GlassLargeTitle(title: String, padding: PaddingValues, onSettings: () -> Uni
     ) {
         Text(t(title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         app.nocturne.ui.screens.HistoryButton()
+        app.nocturne.ui.screens.UnreadChatsButton()
         GlassAvatar(onSettings)
     }
 }

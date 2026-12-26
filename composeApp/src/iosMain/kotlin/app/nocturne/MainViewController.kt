@@ -33,7 +33,11 @@ fun MainViewController(): UIViewController {
     if (previous != null) kotlin.native.setUnhandledExceptionHook { e -> runCatching { app.nocturne.data.Errors.crashed(e) }; previous(e) }
     val g = graph
     platform.Foundation.NSNotificationCenter.defaultCenter.addObserverForName(platform.UIKit.UIApplicationDidEnterBackgroundNotification, null, null) { _ ->
+        AppForeground.visible.value = false
         app.nocturne.data.Persist.flushAll()
+    }
+    platform.Foundation.NSNotificationCenter.defaultCenter.addObserverForName(platform.UIKit.UIApplicationWillEnterForegroundNotification, null, null) { _ ->
+        AppForeground.visible.value = true
     }
     val args = NSProcessInfo.processInfo.arguments.filterIsInstance<String>()
     app.nocturne.ui.runPromoShot(g, args.firstOrNull { it.startsWith("--shot=") }?.substringAfter('='), args.firstOrNull { it.startsWith("--style=") }?.substringAfter('='))

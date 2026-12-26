@@ -511,6 +511,8 @@ internal object Fr {
         "Mute" to "Couper le son",
         "Neutral" to "Neutre",
         "New from %s" to "Nouveauté de %s",
+        "Messages and friend requests" to "Messages et demandes d’ami",
+        "Notify about new messages and friend requests" to "Prévenir des nouveaux messages et demandes d’ami",
         "New release alerts" to "Alertes de nouvelles sorties",
         "New releases" to "Nouvelles sorties",
         "No downloads yet" to "Aucun téléchargement",

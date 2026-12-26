@@ -91,6 +91,8 @@ class QaShots {
         add(Shot("audio") { app.nocturne.ui.PromoShot.open = System.getenv("QA_PROMO") ?: "eq"; it.navigator.selectTab(Screen.Home); it.navigator.playerExpanded = true })
         add(Shot("recap") { g -> g.navigator.selectTab(Screen.Home); app.nocturne.data.Recaps.available(g.library).firstOrNull()?.let { p -> g.navigator.push(Screen.Recap(p.id)) } })
         add(Shot("vibe") { it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.VibePad) })
+        add(Shot("badges") { social(it); it.navigator.selectTab(Screen.Home) })
+        add(Shot("badges-lib") { social(it); it.navigator.selectTab(Screen.Library) })
         add(Shot("friends") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Friends) })
         add(Shot("chats") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Chats) })
         add(Shot("dna") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.MusicDna(null)) })

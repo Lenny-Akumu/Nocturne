@@ -321,6 +321,8 @@ internal object Uk {
         "Neutral" to "Нейтральний",
         "New from %s" to "Новинка від %s",
         "New playlist" to "Новий плейлист",
+        "Messages and friend requests" to "Повідомлення й запити в друзі",
+        "Notify about new messages and friend requests" to "Сповіщати про нові повідомлення й запити в друзі",
         "New release alerts" to "Сповіщення про релізи",
         "New releases" to "Нові релізи",
         "New releases on Spotify" to "Новинки в Spotify",

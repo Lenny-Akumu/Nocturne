@@ -48,8 +48,11 @@ object AppTray {
     fun notify(title: String, text: String): Boolean {
         awt?.let { it.displayMessage(title, text, java.awt.TrayIcon.MessageType.INFO); return true }
         if (!isLinux) return false
-        return runCatching { ProcessBuilder("notify-send", "-a", "Nocturne", title, text).start(); true }.getOrDefault(false)
+        return runCatching { ProcessBuilder("notify-send", "-a", "Nocturne", "--", title, markup(text)).start(); true }.getOrDefault(false)
     }
+
+    // the body is markup there, and it can be someone's message
+    private fun markup(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
     /** A bare icon for notifications only, when the app didn't ask for a tray. */
     fun ensureForNotify() {

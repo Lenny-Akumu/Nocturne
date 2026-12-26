@@ -511,6 +511,8 @@ internal object Ko {
         "Mute" to "음소거",
         "Neutral" to "중립",
         "New from %s" to "%s의 새 발매",
+        "Messages and friend requests" to "메시지와 친구 요청",
+        "Notify about new messages and friend requests" to "새 메시지와 친구 요청 알림",
         "New release alerts" to "새 발매 알림",
         "New releases" to "새 발매",
         "No downloads yet" to "아직 다운로드한 곡이 없어요",

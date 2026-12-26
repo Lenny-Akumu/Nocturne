@@ -515,7 +515,8 @@ private fun TopBar(padding: PaddingValues) {
             }
         }
         app.nocturne.ui.screens.HistoryButton()
-        IconButton(onClick = { nav.push(Screen.Profile) }) { app.nocturne.ui.components.ProfileAvatar(30.dp) }
+        app.nocturne.ui.screens.UnreadChatsButton()
+        IconButton(onClick = { nav.push(Screen.Profile) }) { app.nocturne.ui.screens.RequestDot { app.nocturne.ui.components.ProfileAvatar(30.dp) } }
         IconButton(onClick = { nav.push(Screen.Settings) }) { Icon(Icons.Rounded.Settings, "Settings") }
     }
     }

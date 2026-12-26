@@ -511,6 +511,8 @@ internal object Ja {
         "Mute" to "ミュート",
         "Neutral" to "ニュートラル",
         "New from %s" to "%sの新作",
+        "Messages and friend requests" to "メッセージとフレンドリクエスト",
+        "Notify about new messages and friend requests" to "新しいメッセージとフレンドリクエストを通知",
         "New release alerts" to "新リリースの通知",
         "New releases" to "新リリース",
         "No downloads yet" to "ダウンロードはまだありません",

@@ -1,6 +1,7 @@
 package app.nocturne.data
 
 import app.nocturne.i18n.t
+import kotlinx.serialization.Serializable
 
 /** The messages of the open chat, kept in id order with one copy of each. */
 class ChatTimeline {
@@ -67,6 +68,25 @@ object Unread {
         freshIncoming || (server[friend] ?: 0) > 0
 }
 
+/** What was already announced to this account on this device. */
+@Serializable
+data class SocialSeen(val user: String, val messages: Map<String, Long> = emptyMap(), val requests: Set<String> = emptySet())
+
+object SocialNews {
+    data class News(val messages: List<ChatMessage>, val requests: List<String>, val seen: SocialSeen) {
+        val any get() = messages.isNotEmpty() || requests.isNotEmpty()
+    }
+
+    /** Each message and request is news once. The first look at an account only takes note of what's there. */
+    fun next(seen: SocialSeen?, me: String, last: Map<String, ChatMessage>, unread: Map<String, Int>, incoming: Set<String>, open: String?): News {
+        val old = seen?.takeIf { it.user == me }
+        val now = SocialSeen(me, last.mapValues { (id, m) -> maxOf(m.id, old?.messages?.get(id) ?: 0) }, incoming)
+        if (old == null) return News(emptyList(), emptyList(), now)
+        val fresh = last.filter { (id, m) -> id != open && m.from != me && (unread[id] ?: 0) > 0 && m.id > (old.messages[id] ?: 0) }
+        return News(fresh.values.sortedByDescending { it.id }, incoming.filter { it !in old.requests }, now)
+    }
+}
+
 /** When to write the now-playing row. */
 object NowPlayingRule {
     /** What this device last wrote; key null means the row was deleted. */
@@ -108,6 +128,10 @@ object DnaRule {
 
 /** How long the friends refresh sleeps. */
 object SocialPoll {
+    /** The small "anything new?" check between full refreshes, and while the app is out of sight. */
+    const val CHECK_MS = 45_000L
+    const val AWAY_MS = 90_000L
+
     fun delayMs(status: SocialStatus, friends: Int, requests: Int, watching: Boolean, idleRounds: Int): Long = when {
         status == SocialStatus.NOT_SET_UP -> 10 * 60_000L
         watching -> 45_000L

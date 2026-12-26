@@ -163,6 +163,7 @@ data class Settings(
     val showVideo: Boolean = false,
     val crossfadeSec: Int = 0,
     val releaseAlerts: Boolean = true,
+    val socialAlerts: Boolean = true,
     val downloadQuality: AudioQuality = AudioQuality.HIGH,
     val autoDownload: Boolean = false,
     val autoDownloadSmart: Boolean = true,

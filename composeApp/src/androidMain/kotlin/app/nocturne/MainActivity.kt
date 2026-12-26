@@ -68,6 +68,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
+        intent?.getStringExtra(app.nocturne.data.SOCIAL_EXTRA)?.let { tag ->
+            intent.removeExtra(app.nocturne.data.SOCIAL_EXTRA)
+            // reopened from recents: not a tap on the notification
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0)
+                AppGraph.instance.navigator.push(if (tag == app.nocturne.data.REQUESTS_TAG) Screen.Friends else Screen.Chat(tag))
+            return
+        }
         if (intent?.data?.scheme == "nocturne" && intent.data?.host in setOf("join", "pair", "open")) {
             intent.dataString?.let { app.nocturne.party.PartyLinks.handle(it) }
             return

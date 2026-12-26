@@ -511,6 +511,8 @@ internal object Pl {
         "Mute" to "Wycisz",
         "Neutral" to "Neutralny",
         "New from %s" to "Nowość od %s",
+        "Messages and friend requests" to "Wiadomości i zaproszenia",
+        "Notify about new messages and friend requests" to "Powiadamiaj o nowych wiadomościach i zaproszeniach do znajomych",
         "New release alerts" to "Powiadomienia o nowościach",
         "New releases" to "Nowe wydania",
         "No downloads yet" to "Brak pobranych utworów",

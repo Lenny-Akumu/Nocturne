@@ -511,6 +511,8 @@ internal object Zh {
         "Mute" to "静音",
         "Neutral" to "中性",
         "New from %s" to "%s 的新作",
+        "Messages and friend requests" to "消息和好友请求",
+        "Notify about new messages and friend requests" to "有新消息和好友请求时通知我",
         "New release alerts" to "新发行提醒",
         "New releases" to "新发行",
         "No downloads yet" to "还没有下载",

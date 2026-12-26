@@ -511,6 +511,8 @@ internal object Es {
         "Mute" to "Silenciar",
         "Neutral" to "Neutro",
         "New from %s" to "Novedad de %s",
+        "Messages and friend requests" to "Mensajes y solicitudes de amistad",
+        "Notify about new messages and friend requests" to "Avisar de nuevos mensajes y solicitudes de amistad",
         "New release alerts" to "Avisos de lanzamientos",
         "New releases" to "Nuevos lanzamientos",
         "No downloads yet" to "Aún no hay descargas",

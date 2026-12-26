@@ -511,6 +511,8 @@ internal object It {
         "Mute" to "Disattiva audio",
         "Neutral" to "Neutro",
         "New from %s" to "Novità da %s",
+        "Messages and friend requests" to "Messaggi e richieste di amicizia",
+        "Notify about new messages and friend requests" to "Avvisa per nuovi messaggi e richieste di amicizia",
         "New release alerts" to "Avvisi nuove uscite",
         "New releases" to "Nuove uscite",
         "No downloads yet" to "Ancora nessun download",

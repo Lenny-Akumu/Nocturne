@@ -511,6 +511,8 @@ internal object Cs {
         "Mute" to "Ztlumit",
         "Neutral" to "Neutrální",
         "New from %s" to "Novinka od %s",
+        "Messages and friend requests" to "Zprávy a žádosti o přátelství",
+        "Notify about new messages and friend requests" to "Upozorňovat na nové zprávy a žádosti o přátelství",
         "New release alerts" to "Upozornění na nová vydání",
         "New releases" to "Nová vydání",
         "No downloads yet" to "Zatím nic staženého",

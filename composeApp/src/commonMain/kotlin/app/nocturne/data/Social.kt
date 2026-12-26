@@ -29,12 +29,22 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+/** System notification about friends. [tag]: the friend's id, or [REQUESTS_TAG]. */
+expect fun notifySocial(tag: String, title: String, text: String)
+expect fun clearSocialNotice(tag: String)
+/** Asks for the notification permission where that has to happen on screen. */
+expect fun askSocialNotices()
+
+const val REQUESTS_TAG = "requests"
 
 enum class SocialStatus { SIGNED_OUT, LOADING, READY, NOT_SET_UP, OFFLINE }
 
@@ -61,6 +71,13 @@ data class ChatMessage(
     val at: Long,
     val read: Boolean,
 )
+
+/** One line for the chat list and notifications. */
+fun ChatMessage.summary(): String = when (kind) {
+    "track" -> "♪ " + (track?.let { "${it.title} · ${it.artistNames}" } ?: t("Song"))
+    "blend" -> t("Blend invite")
+    else -> ChatLinks.only(body)?.let { ChatLinks.cached(it) }?.let { "♪ ${it.title} · ${it.artistNames}" } ?: body
+}
 
 data class SocialState(
     val status: SocialStatus = SocialStatus.SIGNED_OUT,
@@ -122,20 +139,19 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         scope.launch {
             delay(6000)
             while (true) {
-                // nothing to look at in the background, so no polling either
-                AppForeground.awaitVisible()
-                if (myId != null) {
-                    netError = null
-                    polling = true
-                    try { runCatching { refresh() } } finally { polling = false }
-                    val e = netError
-                    if (e == null) backoff.reset()
-                    // offline: one line per backoff step, not one per poll
-                    else if (backoff.failed()) AppLog.w("social", "${e.message ?: "offline"} (next try in ${minutes(backoff.delayMs())})")
+                if (!AppForeground.visible.value) {
+                    // out of sight: only look for news to notify about
+                    if (!alerts || _state.value.status == SocialStatus.NOT_SET_UP) AppForeground.awaitVisible()
+                    else {
+                        poll { checkNews() }
+                        withTimeoutOrNull(maxOf(SocialPoll.AWAY_MS, if (backoff.active) backoff.delayMs() else 0)) { AppForeground.awaitVisible() }
+                    }
+                    continue
                 }
+                if (myId != null) poll { refresh() }
                 val st = _state.value
                 val wait = SocialPoll.delayMs(st.status, st.friends.size, st.requests.size, watchers.value > 0, idleRounds)
-                withTimeoutOrNull(if (backoff.active) maxOf(wait, backoff.delayMs()) else wait) { poke.receive() }
+                nap(if (backoff.active) maxOf(wait, backoff.delayMs()) else wait)
             }
         }
         // back on screen or back online: catch up right away
@@ -171,11 +187,39 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         }
     }
 
+    private val alerts get() = graph.settings.value.socialAlerts && myId != null
+
+    private suspend fun poll(block: suspend () -> Unit) {
+        netError = null
+        polling = true
+        try { runCatching { block() } } finally { polling = false }
+        val e = netError
+        if (e == null) backoff.reset()
+        // offline: one line per backoff step, not one per poll
+        else if (backoff.failed()) AppLog.w("social", "${e.message ?: "offline"} (next try in ${minutes(backoff.delayMs())})")
+    }
+
+    /** Sleeps until the next full refresh; a long sleep still peeks for news and ends early if there is some. */
+    private suspend fun nap(ms: Long) {
+        var left = ms
+        while (left > 0) {
+            val step = minOf(left, SocialPoll.CHECK_MS)
+            if (withTimeoutOrNull(step) { poke.receive() } != null) return
+            left -= step
+            if (!AppForeground.visible.value) return
+            if (left <= 0 || backoff.active || !ready || myId == null) continue
+            var news = false
+            poll { news = checkNews() }
+            if (news) return
+        }
+    }
+
     fun refreshAsync() { idleRounds = 0; poke.trySend(Unit) }
 
     /** A friends page is open: keep the list fresh. Call the returned function when it closes. */
     fun watch(): () -> Unit {
         watchers.update { it + 1 }
+        if (graph.settings.value.socialAlerts) askSocialNotices()
         refreshAsync()
         return { watchers.update { (it - 1).coerceAtLeast(0) } }
     }
@@ -307,14 +351,55 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
             val changed = before.friends != friends || before.requests != pending || before.last != last || before.serverUnread != server
             idleRounds = if (changed) 0 else idleRounds + 1
             // the open chat got something while the poll there was asleep
-            openChat?.let { if ((server[it] ?: 0) > 0) markRead(it) }
-            // a gentle nudge for new things that came while we weren't looking
-            if (before.status == SocialStatus.READY) {
-                val newMsg = display.entries.firstOrNull { (id, n) -> n > (before.unread[id] ?: 0) }
-                if (newMsg != null) graph.toast(t("New message from %s", (users[newMsg.key] ?: SocialUser(newMsg.key)).label))
-                else if (pending.count { it.incoming } > before.pendingIn) graph.toast(t("New friend request"))
+            lookedAt?.let { if ((server[it] ?: 0) > 0) markRead(it) }
+            announce(me, last, server, pending.filter { it.incoming }.map { it.user.id }.toSet())
+        }
+    }
+
+    // --- news ---
+
+    private val lookedAt get() = openChat?.takeIf { AppForeground.visible.value }
+    private var seen: SocialSeen? = null
+    private val newsLock = Mutex()
+
+    /** Two small requests: new messages and friend requests. True when there was something to tell. */
+    suspend fun checkNews(): Boolean {
+        val me = myId ?: return false
+        return call {
+            val incoming = rest(HttpMethod.Get, "friendships?select=requester&status=eq.pending&addressee=eq.$me").arr.orEmpty()
+                .mapNotNull { it.path("requester").str }.toSet()
+            val rows = rest(HttpMethod.Post, "rpc/social_last_messages", buildJsonObject { }).arr.orEmpty()
+            announce(me, rows.associate { it.path("other").str.orEmpty() to messageFrom(it) },
+                rows.associate { it.path("other").str.orEmpty() to (it.path("unread").num ?: 0).toInt() }, incoming)
+        } ?: false
+    }
+
+    /** A toast while the app is in front, a system notification otherwise. */
+    private suspend fun announce(me: String, last: Map<String, ChatMessage>, unread: Map<String, Int>, incoming: Set<String>): Boolean = newsLock.withLock {
+        val old = seen ?: FileStore.read(SEEN)?.let { runCatching { json.decodeFromString(SocialSeen.serializer(), it) }.getOrNull() }
+        val news = SocialNews.next(old, me, last, unread, incoming, lookedAt)
+        if (news.any) {
+            val names = names((news.messages.map { it.from } + news.requests).distinct())
+            fun label(id: String) = (names[id] ?: SocialUser(id)).label
+            val inFront = AppForeground.visible.value && app.nocturne.ui.Perf.focused
+            if (inFront) {
+                graph.toast(news.messages.firstOrNull()?.let { t("New message from %s", label(it.from)) } ?: t("New friend request"))
+            } else if (graph.settings.value.socialAlerts) {
+                news.messages.take(5).forEach { m -> notifySocial(m.from, label(m.from), m.summary().take(300)) }
+                if (news.requests.isNotEmpty()) notifySocial(REQUESTS_TAG, t("New friend request"), news.requests.take(5).joinToString(", ") { label(it) })
             }
         }
+        if (news.seen != old) runCatching { FileStore.write(SEEN, json.encodeToString(SocialSeen.serializer(), news.seen)) }
+        seen = news.seen
+        news.any
+    }
+
+    private suspend fun names(ids: List<String>): Map<String, SocialUser> {
+        val known = ids.mapNotNull { id -> _state.value.user(id)?.takeIf { it.label != "?" } }.associateBy { it.id }
+        val rest = ids - known.keys
+        if (rest.isEmpty()) return known
+        return known + rest(HttpMethod.Get, "social_profiles?select=user_id,handle,display_name,avatar_url&user_id=in.(${rest.joinToString(",")})").arr.orEmpty()
+            .map(::userFrom).associateBy { it.id }
     }
 
     suspend fun find(query: String): Pair<List<SocialUser>, String?> {
@@ -462,6 +547,7 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
 
     /** [freshIncoming]: new messages from them just showed up in the open chat, so mark even if the counts haven't caught up. */
     suspend fun markRead(friend: String, freshIncoming: Boolean = false) {
+        clearSocialNotice(friend)
         if (!Unread.shouldMark(_state.value.serverUnread, friend, freshIncoming)) return
         _state.update { it.copy(serverUnread = it.serverUnread - friend, unread = it.unread - friend) }
         call { rest(HttpMethod.Post, "rpc/social_mark_read", buildJsonObject { put("other", friend) }) }
@@ -473,5 +559,5 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         return send(friend, code, kind = "blend") != null
     }
 
-    private companion object { const val DNA_MARK = "social_dna_mark.txt" }
+    private companion object { const val DNA_MARK = "social_dna_mark.txt"; const val SEEN = "social_seen.json" }
 }

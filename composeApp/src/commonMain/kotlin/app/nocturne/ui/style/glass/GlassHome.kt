@@ -146,6 +146,7 @@ fun GlassHome(
                     // other styles already have the avatar in the top bar
                     if (app.nocturne.ui.christian.Christian.active) app.nocturne.ui.christian.SinlessBadge(graph.settings.value.christianSince)
                     if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) app.nocturne.ui.screens.HistoryButton()
+                    if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) app.nocturne.ui.screens.UnreadChatsButton()
                     if (app.nocturne.ui.kit.LocalDesignStyle.current == app.nocturne.data.DesignStyle.GLASS) GlassAvatar({ graph.navigator.push(Screen.Profile) })
                 }
             }

@@ -8,6 +8,7 @@ import app.nocturne.data.isCancellation
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
 
+import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -528,6 +529,7 @@ fun SettingsPage(category: SettingsCategory, contentPadding: PaddingValues) {
                         Toggle("Search suggestions", null, Icons.Rounded.Search, s.searchSuggestions) { v -> set { it.copy(searchSuggestions = v) } }
                         Header("Notifications")
                         Toggle("New release alerts", "Notify when artists you follow release something", Icons.Rounded.NotificationsActive, s.releaseAlerts) { v -> set { it.copy(releaseAlerts = v) } }
+                        Toggle("Messages and friend requests", "Notify about new messages and friend requests", Icons.AutoMirrored.Rounded.Chat, s.socialAlerts) { v -> set { it.copy(socialAlerts = v) } }
                     }
                     SettingsCategory.PLAYER -> {
                         Header("Audio")
