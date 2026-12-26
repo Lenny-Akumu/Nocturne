@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/hero.webp" width="100%" alt="Nocturne: один музичний плеєр для YouTube Music, Spotify і SoundCloud">
+  <img src="docs/readme/hero.webp" width="100%" alt="Nocturne: один музичний плеєр для YouTube Music, Spotify, SoundCloud, Apple Music і Deezer">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Українська</b></p>
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Музичний плеєр, який грає з <b>YouTube Music</b>, <b>Spotify</b> і <b>SoundCloud</b> в одному місці.<br>
+  Музичний плеєр, який грає з <b>YouTube Music</b>, <b>Spotify</b>, <b>SoundCloud</b>, <b>Apple Music</b> і <b>Deezer</b> в одному місці.<br>
   Без реклами, з відкритим кодом, одна кодова база на Kotlin Multiplatform.
 </p>
 
@@ -51,9 +51,14 @@
 |---|---|---|---|
 | 🔴 | **YouTube Music** | головна стрічка, пошук (треки, альбоми, плейлисти, артисти), радіо, підказки пошуку | YouTube |
 | 🟢 | **Spotify** | пошук, альбоми, плейлисти, артисти, нові релізи | оригінальний запис у додатку Spotify (Premium), інакше той самий запис з YouTube Music |
-| 🟠 | **SoundCloud** | пошук, треки, сети, артисти, чарти | SoundCloud |
+| 🟠 | **SoundCloud** | пошук, треки, сети, артисти, чарти | SoundCloud, а якщо в треку немає потоку, то YouTube Music |
+| 🩷 | **Apple Music** | пошук, пісні, альбоми, артисти, без входу | той самий запис з YouTube Music |
+| 🟣 | **Deezer** | пошук, пісні, альбоми, плейлисти, артисти, без входу | той самий запис з YouTube Music |
+| 📁 | **На пристрої** | твої аудіофайли | сам файл |
 
-Посилання `music.youtube.com`, `youtube.com`, `open.spotify.com` і `soundcloud.com` можна вставити прямо в пошук, а на Android відкрити або «поділитися» ними в Nocturne.
+Посилання `music.youtube.com`, `youtube.com`, `open.spotify.com`, `soundcloud.com`, `music.apple.com` і `deezer.com` можна вставити прямо в пошук, а на Android відкрити або «поділитися» ними в Nocturne.
+
+Якщо пісня не грає, Nocturne пробує свіже посилання, інший формат, а потім ту саму пісню з іншого сервісу. Джерело пісні можна перемкнути й вручну прямо в плеєрі.
 
 </details>
 
@@ -83,8 +88,8 @@
     <td width="50%" valign="top">
       <img src="docs/readme/f-services.svg" height="48" alt=""><br>
       <strong>Три сервіси в одному</strong><br>
-      Пошук, бібліотеки й рекомендації з YouTube Music, Spotify і SoundCloud. Вподобане й плейлисти синхронізуються з акаунтами.<br><br>
-      <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code>
+      Пошук, бібліотеки й рекомендації з YouTube Music, Spotify, SoundCloud, Apple Music і Deezer. Вподобане й плейлисти синхронізуються з акаунтами, а сервіси для рекомендацій обираєш сам.<br><br>
+      <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code> <code>Apple Music</code> <code>Deezer</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-lyrics.svg" height="48" alt=""><br>
@@ -97,14 +102,14 @@
     <td width="50%" valign="top">
       <img src="docs/readme/f-sound.svg" height="48" alt=""><br>
       <strong>Звук</strong><br>
-      Еквалайзер з пресетами, Bass Boost, Slowed + Reverb, Nightcore, DJ-переходи, кросфейд і плавна зміна швидкості.<br><br>
+      Еквалайзер з пресетами, Bass Boost, Slowed + Reverb, Nightcore, DJ-переходи, кросфейд, без пауз між треками, рівна гучність і зміна швидкості без зміни тону.<br><br>
       <code>EQ</code> <code>Slowed + Reverb</code> <code>Nightcore</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-together.svg" height="48" alt=""><br>
       <strong>Слухати разом</strong><br>
-      Одна черга з друзями: чат, летючі емодзі, пропозиції пісень з голосуванням і плейлисти, які редагуєте разом.<br><br>
-      <code>Чат</code> <code>Реакції</code> <code>Спільні плейлисти</code>
+      Друзі, чат і музична ДНК. Одна черга з друзями: летючі емодзі, пропозиції пісень з голосуванням, Blend і плейлисти, які редагуєте разом.<br><br>
+      <code>Друзі</code> <code>Чат</code> <code>Blend</code>
     </td>
   </tr>
   <tr>
@@ -124,8 +129,8 @@
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-designs.svg" height="48" alt=""><br>
-      <strong>Шість дизайнів</strong><br>
-      Material You 3, Liquid Glass, Windows Aurora, Linux, Arch і Terminal на телефонах, планшетах і ПК. Сезонні ефекти й свій фон.<br><br>
+      <strong>Сім дизайнів</strong><br>
+      Material You 3, Liquid Glass зі справжнім заломленням лінзи, Windows Aurora, Pixel, Linux, Arch і Terminal на телефонах, планшетах і ПК. Свій дизайн під кожен пристрій, акцент за треком, сезонні ефекти й свій фон.<br><br>
       <code>Material You</code> <code>Liquid Glass</code> <code>Aurora</code>
     </td>
     <td width="50%" valign="top">
@@ -142,8 +147,9 @@
 - **Що це грає?** Nocturne розпізнає пісню, яка звучить навколо.
 - **Пошук за текстом**: напиши рядок, який пам'ятаєш, і знайди пісню.
 - **Коментарі** з YouTube і SoundCloud з клікабельними таймкодами.
-- **Завантаження** пісень файлом і автозавантаження вподобаного через Wi-Fi.
-- **Синхронізація пристроїв** через QR-код: телефон, ПК і iPhone в одній бібліотеці.
+- **Офлайн**: завантажуй пісні, плейлисти й альбоми з будь-якого сервісу, кільце показує, скільки вже збережено. Автозавантаження вподобаного через Wi-Fi.
+- **Плейлисти під себе**: своє фото як обкладинка, папки, сортування, копіювання плейлиста в інший сервіс.
+- **Акаунт Nocturne і синхронізація**: телефон, ПК і iPhone в одній бібліотеці, а оновлення доходить на всі твої пристрої.
 - **Скроблінг у Last.fm**, віджети будь-якого розміру, віджети на екрані блокування iPhone.
 - **13 мов інтерфейсу**: українська, англійська, польська, чеська, німецька, французька, іспанська, італійська, португальська, турецька, японська, корейська, китайська.
 
@@ -211,7 +217,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 ## <img src="docs/readme/s-build.svg" height="30" align="top"> Збірка з вихідного коду
 
-Потрібні **JDK 17+**, а для Android ще **Android SDK** (compileSdk 36).
+Потрібні **JDK 17+**, а для Android ще **Android SDK** (compileSdk 37).
 
 ```bash
 # Android APK
@@ -246,7 +252,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 | Шар | Технології |
 |---|---|
-| UI | Compose Multiplatform, Material 3, MaterialKolor, Coil 3 |
+| UI | Compose Multiplatform, Material 3, MaterialKolor, Coil 3, Backdrop (Liquid Glass), Haze |
 | Мережа | Ktor, OkHttp, kotlinx.serialization |
 | Потоки | NewPipe Extractor |
 | Відтворення | Media3 ExoPlayer (Android), libVLC через vlcj (ПК), AVFoundation (iPhone) |
@@ -259,11 +265,13 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 - **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** (GPL-3.0): потоки YouTube і SoundCloud.
 - **[LRCLIB](https://lrclib.net)**: синхронізовані тексти пісень.
 - **[MaterialKolor](https://github.com/jordond/MaterialKolor)** (MIT): кольори Material You з обкладинок.
+- **[Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)** від Kyant (Apache-2.0): заломлення лінзи в Liquid Glass.
+- **[Haze](https://github.com/chrisbanes/haze)** (Apache-2.0): розмиття фону.
 - **[Monocraft](https://github.com/IdreesInc/Monocraft)** (SIL OFL 1.1): піксельний шрифт.
 
 ## <img src="docs/readme/s-disclaimer.svg" height="30" align="top"> Дисклеймер
 
-Nocturne це неофіційний клієнт, не пов'язаний з YouTube, Google, Spotify чи SoundCloud. Усі торгові марки належать їхнім власникам. Користуйся відповідно до умов сервісів і законів своєї країни.
+Nocturne це неофіційний клієнт, не пов'язаний з YouTube, Google, Spotify, SoundCloud, Apple чи Deezer. Усі торгові марки належать їхнім власникам. Користуйся відповідно до умов сервісів і законів своєї країни.
 
 ## <img src="docs/readme/s-license.svg" height="30" align="top"> Ліцензія
 

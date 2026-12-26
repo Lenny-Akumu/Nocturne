@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme/hero.webp" width="100%" alt="Nocturne: one music player for YouTube Music, Spotify and SoundCloud">
+  <img src="docs/readme/hero.webp" width="100%" alt="Nocturne: one music player for YouTube Music, Spotify, SoundCloud, Apple Music and Deezer">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.uk.md">Українська</a></p>
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  A music player that plays <b>YouTube Music</b>, <b>Spotify</b> and <b>SoundCloud</b> in one place.<br>
+  A music player that plays <b>YouTube Music</b>, <b>Spotify</b>, <b>SoundCloud</b>, <b>Apple Music</b> and <b>Deezer</b> in one place.<br>
   No ads, open source, one Kotlin Multiplatform codebase.
 </p>
 
@@ -51,9 +51,14 @@ Every track, album and playlist shows a badge for where it came from.
 |---|---|---|---|
 | 🔴 | **YouTube Music** | home feed, search (songs, albums, playlists, artists), radio, search suggestions | YouTube |
 | 🟢 | **Spotify** | search, albums, playlists, artists, new releases | the original recording in the Spotify app (Premium), otherwise the same recording from YouTube Music |
-| 🟠 | **SoundCloud** | search, tracks, sets, artists, charts | SoundCloud |
+| 🟠 | **SoundCloud** | search, tracks, sets, artists, charts | SoundCloud, otherwise YouTube Music when a track has no stream |
+| 🩷 | **Apple Music** | search, songs, albums, artists, no sign-in needed | the same recording from YouTube Music |
+| 🟣 | **Deezer** | search, songs, albums, playlists, artists, no sign-in needed | the same recording from YouTube Music |
+| 📁 | **On device** | your own audio files | the file itself |
 
-Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com` links straight into search, or open and share them to Nocturne on Android.
+Paste `music.youtube.com`, `youtube.com`, `open.spotify.com`, `soundcloud.com`, `music.apple.com` and `deezer.com` links straight into search, or open and share them to Nocturne on Android.
+
+If a song won't play, Nocturne tries a fresh link, another format, then the same song on another service. You can also switch a song's source right in the player.
 
 </details>
 
@@ -82,9 +87,9 @@ Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-services.svg" height="48" alt=""><br>
-      <strong>Three services in one</strong><br>
-      Search, libraries and recommendations from YouTube Music, Spotify and SoundCloud. Likes and playlists sync with your accounts.<br><br>
-      <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code>
+      <strong>Five services in one</strong><br>
+      Search, libraries and recommendations from YouTube Music, Spotify, SoundCloud, Apple Music and Deezer. Likes and playlists sync with your accounts, and you pick which services feed your recommendations.<br><br>
+      <code>YouTube Music</code> <code>Spotify</code> <code>SoundCloud</code> <code>Apple Music</code> <code>Deezer</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-lyrics.svg" height="48" alt=""><br>
@@ -97,14 +102,14 @@ Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com
     <td width="50%" valign="top">
       <img src="docs/readme/f-sound.svg" height="48" alt=""><br>
       <strong>Sound</strong><br>
-      Equalizer with presets, Bass Boost, Slowed + Reverb, Nightcore, DJ transitions, crossfade and smooth speed changes.<br><br>
+      Equalizer with presets, Bass Boost, Slowed + Reverb, Nightcore, DJ transitions, crossfade, gapless playback, even loudness, and speed changes that keep the pitch.<br><br>
       <code>EQ</code> <code>Slowed + Reverb</code> <code>Nightcore</code>
     </td>
     <td width="50%" valign="top">
       <img src="docs/readme/f-together.svg" height="48" alt=""><br>
       <strong>Listen together</strong><br>
-      One queue with friends: chat, flying emoji, song suggestions with voting, and playlists you edit together.<br><br>
-      <code>Chat</code> <code>Reactions</code> <code>Shared playlists</code>
+      Friends, chat and music DNA. One queue with friends: flying emoji, song suggestions with voting, Blend, and playlists you edit together.<br><br>
+      <code>Friends</code> <code>Chat</code> <code>Blend</code>
     </td>
   </tr>
   <tr>
@@ -124,8 +129,8 @@ Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com
   <tr>
     <td width="50%" valign="top">
       <img src="docs/readme/f-designs.svg" height="48" alt=""><br>
-      <strong>Six designs</strong><br>
-      Material You 3, Liquid Glass, Windows Aurora, Linux, Arch and Terminal on phones, tablets and desktop. Seasonal effects and your own background.<br><br>
+      <strong>Seven designs</strong><br>
+      Material You 3, Liquid Glass with real lens refraction, Windows Aurora, Pixel, Linux, Arch and Terminal on phones, tablets and desktop. A design for each device, accent colour from the playing song, seasonal effects and your own background.<br><br>
       <code>Material You</code> <code>Liquid Glass</code> <code>Aurora</code>
     </td>
     <td width="50%" valign="top">
@@ -142,8 +147,9 @@ Paste `music.youtube.com`, `youtube.com`, `open.spotify.com` and `soundcloud.com
 - **What's playing?** Nocturne recognises the song playing around you.
 - **Search by lyrics**: type a line you remember and find the song.
 - **Comments** from YouTube and SoundCloud with clickable timestamps.
-- **Downloads**: save songs as files, and auto-download liked songs over Wi-Fi.
-- **Device sync** with a QR code: phone, PC and iPhone share one library.
+- **Offline**: download songs, playlists and albums from any service; a ring shows how much is saved. Auto-download liked songs over Wi-Fi.
+- **Playlists your way**: your own photo as a cover, folders, sorting, copying a playlist to another service.
+- **Nocturne account and device sync**: phone, PC and iPhone share one library, and an update reaches all your devices.
 - **Last.fm scrobbling**, widgets in every size, and iPhone lock screen widgets.
 - **13 languages**: English, Ukrainian, Polish, Czech, German, French, Spanish, Italian, Portuguese, Turkish, Japanese, Korean, Chinese.
 
@@ -211,7 +217,7 @@ Uninstall: `curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/ma
 
 ## <img src="docs/readme/s-build.svg" height="30" align="top"> Building from source
 
-You need **JDK 17+**, and the **Android SDK** (compileSdk 36) for Android.
+You need **JDK 17+**, and the **Android SDK** (compileSdk 37) for Android.
 
 ```bash
 # Android APK
@@ -246,7 +252,7 @@ The version lives in `composeApp/src/commonMain/kotlin/app/nocturne/BuildInfo.kt
 
 | Layer | Stack |
 |---|---|
-| UI | Compose Multiplatform, Material 3, MaterialKolor, Coil 3 |
+| UI | Compose Multiplatform, Material 3, MaterialKolor, Coil 3, Backdrop (Liquid Glass), Haze |
 | Network | Ktor, OkHttp, kotlinx.serialization |
 | Streams | NewPipe Extractor |
 | Playback | Media3 ExoPlayer (Android), libVLC through vlcj (desktop), AVFoundation (iPhone) |
@@ -259,11 +265,13 @@ The version lives in `composeApp/src/commonMain/kotlin/app/nocturne/BuildInfo.kt
 - **[NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor)** (GPL-3.0): YouTube and SoundCloud streams.
 - **[LRCLIB](https://lrclib.net)**: synced lyrics.
 - **[MaterialKolor](https://github.com/jordond/MaterialKolor)** (MIT): Material You colours from artwork.
+- **[Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)** by Kyant (Apache-2.0): Liquid Glass lens refraction.
+- **[Haze](https://github.com/chrisbanes/haze)** (Apache-2.0): background blur.
 - **[Monocraft](https://github.com/IdreesInc/Monocraft)** (SIL OFL 1.1): the pixel font.
 
 ## <img src="docs/readme/s-disclaimer.svg" height="30" align="top"> Disclaimer
 
-Nocturne is an unofficial client and isn't affiliated with YouTube, Google, Spotify or SoundCloud. All trademarks belong to their owners. Use it in line with each service's terms and your local laws.
+Nocturne is an unofficial client and isn't affiliated with YouTube, Google, Spotify, SoundCloud, Apple or Deezer. All trademarks belong to their owners. Use it in line with each service's terms and your local laws.
 
 ## <img src="docs/readme/s-license.svg" height="30" align="top"> License
 
