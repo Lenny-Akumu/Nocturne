@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.5",
+        en = listOf("Liquid Glass with a real lens: edges bend what's behind them, with vivid color and a light rim (Android 12+, PC)", "Downloads no longer crash the app, and an expired link gets a fresh one instead of failing", "PC: pausing while Nocturne closes no longer crashes"),
+        uk = listOf("Liquid Glass зі справжньою лінзою: краї заломлюють те, що позаду, з яскравими кольорами й світлим обідком (Android 12+, ПК)", "Завантаження більше не валять апку, а протухле посилання замінюється свіжим замість помилки", "ПК: пауза під час закриття Nocturne більше не валить апку"),
+    ),
+    ChangelogEntry(
         "2.1.4",
         en = listOf("Download progress fills a ring on playlist cards and the download button; tap it for details", "Songs from Spotify, Apple Music, Deezer and SoundCloud download in full", "Your own photo as a playlist cover", "Songs that aren't downloaded no longer fade out"),
         uk = listOf("Прогрес завантаження заповнює кільце на картках плейлистів і кнопці завантаження; тапни, щоб побачити деталі", "Пісні зі Spotify, Apple Music, Deezer і SoundCloud завантажуються повністю", "Своє фото як обкладинка плейлиста", "Незавантажені пісні більше не бліднуть"),
