@@ -515,7 +515,8 @@ jobs:
           set -o pipefail
           # the native link outgrew 4 GB; the macOS runner has 7. Compile and link in separate JVMs so the link gets it all
           ./gradlew --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" :composeApp:compileKotlinIosArm64 2>&1 | tee build.log
-          ./gradlew --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8" :composeApp:linkReleaseFrameworkIosArm64 --continue 2>&1 | tee -a build.log
+          # the linker runs in its own JVM with nearly all of the RAM, Gradle keeps 1 GB
+          ./gradlew --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx1g -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true "-Pkotlin.native.jvmArgs=-Xmx6800m -XX:+UseParallelGC" :composeApp:linkReleaseFrameworkIosArm64 --continue 2>&1 | tee -a build.log
       - name: Show compile errors
         if: failure()
         run: |
