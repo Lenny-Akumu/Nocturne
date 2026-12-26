@@ -497,12 +497,11 @@ jobs:
           for i in $(seq 1 60); do gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break; sleep 20; done
           gh release upload "$tag" dist/* -R "$GITHUB_REPOSITORY" --clobber
 
-  ios:
-    name: iOS app
+  ios-framework:
+    name: iOS framework
     needs: meta
-    runs-on: macos-15
-    permissions:
-      contents: write
+    # the release link needs more than the 7 GB of the arm64 runner; the Intel one has 14
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -513,14 +512,40 @@ jobs:
       - name: Build Kotlin framework
         run: |
           set -o pipefail
-          # the native link outgrew 4 GB; the macOS runner has 7. Compile and link in separate JVMs so the link gets it all
-          ./gradlew --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx6g -Dfile.encoding=UTF-8" :composeApp:compileKotlinIosArm64 2>&1 | tee build.log
-          # the linker runs in its own JVM with nearly all of the RAM, Gradle keeps 1 GB
-          ./gradlew --no-daemon -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs="-Xmx1g -Dfile.encoding=UTF-8" -Pkotlin.native.disableCompilerDaemon=true "-Pkotlin.native.jvmArgs=-Xmx6800m -XX:+UseParallelGC" :composeApp:linkReleaseFrameworkIosArm64 --continue 2>&1 | tee -a build.log
+          ./gradlew -Dorg.gradle.jvmargs="-Xmx12g -Dfile.encoding=UTF-8" :composeApp:linkReleaseFrameworkIosArm64 --continue 2>&1 | tee build.log
       - name: Show compile errors
         if: failure()
         run: |
           grep -E '^e:|error:|What went wrong' -A3 build.log | head -150
+      - name: Pack framework
+        run: tar -czf ios-framework.tgz -C composeApp/build/bin/iosArm64/releaseFramework .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-framework
+          path: ios-framework.tgz
+          retention-days: 3
+
+  ios:
+    name: iOS app
+    needs: [meta, ios-framework]
+    runs-on: macos-15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-framework
+      - name: Unpack framework
+        run: |
+          mkdir -p composeApp/build/bin/iosArm64/releaseFramework
+          tar -xzf ios-framework.tgz -C composeApp/build/bin/iosArm64/releaseFramework
+          ls composeApp/build/bin/iosArm64/releaseFramework
       - name: Fetch Minecraft font
         shell: bash
         run: |

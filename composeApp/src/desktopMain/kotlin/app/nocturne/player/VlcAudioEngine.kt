@@ -315,7 +315,8 @@ class VlcAudioEngine : AudioEngine {
             return
         }
         val p = player ?: return
-        p.submit { runCatching { p.block() } }
+        // the player's executor is gone once it's released (quitting)
+        runCatching { p.submit { runCatching { p.block() } } }
     }
 
     override fun load(stream: ResolvedStream, track: Track, startPositionMs: Long, playWhenReady: Boolean) {

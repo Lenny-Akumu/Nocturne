@@ -1262,8 +1262,12 @@ class PlayerController(
     suspend fun streamFor(track: Track): ResolvedStream = resolve(track, allowLocal = false)
 
     /** A whole file to save: the same fallbacks as playback, but no HLS and no previews. */
-    suspend fun downloadStream(track: Track, quality: app.nocturne.model.AudioQuality): ResolvedStream {
-        val got = runCatching { resolve(track, allowLocal = false, quality = quality) }
+    // the stream cache lives on the player's thread; downloads call in from background workers
+    suspend fun downloadStream(track: Track, quality: app.nocturne.model.AudioQuality, fresh: Boolean = false): ResolvedStream =
+        withContext(scope.coroutineContext[kotlinx.coroutines.CoroutineDispatcher] ?: Dispatchers.Main) { downloadStreamHere(track, quality, fresh) }
+
+    private suspend fun downloadStreamHere(track: Track, quality: app.nocturne.model.AudioQuality, fresh: Boolean): ResolvedStream {
+        val got = runCatching { resolve(track, fresh = fresh, allowLocal = false, quality = quality) }
         got.getOrNull()?.takeUnless { it.isHls || it.preview }?.let { return it }
         val why = got.exceptionOrNull() ?: PreviewOnlyException()
         if (why is kotlinx.coroutines.CancellationException) throw why

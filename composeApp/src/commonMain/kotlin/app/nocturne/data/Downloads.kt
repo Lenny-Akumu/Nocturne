@@ -39,6 +39,8 @@ expect val exportLabel: String
 class Downloads(
     private val scope: CoroutineScope,
     private val parallel: Int = 2,
+    // a new link when the first one has expired (403) mid-way
+    private val refresh: (suspend (Track) -> ResolvedStream)? = null,
     private val resolve: suspend (Track) -> ResolvedStream,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -87,9 +89,22 @@ class Downloads(
 
     private suspend fun fetch(track: Track) {
         runCatching {
-            val stream = resolve(track)
+            try { save(track, resolve(track)) }
+            catch (e: Throwable) {
+                val again = refresh
+                if (e.isCancellation() || again == null || e is PreviewOnlyDownload) throw e
+                save(track, again(track))
+            }
+        }.onFailure { e -> if (!e.isCancellation()) _errors.update { it + (track.key to (e.userMessage() ?: "Download failed")) } }
+        _progress.update { it - track.key }
+    }
+
+    private class PreviewOnlyDownload(msg: String) : IllegalStateException(msg)
+
+    private suspend fun save(track: Track, stream: ResolvedStream) {
+        run {
             if (stream.isHls) error("Streaming-only track")
-            if (stream.preview) error(previewOnly())
+            if (stream.preview) throw PreviewOnlyDownload(previewOnly())
             val ext = when {
                 stream.mimeType?.contains("webm") == true -> "webm"
                 stream.mimeType?.contains("mp4") == true || stream.mimeType?.contains("m4a") == true -> "m4a"
@@ -107,8 +122,7 @@ class Downloads(
             }
             _items.update { it + (track.key to DownloadEntry(track, path, bytes)) }
             saver.schedule()
-        }.onFailure { e -> if (!e.isCancellation()) _errors.update { it + (track.key to (e.userMessage() ?: "Download failed")) } }
-        _progress.update { it - track.key }
+        }
     }
 
     /** Moves every downloaded file into [dir]; returns how many moved. */
@@ -137,7 +151,7 @@ class Downloads(
                 val (file, ext, temp) = if (have != null) Triple(have.path, have.path.substringAfterLast('.', "m4a"), false) else {
                     val stream = resolve(track)
                     if (stream.isHls) error(app.nocturne.i18n.t("This song can only be streamed"))
-                    if (stream.preview) error(previewOnly())
+                    if (stream.preview) throw PreviewOnlyDownload(previewOnly())
                     val ext = extFor(stream.mimeType)
                     val tmp = "${downloadsDir()}/export-${track.key.hashCode().toUInt()}.$ext"
                     downloadToFile(stream.url, tmp) { }
