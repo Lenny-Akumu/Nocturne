@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.nocturne.ui.LocalGlass
 import app.nocturne.ui.LocalInGlassSource
 import app.nocturne.ui.glassSheen
+import app.nocturne.ui.lensGlass
 import app.nocturne.ui.player.pressAmount
 import app.nocturne.ui.theme.LocalDarkTheme
 import dev.chrisbanes.haze.HazeStyle
@@ -82,6 +83,14 @@ fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation:
     val dark = LocalDarkTheme.current
     val surface = MaterialTheme.colorScheme.surface
     val inSource = LocalInGlassSource.current
+    val layer = app.nocturne.ui.glassLayer()
+    if (layer != null && !overlay && !inSource) {
+        val pane = lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.42f else 0.55f), elevation)
+        val tinted = if (tint.isSpecified) pane.drawBehind {
+            drawRect(Brush.linearGradient(listOf(tint, tint.copy(alpha = tint.alpha * 0.35f), tint.copy(alpha = tint.alpha * 0.6f)), Offset.Zero, Offset(size.width, size.height)))
+        } else pane
+        return tinted.glassSheen(shape, dark, rim = false)
+    }
     val base = this
         .then(if (elevation > 0.dp) Modifier.shadow(if (app.nocturne.ui.lightEffects()) minOf(elevation, 4.dp) else elevation, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.32f)) else Modifier)
         .clip(shape)

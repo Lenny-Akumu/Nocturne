@@ -74,6 +74,7 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.materialkolor)
             implementation("dev.chrisbanes.haze:haze:1.6.10")
+            implementation("io.github.kyant0:backdrop:2.0.0")
         }
 
         androidMain {

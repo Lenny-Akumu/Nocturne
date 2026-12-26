@@ -210,7 +210,11 @@ fun App(backdrop: Boolean = false) {
             ) {
                 // Root haze state so any overlay can blur the content (Liquid Glass only).
                 val haze = remember { dev.chrisbanes.haze.HazeState() }
-                CompositionLocalProvider(LocalGlass provides haze.takeIf { settings.designStyle == app.nocturne.data.DesignStyle.GLASS }) {
+                val lensLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+                CompositionLocalProvider(
+                    LocalGlass provides haze.takeIf { settings.designStyle == app.nocturne.data.DesignStyle.GLASS },
+                    LocalGlassLayer provides lensLayer.takeIf { settings.designStyle == app.nocturne.data.DesignStyle.GLASS },
+                ) {
                     // phones/tablets with a keyboard: the root holds focus so player keys always arrive
                     val keyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
                     if (app.nocturne.platformKind != app.nocturne.PlatformKind.DESKTOP) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { keyFocus.requestFocus() } }

@@ -24,6 +24,13 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 
 // Root haze state; non-null only in the Liquid Glass style.
 val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
@@ -33,6 +40,35 @@ val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
 @Composable
 fun glassBlurState(): HazeState? = LocalGlass.current?.takeUnless { lightEffects() }
 
+// Kyant's backdrop layer of the screens: real lens refraction for glass over them
+val LocalGlassLayer = staticCompositionLocalOf<LayerBackdrop?> { null }
+
+@Composable
+fun glassLayer(): LayerBackdrop? =
+    LocalGlassLayer.current?.takeIf { glassBlurState() != null && com.kyant.backdrop.isRenderEffectSupported() }
+
+// Liquid glass over the screens layer: lens edges, blur, vibrancy, specular rim, soft shadow.
+@Composable
+fun Modifier.lensGlass(layer: LayerBackdrop, shape: Shape, fill: Color, elevation: Dp, blur: Dp = 22.dp): Modifier {
+    val lite = lightEffects()
+    // the page background sits outside the layer: lay it under the sample
+    val under = MaterialTheme.colorScheme.background
+    return drawBackdrop(
+        layer,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            blur(blur.toPx())
+            val h = minOf(size.minDimension / 2f, 14.dp.toPx())
+            lens(h, h * 2f)
+        },
+        highlight = { Highlight.Default.copy(alpha = 0.9f) },
+        shadow = if (elevation > 0.dp) ({ com.kyant.backdrop.shadow.Shadow(radius = if (lite) minOf(elevation, 4.dp) else elevation * 1.6f, color = Color.Black.copy(alpha = 0.16f)) }) else null,
+        onDrawBehind = { drawOutline(shape.createOutline(size, layoutDirection, this), under) },
+        onDrawSurface = { drawRect(fill) },
+    ).clip(shape)
+}
+
 // True inside a glass source: effects there can't sample their own source, so they fake the blur.
 val LocalInGlassSource = staticCompositionLocalOf { false }
 
@@ -40,7 +76,8 @@ val LocalInGlassSource = staticCompositionLocalOf { false }
 @Composable
 fun GlassSource(modifier: Modifier = Modifier, zIndex: Float = 0f, content: @Composable () -> Unit) {
     val state = glassBlurState()
-    Box(if (state != null) modifier.hazeSource(state, zIndex) else modifier) {
+    val layer = glassLayer()?.takeIf { zIndex == 0f }
+    Box(if (state != null) modifier.then(if (layer != null) Modifier.layerBackdrop(layer) else Modifier).hazeSource(state, zIndex) else modifier) {
         CompositionLocalProvider(LocalInGlassSource provides (state != null), content = content)
     }
 }
@@ -52,6 +89,10 @@ fun Modifier.liquidGlass(shape: Shape, elevation: Dp = 16.dp, overlay: Boolean =
     val state = glassBlurState()
     val dark = LocalDarkTheme.current
     val surface = MaterialTheme.colorScheme.surface
+    val layer = glassLayer()
+    if (layer != null && !overlay && !LocalInGlassSource.current) {
+        return lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.36f else 0.42f), elevation, 24.dp).glassSheen(shape, dark, rim = false)
+    }
     val base = this
         // big soft shadows are a blur too: keep them small in lite mode
         .shadow(if (lightEffects()) minOf(elevation, 4.dp) else elevation, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.3f))
@@ -75,14 +116,14 @@ fun Modifier.liquidGlass(shape: Shape, elevation: Dp = 16.dp, overlay: Boolean =
 }
 
 // Refraction gradient behind content and a thin white rim (35% → 0%) lit from the top.
-fun Modifier.glassSheen(shape: Shape, dark: Boolean): Modifier = drawWithCache {
+fun Modifier.glassSheen(shape: Shape, dark: Boolean, rim: Boolean = true): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val sheen = Brush.verticalGradient(
         0f to Color.White.copy(alpha = if (dark) 0.09f else 0.24f),
         0.45f to Color.Transparent,
         1f to Color.White.copy(alpha = if (dark) 0.03f else 0.08f),
     )
-    val rim = Brush.linearGradient(
+    val edge = Brush.linearGradient(
         0f to Color.White.copy(alpha = 0.35f),
         0.5f to Color.White.copy(alpha = 0f),
         1f to Color.White.copy(alpha = if (dark) 0.1f else 0.18f),
@@ -93,6 +134,6 @@ fun Modifier.glassSheen(shape: Shape, dark: Boolean): Modifier = drawWithCache {
     onDrawWithContent {
         drawOutline(outline, sheen)
         drawContent()
-        drawOutline(outline, rim, style = Stroke(w))
+        if (rim) drawOutline(outline, edge, style = Stroke(w))
     }
 }
