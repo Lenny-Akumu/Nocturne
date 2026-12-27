@@ -1,0 +1,45 @@
+name: Android key change test
+# Proves on real Android versions that moving to a new signing key keeps updates working. Uses a throwaway key.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Release people have now"
+        default: v2.1.6
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 28, 29, 30, 33, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Release APK and the same one re-signed
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          curl -sfL -o release.apk "https://github.com/$GITHUB_REPOSITORY/releases/download/$BASE/Nocturne-android.apk"
+          bash packaging/android/new_key.sh "$RUNNER_TEMP/k"
+          export OLD_KS=composeApp/nocturne-release.jks OLD_KS_PASS=nocturne OLD_ALIAS=nocturne
+          export NEW_KS="$RUNNER_TEMP/k/new.p12" NEW_KS_PASS="$(cat "$RUNNER_TEMP/k/NOCTURNE_NEW_KEYSTORE_PASSWORD.txt")"
+          bash packaging/android/sign_rotated.sh release.apk rotated.apk
+          bash packaging/android/check_signer.sh rotated.apk "$(cat "$RUNNER_TEMP/k/fingerprint.txt")"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash packaging/android/rotation_test.sh release.apk rotated.apk

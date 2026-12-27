@@ -100,10 +100,25 @@ jobs:
         if: failure()
         run: |
           grep -E '^e:|error:|What went wrong' -A3 build.log | head -150
-      - name: Rename APK
+      - name: Collect the APK
+        env:
+          NEW_KEYSTORE_BASE64: ${{ secrets.NOCTURNE_NEW_KEYSTORE_BASE64 }}
+          NEW_KS_PASS: ${{ secrets.NOCTURNE_NEW_KEYSTORE_PASSWORD }}
+          OLD_KS_PASS: ${{ secrets.NOCTURNE_KEYSTORE_PASSWORD || 'nocturne' }}
+          OLD_ALIAS: ${{ secrets.NOCTURNE_KEY_ALIAS || 'nocturne' }}
         run: |
           mkdir -p out
-          cp composeApp/build/outputs/apk/release/*.apk out/Nocturne-android.apk
+          apk=$(ls composeApp/build/outputs/apk/release/*.apk | head -1)
+          if [ -n "$NEW_KEYSTORE_BASE64" ]; then
+            # see docs/ANDROID_KEY.md
+            export NEW_KS="$RUNNER_TEMP/new.p12" OLD_KS="${NOCTURNE_KEYSTORE:-composeApp/nocturne-release.jks}"
+            echo "$NEW_KEYSTORE_BASE64" | base64 -d > "$NEW_KS"
+            bash packaging/android/sign_rotated.sh "$apk" out/Nocturne-android.apk
+            rm "$NEW_KS"
+          else
+            cp "$apk" out/Nocturne-android.apk
+          fi
+          bash packaging/android/check_signer.sh out/Nocturne-android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Nocturne-android
