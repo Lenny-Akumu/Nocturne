@@ -831,5 +831,10 @@ internal object EsExtra {
         "November" to "Noviembre",
         "December" to "Diciembre",
         "Update signature check failed" to "Falló la verificación de la firma de la actualización",
+        "Not sent" to "No enviado",
+        "Sending…" to "Enviando…",
+        "Download in browser" to "Descargar en el navegador",
+        "Nocturne %s is downloaded" to "Nocturne %s está descargado",
+        "Tap to install" to "Toca para instalar",
     )
 }

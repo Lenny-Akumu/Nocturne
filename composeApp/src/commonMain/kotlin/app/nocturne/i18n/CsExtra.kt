@@ -831,5 +831,10 @@ internal object CsExtra {
         "November" to "Listopad",
         "December" to "Prosinec",
         "Update signature check failed" to "Kontrola podpisu aktualizace selhala",
+        "Not sent" to "Neodesláno",
+        "Sending…" to "Odesílání…",
+        "Download in browser" to "Stáhnout v prohlížeči",
+        "Nocturne %s is downloaded" to "Nocturne %s je stažený",
+        "Tap to install" to "Klepnutím nainstaluješ",
     )
 }

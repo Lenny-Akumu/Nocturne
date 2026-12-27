@@ -831,5 +831,10 @@ internal object KoExtra {
         "November" to "11월",
         "December" to "12월",
         "Update signature check failed" to "업데이트 서명 확인 실패",
+        "Not sent" to "전송 안 됨",
+        "Sending…" to "보내는 중…",
+        "Download in browser" to "브라우저에서 다운로드",
+        "Nocturne %s is downloaded" to "Nocturne %s 다운로드 완료",
+        "Tap to install" to "탭하여 설치",
     )
 }

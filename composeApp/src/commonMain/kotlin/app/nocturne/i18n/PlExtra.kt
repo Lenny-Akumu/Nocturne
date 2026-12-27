@@ -831,5 +831,10 @@ internal object PlExtra {
         "November" to "Listopad",
         "December" to "Grudzień",
         "Update signature check failed" to "Weryfikacja podpisu aktualizacji nie powiodła się",
+        "Not sent" to "Nie wysłano",
+        "Sending…" to "Wysyłanie…",
+        "Download in browser" to "Pobierz w przeglądarce",
+        "Nocturne %s is downloaded" to "Pobrano Nocturne %s",
+        "Tap to install" to "Dotknij, aby zainstalować",
     )
 }

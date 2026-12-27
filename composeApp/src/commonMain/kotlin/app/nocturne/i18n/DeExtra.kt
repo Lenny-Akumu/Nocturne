@@ -831,5 +831,10 @@ internal object DeExtra {
         "November" to "November",
         "December" to "Dezember",
         "Update signature check failed" to "Signaturprüfung des Updates fehlgeschlagen",
+        "Not sent" to "Nicht gesendet",
+        "Sending…" to "Wird gesendet…",
+        "Download in browser" to "Im Browser herunterladen",
+        "Nocturne %s is downloaded" to "Nocturne %s ist heruntergeladen",
+        "Tap to install" to "Zum Installieren tippen",
     )
 }

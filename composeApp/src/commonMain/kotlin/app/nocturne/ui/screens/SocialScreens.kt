@@ -84,6 +84,7 @@ import app.nocturne.AppGraph
 import app.nocturne.AppForeground
 import app.nocturne.data.ChatLinks
 import app.nocturne.data.ChatMessage
+import app.nocturne.data.Outgoing
 import app.nocturne.data.ChatTimeline
 import app.nocturne.data.Dna
 import app.nocturne.data.Friend
@@ -505,8 +506,8 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
     val timeline = remember(friendId) { ChatTimeline() }
     var messages by remember(friendId) { mutableStateOf(emptyList<ChatMessage>()) }
     var loaded by remember(friendId) { mutableStateOf(false) }
+    var unseen by remember(friendId) { mutableStateOf(false) }
     var draft by remember(friendId) { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
 
     DisposableEffect(friendId) {
@@ -523,24 +524,29 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
                 val added = timeline.addPolled(fresh)
                 messages = timeline.messages
                 if (added.isNotEmpty()) list.animateScrollToItem(0)
-                if (app.nocturne.ui.Perf.focused && added.any { it.from == friendId }) graph.social.markRead(friendId, freshIncoming = true)
+                if (added.any { it.from == friendId }) {
+                    if (app.nocturne.ui.Perf.focused) graph.social.markRead(friendId, freshIncoming = true) else unseen = true
+                }
             }
-            if (!loaded) { loaded = true; graph.social.markRead(friendId) }
+            if (!loaded) { loaded = true; if (app.nocturne.ui.Perf.focused) graph.social.markRead(friendId) else unseen = true }
             delay(timeline.pollDelayMs())
         }
     }
-    fun sent(m: ChatMessage) {
-        timeline.addSent(m)
-        messages = timeline.messages
-        scope.launch { list.animateScrollToItem(0) }
+    // came in while another window was in front: read once this one is looked at
+    val focused = app.nocturne.ui.Perf.focused
+    LaunchedEffect(focused, unseen) { if (focused && unseen) { unseen = false; graph.social.markRead(friendId, freshIncoming = true) } }
+    val outgoing = graph.social.outbox.items.collectAsState().value.filter { it.to == friendId }
+    LaunchedEffect(friendId) {
+        graph.social.outbox.delivered.collect { (to, m) ->
+            if (to == friendId) { timeline.addSent(m); messages = timeline.messages }
+        }
     }
+    LaunchedEffect(outgoing.lastOrNull()?.id) { if (outgoing.isNotEmpty()) list.animateScrollToItem(0) }
     fun sendText() {
         val text = draft.trim()
         if (text.isEmpty()) return
         draft = ""
-        scope.launch {
-            graph.social.sendTyped(friendId, text)?.let(::sent) ?: run { if (draft.isEmpty()) draft = text }
-        }
+        graph.social.outbox.post(friendId, text)
     }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()).imePadding()) {
@@ -558,7 +564,8 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         }
         if (st.status != SocialStatus.READY) { StatusBox(st); return@Column }
         BarLazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true, contentPadding = PaddingValues(12.dp)) {
-            if (loaded && messages.isEmpty()) item {
+            items(outgoing.asReversed(), key = { "out${it.id}" }) { OutgoingBubble(it, me.orEmpty()) }
+            if (loaded && messages.isEmpty() && outgoing.isEmpty()) item {
                 Text(t("Send a message or a song to start"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(24.dp))
             }
@@ -567,7 +574,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             val playing = graph.player.state.collectAsState().value.current
             if (playing != null) IconButton(onClick = {
-                scope.launch { graph.social.send(friendId, track = playing)?.let(::sent) }
+                graph.social.outbox.post(friendId, track = playing)
             }) { Icon(Icons.Rounded.MusicNote, t("Send the song that's playing")) }
             OutlinedTextField(
                 draft, { draft = it.take(2000) }, modifier = Modifier.weight(1f), maxLines = 4,
@@ -583,7 +590,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(m: ChatMessage, mine: Boolean) {
+private fun Bubble(m: ChatMessage, mine: Boolean, note: String? = null) {
     val cs = MaterialTheme.colorScheme
     val graph = AppGraph.instance
     val menu = LocalTrackMenu.current
@@ -624,7 +631,20 @@ private fun Bubble(m: ChatMessage, mine: Boolean) {
                 }
                 else -> Text(m.body, color = fg, style = MaterialTheme.typography.bodyLarge)
             }
-            Text(ago(m.at) + if (mine && m.read) " · " + t("Seen") else "", color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+            Text(note ?: (ago(m.at) + if (mine && m.read) " · " + t("Seen") else ""), color = fg.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** Mine, not on the server yet. */
+@Composable
+private fun OutgoingBubble(o: Outgoing, me: String) {
+    val box = AppGraph.instance.social.outbox
+    Column(horizontalAlignment = Alignment.End) {
+        Bubble(ChatMessage(-o.id, me, o.to, if (o.track != null) "track" else "text", o.text, o.track, 0, false), mine = true, note = t(if (o.failed) "Not sent" else "Sending…"))
+        if (o.failed) Row {
+            TextButton(onClick = { box.discard(o.id) }) { Text(t("Delete")) }
+            TextButton(onClick = { box.retry(o.id) }) { Text(t("Retry")) }
         }
     }
 }

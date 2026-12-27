@@ -831,5 +831,10 @@ internal object ItExtra {
         "November" to "Novembre",
         "December" to "Dicembre",
         "Update signature check failed" to "Verifica della firma dell’aggiornamento non riuscita",
+        "Not sent" to "Non inviato",
+        "Sending…" to "Invio…",
+        "Download in browser" to "Scarica nel browser",
+        "Nocturne %s is downloaded" to "Nocturne %s è stato scaricato",
+        "Tap to install" to "Tocca per installare",
     )
 }

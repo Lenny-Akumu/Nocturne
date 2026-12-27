@@ -831,5 +831,10 @@ internal object ZhExtra {
         "November" to "十一月",
         "December" to "十二月",
         "Update signature check failed" to "更新签名校验失败",
+        "Not sent" to "未发送",
+        "Sending…" to "发送中…",
+        "Download in browser" to "在浏览器中下载",
+        "Nocturne %s is downloaded" to "Nocturne %s 已下载",
+        "Tap to install" to "点按安装",
     )
 }

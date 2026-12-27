@@ -831,5 +831,10 @@ internal object PtExtra {
         "November" to "Novembro",
         "December" to "Dezembro",
         "Update signature check failed" to "Falha na verificação da assinatura da atualização",
+        "Not sent" to "Não enviado",
+        "Sending…" to "Enviando…",
+        "Download in browser" to "Baixar no navegador",
+        "Nocturne %s is downloaded" to "Nocturne %s foi baixado",
+        "Tap to install" to "Toque para instalar",
     )
 }

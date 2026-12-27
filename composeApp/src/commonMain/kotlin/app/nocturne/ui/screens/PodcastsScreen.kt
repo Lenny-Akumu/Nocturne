@@ -64,7 +64,7 @@ import app.nocturne.ui.kit.Icon
 import kotlinx.coroutines.launch
 
 @Composable
-fun PodcastsView(padding: PaddingValues) {
+fun PodcastsView(padding: PaddingValues, q: String = "") {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -85,6 +85,13 @@ fun PodcastsView(padding: PaddingValues) {
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
     app.nocturne.ui.components.JumpBox(jumpState, bottom = padding.calculateBottomPadding()) {
     BarLazyColumn(state = jumpState, contentPadding = padding) {
+        // the Library search: only my shows
+        if (q.isNotEmpty()) {
+            val hits = settings.podcasts.uniqueFeeds().filter { it.title.hit(q) || it.author.hit(q) }
+            if (hits.isEmpty()) item { NothingFound() }
+            items(hits, key = { "q" + it.feedUrl }) { p -> ShowRow(p, true) { open = p } }
+            return@BarLazyColumn
+        }
         item {
             OutlinedTextField(
                 query, { query = it }, singleLine = true, placeholder = { Text(t("Find a podcast")) },

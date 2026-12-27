@@ -266,7 +266,7 @@ private fun NowPlayingCapsule(track: Track, playing: Boolean, buffering: Boolean
                         Text(track.title, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (settings.showSourceBadges) { SourceBadge(track.source, size = 11.dp); Spacer(Modifier.width(5.dp)) }
-                            Text(track.artistNames, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = cs.onSurface.copy(alpha = 0.62f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(track.artistNames, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), color = cs.onSurface.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

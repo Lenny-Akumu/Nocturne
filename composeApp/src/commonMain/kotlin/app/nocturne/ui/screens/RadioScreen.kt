@@ -58,7 +58,7 @@ import app.nocturne.ui.kit.TextButton
 import kotlinx.coroutines.delay
 
 @Composable
-fun RadioView(padding: PaddingValues) {
+fun RadioView(padding: PaddingValues, q: String = "") {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
     val player by graph.player.state.collectAsState()
@@ -88,6 +88,13 @@ fun RadioView(padding: PaddingValues) {
     val jumpState = androidx.compose.foundation.lazy.rememberLazyListState()
     app.nocturne.ui.components.JumpBox(jumpState, bottom = padding.calculateBottomPadding()) {
     BarLazyColumn(state = jumpState, contentPadding = padding) {
+        // the Library search: saved and recent stations, then the country's
+        if (q.isNotEmpty()) {
+            val hits = (settings.radioFavorites + settings.radioRecent + stations.orEmpty()).distinctBy { it.id }.filter { it.name.hit(q) || it.tags.hit(q) }
+            if (hits.isEmpty()) item { if (stations == null) LoadingBox() else NothingFound() }
+            items(hits, key = { "q" + it.id }) { st -> StationRow(st, st.id == playingId, settings.radioFavorites.any { it.id == st.id }) { Radio.play(hits, hits.indexOf(st)) } }
+            return@BarLazyColumn
+        }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(

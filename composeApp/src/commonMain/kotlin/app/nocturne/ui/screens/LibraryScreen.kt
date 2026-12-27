@@ -171,10 +171,10 @@ fun LibraryScreen(contentPadding: PaddingValues) {
             LibraryTab.SONGS -> TrackList(library.liked.matching(q), t("Liked songs"), bottom, Icons.Rounded.FavoriteBorder, "No liked songs yet", "Tap the heart in the player to save songs here.", filtered = q.isNotEmpty())
             LibraryTab.HISTORY -> TrackList(library.history.map { it.track }.matching(q), t("History"), bottom, Icons.Rounded.History, "Nothing played yet", null, filtered = q.isNotEmpty(),
                 action = { if (library.history.isNotEmpty()) IconButton(onClick = { app.nocturne.ui.Confirm.ask("Clear listening history?", "Stats, Recap and recommendations based on it will start from zero.", "Clear") { graph.library.clearHistory() } }) { Icon(Icons.Rounded.Delete, "Clear history") } })
-            LibraryTab.SMART -> SmartPlaylistsView(bottom)
-            LibraryTab.PODCASTS -> PodcastsView(bottom)
-            LibraryTab.RADIO -> RadioView(bottom)
-            LibraryTab.LOCAL -> LocalMusic(bottom)
+            LibraryTab.SMART -> SmartPlaylistsView(bottom, q)
+            LibraryTab.PODCASTS -> PodcastsView(bottom, q)
+            LibraryTab.RADIO -> RadioView(bottom, q)
+            LibraryTab.LOCAL -> LocalMusic(bottom, q)
             LibraryTab.DOWNLOADS -> {
                 val dl by graph.downloads.items.collectAsState()
                 Column {
@@ -286,7 +286,7 @@ private fun TrackList(
     }
 }
 
-private fun String.hit(q: String) = contains(q, ignoreCase = true)
+internal fun String.hit(q: String) = contains(q, ignoreCase = true)
 
 fun List<Track>.matching(q: String): List<Track> =
     if (q.isEmpty()) this else filter { it.title.hit(q) || it.artistNames.hit(q) || it.album?.hit(q) == true }
@@ -295,7 +295,7 @@ fun List<CollectionRef>.matchingRefs(q: String): List<CollectionRef> =
     if (q.isEmpty()) this else filter { it.title.hit(q) || it.subtitle?.hit(q) == true }
 
 @Composable
-private fun NothingFound() = MessageBox(Icons.Rounded.Search, "Nothing found", null)
+internal fun NothingFound() = MessageBox(Icons.Rounded.Search, "Nothing found", null)
 
 /** "Downloaded" chip over a grid: narrows it to lists with songs on the device, whole ones first. */
 @Composable
@@ -474,7 +474,7 @@ private fun OnlineLibrary(padding: PaddingValues, q: String = "") {
 }
 
 @Composable
-private fun LocalMusic(padding: PaddingValues) {
+private fun LocalMusic(padding: PaddingValues, q: String) {
     val graph = AppGraph.instance
     val tracks by graph.local.tracks.collectAsState()
     var allowed by remember { mutableStateOf(app.nocturne.source.hasLocalAudioAccess()) }
@@ -486,8 +486,9 @@ private fun LocalMusic(padding: PaddingValues) {
             FilledTonalButton(onClick = { app.nocturne.source.requestLocalAudioAccess { ok -> allowed = ok } }) { Text(t("Allow access")) }
         }
         tracks == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { app.nocturne.ui.kit.CircularProgressIndicator() }
-        else -> TrackList(tracks.orEmpty(), t("On device"), padding, Icons.Rounded.LibraryMusic, "No music found",
+        else -> TrackList(tracks.orEmpty().matching(q), t("On device"), padding, Icons.Rounded.LibraryMusic, "No music found",
             if (app.nocturne.platformKind == app.nocturne.PlatformKind.DESKTOP) "Put music into your Music folder or add a folder in Settings → Storage." else "Songs you download or copy to your phone will show up here.",
+            filtered = q.isNotEmpty() && !tracks.isNullOrEmpty(),
             action = { IconButton(onClick = { scope.launch { graph.local.rescan() } }) { Icon(Icons.Rounded.Refresh, "Rescan") } })
     }
 }

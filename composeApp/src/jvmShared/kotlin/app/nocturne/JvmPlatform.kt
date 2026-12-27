@@ -103,6 +103,8 @@ fun downloadFile(url: String, target: File, onProgress: (Float) -> Unit) {
                     done += n
                     if (total > 0) onProgress(done.toFloat() / total)
                 }
+                // a dropped connection can look like a normal end
+                if (total > 0 && done < total) throw java.io.IOException("Download cut off at $done of $total")
             }
         }
         target.delete()

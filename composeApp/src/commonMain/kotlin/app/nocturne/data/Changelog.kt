@@ -5,6 +5,11 @@ data class ChangelogEntry(val version: String, val en: List<String>, val uk: Lis
 
 val Changelog = listOf(
     ChangelogEntry(
+        "2.1.7",
+        en = listOf("Android: an update downloaded while Nocturne is in the background isn't lost, it installs when you come back", "“Download in browser” when updating in the app doesn't work", "Chat: messages written offline stay in place, tap to send them again", "Chat: a message you've read stops showing as new right away", "Library search also looks in smart playlists, podcasts, radio and music on your device", "Mini player: the artist is easier to read over bright covers"),
+        uk = listOf("Android: оновлення, скачане у фоні, не губиться, а встановлюється, коли повертаєшся в Nocturne", "Кнопка «Скачати в браузері», якщо оновлення в застосунку не спрацювало", "Чат: повідомлення, написані без інтернету, лишаються на місці, їх можна надіслати ще раз", "Чат: прочитане повідомлення одразу перестає світитися як нове", "Пошук у Бібліотеці шукає і в розумних плейлистах, подкастах, радіо та музиці на пристрої", "Мініплеєр: артиста легше прочитати на яскравих обкладинках"),
+    ),
+    ChangelogEntry(
         "2.1.6",
         en = listOf("PC: Nocturne opens again (2.1.5 crashed at launch)", "Livelier Liquid Glass: covers bend at the edges, buttons stretch under your finger, and you can drag the tab lens", "Notifications for new messages and friend requests, a red dot on your profile and a chats button", "iPhone: the app file works again"),
         uk = listOf("ПК: Nocturne знову відкривається (2.1.5 падала на запуску)", "Живіше Liquid Glass: обкладинки заломлюються по краях, кнопки тягнуться за пальцем, а лінзу вкладок можна перетягувати", "Сповіщення про нові повідомлення й запити в друзі, червона крапка на профілі та кнопка чатів", "iPhone: файл застосунку знову робочий"),

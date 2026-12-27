@@ -831,5 +831,10 @@ internal object TrExtra {
         "November" to "Kasım",
         "December" to "Aralık",
         "Update signature check failed" to "Güncelleme imzası doğrulanamadı",
+        "Not sent" to "Gönderilmedi",
+        "Sending…" to "Gönderiliyor…",
+        "Download in browser" to "Tarayıcıda indir",
+        "Nocturne %s is downloaded" to "Nocturne %s indirildi",
+        "Tap to install" to "Yüklemek için dokun",
     )
 }

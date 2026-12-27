@@ -79,7 +79,7 @@ private fun presets(): List<SmartPlaylist> = listOf(
 )
 
 @Composable
-fun SmartPlaylistsView(padding: PaddingValues) {
+fun SmartPlaylistsView(padding: PaddingValues, q: String = "") {
     val graph = AppGraph.instance
     val settings by graph.settings.state.collectAsState()
     val library by graph.library.state.collectAsState()
@@ -87,10 +87,12 @@ fun SmartPlaylistsView(padding: PaddingValues) {
     var editing by remember { mutableStateOf<SmartPlaylist?>(null) }
     val mine = settings.smartPlaylists
     val list = mine + presets().filter { p -> mine.none { it.id == p.id } }
+    val shown = if (q.isEmpty()) list else list.filter { it.name.hit(q) }
 
     val o = open
     if (o != null) {
-        val tracks = remember(o, library.plays.size, library.liked.size) { SmartPlaylists.evaluate(o, library, nowMillis()) }
+        val all = remember(o, library.plays.size, library.liked.size) { SmartPlaylists.evaluate(o, library, nowMillis()) }
+        val tracks = all.matching(q)
         BarLazyColumn(contentPadding = padding) {
             item {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,21 +115,23 @@ fun SmartPlaylistsView(padding: PaddingValues) {
                 }
                 Text(describe(o), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp))
             }
-            if (tracks.isEmpty()) item { MessageBox(Icons.Rounded.AutoAwesome, "Nothing matches yet", "Keep listening, or loosen the rules.") }
+            if (all.isNotEmpty() && tracks.isEmpty()) item { NothingFound() }
+            else if (tracks.isEmpty()) item { MessageBox(Icons.Rounded.AutoAwesome, "Nothing matches yet", "Keep listening, or loosen the rules.") }
             val keys = app.nocturne.ui.components.occurrenceKeys(tracks)
             items(tracks.size, key = { keys[it] }) { i ->
                 TrackRow(tracks[i], onClick = { graph.player.play(tracks, i, o.name) }, modifier = Modifier.padding(horizontal = 4.dp), menuContext = TrackMenuContext())
             }
         }
     } else BarLazyColumn(contentPadding = padding) {
-        item {
+        if (shown.isEmpty()) item { NothingFound() }
+        if (q.isEmpty()) item {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 FilledTonalButton(onClick = { editing = SmartPlaylist("s" + nowMillis(), "", listOf(Rule(RuleField.LIKED, RuleOp.IS))) }) {
                     Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(6.dp)); Text(t("New smart playlist"))
                 }
             }
         }
-        items(list, key = { it.id }) { p ->
+        items(shown, key = { it.id }) { p ->
             val count = remember(p, library.plays.size, library.liked.size) { SmartPlaylists.evaluate(p, library, nowMillis()).size }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(pxRound(16.dp))

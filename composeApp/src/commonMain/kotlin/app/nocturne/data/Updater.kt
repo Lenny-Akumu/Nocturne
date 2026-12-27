@@ -53,6 +53,9 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
+    /** Screenshot tests only. */
+    internal fun showForQa(s: UpdateState) { _state.value = s }
+
     suspend fun check(manual: Boolean): UpdateInfo? {
         val response = http.get("https://api.github.com/repos/${BuildInfo.REPO}/releases/latest") {
             header("Accept", "application/vnd.github+json")
@@ -99,6 +102,7 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
     }
 
     suspend fun install(info: UpdateInfo) {
+        if (_state.value is UpdateState.Downloading) return
         _state.value = UpdateState.Downloading(info, 0f)
         var lastStep = -1
         runCatching {
@@ -122,7 +126,8 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
             }
         }.onSuccess {
             runCatching { notifyUpdateProgress(info.version, null) }
-            _state.value = UpdateState.Idle
+            // a phone only opened its installer: whoever cancels there still needs the button
+            _state.value = if (platformKind == PlatformKind.DESKTOP) UpdateState.Idle else UpdateState.Available(info)
         }.onFailure {
             runCatching { notifyUpdateProgress(info.version, null) }
             // cancelled (closed, app quitting): nothing failed

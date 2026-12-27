@@ -1,29 +1,42 @@
 package app.nocturne.data
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import app.nocturne.AndroidContext
+import app.nocturne.AppForeground
 import app.nocturne.downloadFile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
     val ctx = AndroidContext.app
-    if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-        ctx.startActivity(
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-        error(app.nocturne.i18n.t("Allow Nocturne to install apps, then tap Update again"))
+    if (!ctx.packageManager.canRequestPackageInstalls()) {
+        askToInstall(ctx)
+        if (!ctx.packageManager.canRequestPackageInstalls()) error(app.nocturne.i18n.t("Allow Nocturne to install apps, then tap Update again"))
     }
-    val file = File(File(ctx.cacheDir, "updates"), fileName)
+    // the release tag from the link keeps versions apart, so a finished file can be used again
+    val tag = url.substringAfter("/download/", "").substringBefore('/')
+    val dir = File(ctx.cacheDir, "updates")
+    val file = File(dir, if (tag.isEmpty()) fileName else "$tag-$fileName")
     withContext(Dispatchers.IO) {
-        downloadFile(url, file, onProgress)
+        dir.listFiles()?.forEach { if (it != file) it.delete() }
+        if (tag.isEmpty() || !isOurApk(ctx, file)) downloadFile(url, file, onProgress)
         checkSignedHash(file, sha256)
+        if (!isOurApk(ctx, file)) { file.delete(); error(app.nocturne.i18n.t("Download failed")) }
+    }
+    // Android drops an installer opened from the background: wait until the app is back in front
+    if (!AppForeground.visible.value) {
+        notifyUpdateReady(tag.removePrefix("v"))
+        AppForeground.awaitVisible()
+        delay(400)
     }
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", file)
     ctx.startActivity(
@@ -31,6 +44,22 @@ actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: Str
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     )
+}
+
+private fun isOurApk(ctx: Context, file: File): Boolean =
+    file.isFile && runCatching { ctx.packageManager.getPackageArchiveInfo(file.path, 0)?.packageName == ctx.packageName }.getOrDefault(false)
+
+/** Opens the "install unknown apps" switch and comes back once the person does. */
+private suspend fun askToInstall(ctx: Context) {
+    runCatching {
+        ctx.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }.onFailure { return }
+    withTimeoutOrNull(4000) { AppForeground.visible.first { !it } }
+    AppForeground.awaitVisible()
+    delay(300)
 }
 
 private const val CHANNEL = "updates"
@@ -77,6 +106,18 @@ actual fun notifyUpdateProgress(version: String, progress: Float?) {
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setContentIntent(openApp())
+        .build()
+    runCatching { nm.notify(NOTIFICATION_ID, n) }
+}
+
+private fun notifyUpdateReady(version: String) {
+    val nm = manager() ?: return
+    val n = androidx.core.app.NotificationCompat.Builder(AndroidContext.app, CHANNEL)
+        .setSmallIcon(android.R.drawable.stat_sys_download_done)
+        .setContentTitle(app.nocturne.i18n.t("Nocturne %s is downloaded", version))
+        .setContentText(app.nocturne.i18n.t("Tap to install"))
+        .setContentIntent(openApp())
+        .setAutoCancel(true)
         .build()
     runCatching { nm.notify(NOTIFICATION_ID, n) }
 }

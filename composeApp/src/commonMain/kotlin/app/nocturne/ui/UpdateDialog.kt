@@ -47,7 +47,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,11 +61,17 @@ import kotlinx.coroutines.launch
 
 private fun mb(bytes: Long) = (bytes / 1024.0 / 1024.0).let { ((it * 10).toLong() / 10.0).toString() }
 
+/** The way out when updating from inside the app doesn't work. */
+@Composable
+private fun BrowserButton(i: UpdateInfo, modifier: Modifier = Modifier) {
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    TextButton(onClick = { runCatching { uri.openUri(i.url) } }, modifier = modifier) { Text(t("Download in browser"), maxLines = 1, softWrap = false) }
+}
+
 @Composable
 fun UpdateBanner(modifier: Modifier = Modifier) {
     val updater = AppGraph.instance.updater
     val state by updater.state.collectAsState()
-    val scope = rememberCoroutineScope()
     var notes by remember { mutableStateOf(false) }
     val info: UpdateInfo? = when (val s = state) {
         is UpdateState.Available -> s.info
@@ -83,7 +88,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         val i = info ?: return@AnimatedVisibility
         Card(
             modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         ) {
             Column(Modifier.padding(16.dp)) {
@@ -138,7 +143,8 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
                             if (i.notes.isNotBlank()) TextButton(onClick = { notes = !notes }) { Text(t(if (notes) "Hide" else "What's new"), maxLines = 1, softWrap = false) }
                             TextButton(onClick = { updater.skip(i) }) { Text(t("Skip"), maxLines = 1, softWrap = false) }
                             TextButton(onClick = { updater.later() }) { Text(t("Later"), maxLines = 1, softWrap = false) }
-                            Button(onClick = { scope.launch { updater.install(i) } }) {
+                            if (s is UpdateState.Failed) BrowserButton(i)
+                            Button(onClick = { AppGraph.instance.scope.launch { updater.install(i) } }) {
                                 Text(t(if (s is UpdateState.Failed) "Retry" else "Update"), maxLines = 1, softWrap = false)
                             }
                         }
@@ -154,7 +160,6 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
 fun MandatoryUpdate() {
     val updater = AppGraph.instance.updater
     val state by updater.state.collectAsState()
-    val scope = rememberCoroutineScope()
     val i = when (val s = state) {
         is UpdateState.Available -> s.info
         is UpdateState.Downloading -> s.info
@@ -169,7 +174,7 @@ fun MandatoryUpdate() {
     ) {
         Card(
             modifier = Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
         ) {
             Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -206,11 +211,12 @@ fun MandatoryUpdate() {
                         (s as? UpdateState.Failed)?.let {
                             Text(it.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 8.dp))
                         }
-                        Button(onClick = { scope.launch { updater.install(i) } }, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { AppGraph.instance.scope.launch { updater.install(i) } }, modifier = Modifier.fillMaxWidth()) {
                             Text(t(if (s is UpdateState.Failed) "Retry" else "Update"), maxLines = 1)
                         }
                     }
                 }
+                BrowserButton(i, Modifier.padding(top = 4.dp))
             }
         }
     }

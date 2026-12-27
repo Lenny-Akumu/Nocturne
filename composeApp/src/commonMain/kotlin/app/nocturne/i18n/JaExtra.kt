@@ -831,5 +831,10 @@ internal object JaExtra {
         "November" to "11月",
         "December" to "12月",
         "Update signature check failed" to "アップデートの署名を確認できませんでした",
+        "Not sent" to "未送信",
+        "Sending…" to "送信中…",
+        "Download in browser" to "ブラウザでダウンロード",
+        "Nocturne %s is downloaded" to "Nocturne %s をダウンロードしました",
+        "Tap to install" to "タップしてインストール",
     )
 }

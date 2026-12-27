@@ -831,5 +831,10 @@ internal object FrExtra {
         "November" to "Novembre",
         "December" to "Décembre",
         "Update signature check failed" to "Échec de la vérification de la signature de la mise à jour",
+        "Not sent" to "Non envoyé",
+        "Sending…" to "Envoi…",
+        "Download in browser" to "Télécharger dans le navigateur",
+        "Nocturne %s is downloaded" to "Nocturne %s est téléchargé",
+        "Tap to install" to "Appuie pour installer",
     )
 }

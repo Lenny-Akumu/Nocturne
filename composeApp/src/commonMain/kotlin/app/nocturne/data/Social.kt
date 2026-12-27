@@ -17,7 +17,6 @@ import io.ktor.http.HttpMethod
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -134,6 +133,7 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
             graph.cloud.state.map { it.session?.userId }.distinctUntilChanged().collect { uid ->
                 profileSent = null; lastSent = null; idleRounds = 0
                 _state.value = SocialState(status = if (uid == null) SocialStatus.SIGNED_OUT else SocialStatus.LOADING)
+                loadOutbox(uid)
                 if (uid != null) poke.trySend(Unit)
             }
         }
@@ -540,15 +540,25 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         return out
     }
 
-    private val typing = Mutex()
+    /** Everything written in a chat goes through here, so it keeps its order and survives leaving the chat or losing the network. */
+    val outbox = Outbox(scope, ::saveOutbox) { o ->
+        // a bare song link goes as the song
+        val song = o.track ?: ChatLinks.only(o.text)?.let { withTimeoutOrNull(4000) { ChatLinks.resolve(it) } }
+        if (song != null) send(o.to, track = song) else send(o.to, o.text)
+    }
 
-    /** What was typed in a chat: a bare song link goes as the song. Keeps the order and survives leaving the chat. */
-    suspend fun sendTyped(friend: String, text: String): ChatMessage? = scope.async {
-        typing.withLock {
-            val song = ChatLinks.only(text)?.let { withTimeoutOrNull(4000) { ChatLinks.resolve(it) } }
-            if (song != null) send(friend, track = song) else send(friend, text)
+    private fun saveOutbox(items: List<Outgoing>) {
+        val me = myId ?: return
+        runCatching {
+            if (items.isEmpty()) FileStore.delete(OUTBOX)
+            else FileStore.write(OUTBOX, json.encodeToString(SavedOutbox.serializer(), SavedOutbox(me, items)))
         }
-    }.await()
+    }
+
+    private fun loadOutbox(me: String?) {
+        val saved = me?.let { FileStore.read(OUTBOX) }?.let { runCatching { json.decodeFromString(SavedOutbox.serializer(), it) }.getOrNull() }
+        outbox.restore(saved?.takeIf { it.user == me }?.items.orEmpty())
+    }
 
     fun sendAsync(friend: String, track: Track) {
         scope.launch {
@@ -570,5 +580,5 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         return send(friend, code, kind = "blend") != null
     }
 
-    private companion object { const val DNA_MARK = "social_dna_mark.txt"; const val SEEN = "social_seen.json" }
+    private companion object { const val DNA_MARK = "social_dna_mark.txt"; const val SEEN = "social_seen.json"; const val OUTBOX = "social_outbox.json" }
 }

@@ -1741,5 +1741,10 @@ internal object Uk {
         "Decades" to "Десятиліття",
         "Only a 30-second preview is available, not the full song" to "Доступне лише 30-секундне прев’ю, а не повна пісня",
         "Search, albums and artists." to "Пошук, альбоми й артисти.",
+        "Not sent" to "Не надіслано",
+        "Sending…" to "Надсилання…",
+        "Download in browser" to "Скачати в браузері",
+        "Nocturne %s is downloaded" to "Nocturne %s завантажено",
+        "Tap to install" to "Торкнись, щоб встановити",
     )
 }

@@ -95,8 +95,16 @@ class QaShots {
         add(Shot("badges-lib") { social(it); it.navigator.selectTab(Screen.Library) })
         add(Shot("friends") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Friends) })
         add(Shot("chats") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Chats) })
+        add(Shot("chat") {
+            social(it)
+            it.social.outbox.restore(listOf(app.nocturne.data.Outgoing(1, "u1", "you have to hear this"), app.nocturne.data.Outgoing(2, "u1", track = tracks[3])))
+            it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.Chat("u1"))
+        })
         add(Shot("dna") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.MusicDna(null)) })
         add(Shot("match") { social(it); it.navigator.selectTab(Screen.Home); it.navigator.push(Screen.Profile); it.navigator.push(Screen.MusicDna("u1")) })
+        val info = app.nocturne.data.UpdateInfo("9.9.9", "- Notes", "https://example.com/a.apk", "a.apk", 23_000_000, mandatory = true)
+        add(Shot("update-required") { it.navigator.selectTab(Screen.Home); it.updater.showForQa(app.nocturne.data.UpdateState.Available(info)) })
+        add(Shot("update-failed") { it.navigator.selectTab(Screen.Home); it.updater.showForQa(app.nocturne.data.UpdateState.Failed(info.copy(mandatory = false), "No connection")) })
     }
 
     @Test

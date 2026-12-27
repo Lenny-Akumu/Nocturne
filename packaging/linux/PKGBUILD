@@ -1,6 +1,6 @@
 # Arch / CachyOS / Manjaro / EndeavourOS:  makepkg -si
 pkgname=nocturne-bin
-pkgver=2.1.6
+pkgver=2.1.7
 pkgrel=1
 pkgdesc="YouTube Music, Spotify and SoundCloud in one player"
 arch=('x86_64')
