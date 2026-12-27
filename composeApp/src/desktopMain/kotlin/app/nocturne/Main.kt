@@ -63,6 +63,10 @@ private fun smokeTest(output: File) {
     val ok = runCatching {
         org.jetbrains.skia.Surface.makeRasterN32Premul(16, 16).close()
         log("skia ok")
+        // a library built for a newer Java only fails once its classes load
+        Class.forName("com.kyant.backdrop.backdrops.LayerBackdropKt")
+        Class.forName("com.kyant.backdrop.DrawBackdropModifierKt")
+        log("java ${System.getProperty("java.version")} ok")
         val engine = VlcAudioEngine()
         log("vlc available=${engine.available} bundled=${VlcAudioEngine.bundledDir() != null} dsp=${engine.dspActive}")
         if (isWindows && !engine.available) error("bundled VLC failed to load")

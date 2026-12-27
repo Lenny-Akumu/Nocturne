@@ -17,6 +17,7 @@ import io.ktor.http.HttpMethod
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -358,7 +359,7 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
 
     // --- news ---
 
-    private val lookedAt get() = openChat?.takeIf { AppForeground.visible.value }
+    private val lookedAt get() = openChat?.takeIf { AppForeground.visible.value && app.nocturne.ui.Perf.focused }
     private var seen: SocialSeen? = null
     private val newsLock = Mutex()
 
@@ -538,6 +539,16 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         out?.let { m -> _state.update { it.copy(last = it.last + (friend to m)) } }
         return out
     }
+
+    private val typing = Mutex()
+
+    /** What was typed in a chat: a bare song link goes as the song. Keeps the order and survives leaving the chat. */
+    suspend fun sendTyped(friend: String, text: String): ChatMessage? = scope.async {
+        typing.withLock {
+            val song = ChatLinks.only(text)?.let { withTimeoutOrNull(4000) { ChatLinks.resolve(it) } }
+            if (song != null) send(friend, track = song) else send(friend, text)
+        }
+    }.await()
 
     fun sendAsync(friend: String, track: Track) {
         scope.launch {

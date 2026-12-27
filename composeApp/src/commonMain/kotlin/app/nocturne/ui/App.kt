@@ -1,5 +1,6 @@
 package app.nocturne.ui
 
+import com.kyant.backdrop.backdrops.layerBackdrop
 import app.nocturne.data.hiddenAudio
 import app.nocturne.ui.style.pixel.pxRound
 import app.nocturne.ui.style.pixel.pxCircle
@@ -189,8 +190,10 @@ fun App(backdrop: Boolean = false) {
         ConfirmHost()
         BoxWithConstraints(Modifier.fillMaxSize().wheelRoot()) {
             if (maxHeight.value > 0f) BackgroundAspect.value = maxWidth.value / maxHeight.value
+            val wallLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+            val glassWall = wallpaper != null && settings.designStyle == app.nocturne.data.DesignStyle.GLASS && !settings.lite
             wallpaper?.let { bytes ->
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                Box(Modifier.fillMaxSize().then(if (glassWall) Modifier.layerBackdrop(wallLayer) else Modifier).background(MaterialTheme.colorScheme.background)) {
                     val crop by app.nocturne.data.AppBackground.crop.collectAsState()
                     AnimatedImage(
                         // full-window blur is redone on every frame anything moves; lite drops it
@@ -213,6 +216,7 @@ fun App(backdrop: Boolean = false) {
                 val lensLayer = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
                 CompositionLocalProvider(
                     LocalGlass provides haze.takeIf { settings.designStyle == app.nocturne.data.DesignStyle.GLASS },
+                    LocalGlassWall provides wallLayer.takeIf { glassWall },
                     LocalGlassLayer provides lensLayer.takeIf { settings.designStyle == app.nocturne.data.DesignStyle.GLASS },
                 ) {
                     // phones/tablets with a keyboard: the root holds focus so player keys always arrive

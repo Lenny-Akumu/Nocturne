@@ -29,7 +29,7 @@ class QaShots {
         "Resonance" to "HOME", "Sunset Lover" to "Petit Biscuit", "Tadow" to "Masego, FKJ", "Intro" to "The xx",
         "Breathe" to "Télépopmusik", "Teardrop" to "Massive Attack", "Strobe" to "deadmau5", "Odd Look" to "Kavinsky, The Weeknd",
     ).mapIndexed { i, (title, artist) ->
-        Track("qa$i", Source.SOUNDCLOUD, title, artist.split(", ").map { ArtistRef(it, "a$it") }, album = "Album $i", durationMs = 150_000L + i * 13_000L)
+        Track("qa$i", Source.SOUNDCLOUD, title, artist.split(", ").map { ArtistRef(it, "a$it") }, album = "Album $i", artworkUrl = System.getenv("QA_ART")?.let { "file://$it/${i % 6}.png" }, durationMs = 150_000L + i * 13_000L)
     }
 
     private fun seed(g: AppGraph) {
@@ -128,7 +128,7 @@ class QaShots {
                         val end = System.currentTimeMillis() + (System.getenv("QA_WAIT")?.toLong() ?: 1400L)
                         var img = scene.render(System.nanoTime())
                         while (System.currentTimeMillis() < end) { Thread.sleep(40); img = scene.render(System.nanoTime()) }
-                        // QA_INPUT="click:x,y;rclick:x,y;scroll:x,y,dy" pokes the screen before the shot (rclick = right click)
+                        // QA_INPUT="click:x,y;rclick:x,y;scroll:x,y,dy;hold:x,y,x2,y2" pokes the screen before the shot (rclick = right click)
                         System.getenv("QA_INPUT")?.split(";")?.forEach { step ->
                             val (kind, args) = step.split(":")
                             val n = args.split(",").map { it.toFloat() }
@@ -141,6 +141,16 @@ class QaShots {
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = androidx.compose.ui.input.pointer.PointerButtons(isSecondaryPressed = true), button = androidx.compose.ui.input.pointer.PointerButton.Secondary)
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, button = androidx.compose.ui.input.pointer.PointerButton.Secondary)
+                            } else if (kind == "hold") {
+                                // hold:x,y,x2,y2 presses, drags there and stays down
+                                val held = androidx.compose.ui.input.pointer.PointerButtons(isPrimaryPressed = true)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
+                                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, buttons = held, button = androidx.compose.ui.input.pointer.PointerButton.Primary)
+                                for (i in 1..10) {
+                                    val p = androidx.compose.ui.geometry.Offset(n[0] + (n[2] - n[0]) * i / 10, n[1] + (n[3] - n[1]) * i / 10)
+                                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, p, buttons = held)
+                                    img = scene.render(System.nanoTime())
+                                }
                             } else {
                                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
                                 repeat(10) { scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Scroll, at, scrollDelta = androidx.compose.ui.geometry.Offset(0f, n[2] / 10)) ; img = scene.render(System.nanoTime()) }

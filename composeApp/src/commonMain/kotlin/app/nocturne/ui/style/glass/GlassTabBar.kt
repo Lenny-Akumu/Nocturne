@@ -84,7 +84,12 @@ import app.nocturne.ui.components.SourceBadge
 import app.nocturne.ui.components.TrackMenuContext
 import app.nocturne.ui.kit.CircularProgressIndicator
 import app.nocturne.ui.theme.LocalDarkTheme
+import app.nocturne.ui.glassLayer
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private val Spring = spring<Float>(dampingRatio = 0.78f, stiffness = 320f)
 
@@ -132,21 +137,29 @@ fun GlassBottomBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Mo
             val selected = capTabs.indexOf(nav.currentTab)
             val searchOn = nav.currentTab == Screen.Search
 
+            val lens = glassLayer()
+            val tabsLayer = rememberLayerBackdrop()
+            val itemW = (tabsFull - 8.dp) / capTabs.size
+            val tabLens = remember { TabLens(selected.coerceAtLeast(0)) }
+            val lensOn = lens != null && selected >= 0 && !searchOn && q < 0.5f
+            LaunchedEffect(selected, lensOn) { if (selected >= 0) { tabLens.selected = selected; tabLens.settle(selected.toFloat()) } }
+
             // Tabs capsule (shrinks into the selected tab's circle).
             GlassSurface(
-                Modifier.align(Alignment.BottomStart).offset(x = m).size(tabsW, barH),
+                Modifier.align(Alignment.BottomStart).offset(x = m).size(tabsW, barH)
+                    .then(if (lensOn) Modifier.layerBackdrop(tabsLayer) else Modifier)
+                    .then(if (lensOn && capTabs.size > 1) Modifier.tabDrag(tabLens, itemW, capTabs.lastIndex) { nav.selectTab(capTabs[it]) } else Modifier),
                 RoundedCornerShape(50),
                 onClick = if (p > 0.5f) ({ GlassChrome.minimized = false }) else null,
                 contentDescription = if (p > 0.5f) t("Show tab bar") else null,
             ) {
                 val sel by animateFloatAsState(selected.coerceAtLeast(0).toFloat(), spring(dampingRatio = 0.72f, stiffness = 420f), label = "sel")
                 val hl = if (dark) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.06f)
-                val itemW = (tabsFull - 8.dp) / capTabs.size
                 Row(
                     Modifier.fillMaxSize().padding(4.dp).drawBehind {
                         // Liquid selection lens sliding between tabs; hidden once minimized.
                         val a = (1f - q * 2f).coerceIn(0f, 1f)
-                        if (a > 0f && selected >= 0 && !searchOn) {
+                        if (a > 0f && !lensOn && selected >= 0 && !searchOn) {
                             val iw = itemW.toPx()
                             drawRoundRect(hl, Offset(iw * sel, 0f), Size(iw, size.height), CornerRadius(size.height / 2), alpha = a)
                         }
@@ -165,6 +178,11 @@ fun GlassBottomBar(nav: Navigator, onExpand: () -> Unit, modifier: Modifier = Mo
                     }
                 }
             }
+
+            if (lensOn && lens != null) TabLensView(
+                tabLens, rememberCombinedBackdrop(lens, tabsLayer),
+                Modifier.align(Alignment.BottomStart).padding(start = m + 4.dp, bottom = 4.dp).offset { IntOffset((itemW.toPx() * tabLens.pos.value).roundToInt(), 0) }.size(itemW, barH - 8.dp),
+            ) { (1f - q * 2f).coerceIn(0f, 1f) }
 
             // Search: its own circle (iOS 26 search tab).
             if (showSearch) GlassSurface(

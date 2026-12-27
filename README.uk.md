@@ -217,7 +217,7 @@ curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/main/install.s
 
 ## <img src="docs/readme/s-build.svg" height="30" align="top"> Збірка з вихідного коду
 
-Потрібні **JDK 17+**, а для Android ще **Android SDK** (compileSdk 37).
+Потрібні **JDK 21+**, а для Android ще **Android SDK** (compileSdk 37).
 
 ```bash
 # Android APK

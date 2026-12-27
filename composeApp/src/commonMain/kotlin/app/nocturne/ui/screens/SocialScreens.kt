@@ -116,7 +116,6 @@ import app.nocturne.ui.style.pixel.pxCircle
 import app.nocturne.ui.style.pixel.pxRound
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Shared bits for the friends pages. */
 object SocialUi {
@@ -524,7 +523,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
                 val added = timeline.addPolled(fresh)
                 messages = timeline.messages
                 if (added.isNotEmpty()) list.animateScrollToItem(0)
-                if (added.any { it.from == friendId }) graph.social.markRead(friendId, freshIncoming = true)
+                if (app.nocturne.ui.Perf.focused && added.any { it.from == friendId }) graph.social.markRead(friendId, freshIncoming = true)
             }
             if (!loaded) { loaded = true; graph.social.markRead(friendId) }
             delay(timeline.pollDelayMs())
@@ -540,10 +539,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
         if (text.isEmpty()) return
         draft = ""
         scope.launch {
-            // a bare song link goes out as the song itself
-            val song = ChatLinks.only(text)?.let { withTimeoutOrNull(4000) { ChatLinks.resolve(it) } }
-            val m = if (song != null) graph.social.send(friendId, track = song) else graph.social.send(friendId, text)
-            m?.let(::sent) ?: run { if (draft.isEmpty()) draft = text }
+            graph.social.sendTyped(friendId, text)?.let(::sent) ?: run { if (draft.isEmpty()) draft = text }
         }
     }
 

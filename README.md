@@ -217,7 +217,7 @@ Uninstall: `curl -fsSL https://raw.githubusercontent.com/Lenny-Akumu/Nocturne/ma
 
 ## <img src="docs/readme/s-build.svg" height="30" align="top"> Building from source
 
-You need **JDK 17+**, and the **Android SDK** (compileSdk 37) for Android.
+You need **JDK 21+**, and the **Android SDK** (compileSdk 37) for Android.
 
 ```bash
 # Android APK

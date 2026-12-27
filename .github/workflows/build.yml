@@ -190,7 +190,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Fetch Minecraft font
         shell: bash
@@ -261,6 +261,9 @@ jobs:
       - name: Reproducible jars
         shell: bash
         run: python packaging/normalize_jars.py composeApp/build/compose/binaries/main-release/app/Nocturne
+      - name: Jars fit the bundled Java
+        shell: bash
+        run: python packaging/check_java.py composeApp/build/compose/binaries/main-release/app/Nocturne
       - name: Smoke test
         timeout-minutes: 5
         shell: pwsh
@@ -348,7 +351,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Build app image
         run: |
@@ -359,8 +362,9 @@ jobs:
         run: grep -E '^e:|error:|What went wrong' -A3 build.log | head -150
       - name: Reproducible jars
         run: python3 packaging/normalize_jars.py composeApp/build/compose/binaries/main-release/app/Nocturne
+      - name: Jars fit the bundled Java
+        run: python3 packaging/check_java.py composeApp/build/compose/binaries/main-release/app/Nocturne
       - name: Smoke test
-        continue-on-error: true
         timeout-minutes: 5
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb vlc >/dev/null
@@ -412,7 +416,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Fetch Minecraft font
         shell: bash
@@ -463,6 +467,8 @@ jobs:
       - name: Show compile errors
         if: failure()
         run: grep -E '^e:|error:|What went wrong' -A3 build.log | head -150
+      - name: Jars fit the bundled Java
+        run: python3 packaging/check_java.py composeApp/build/compose/binaries/main-release/app/Nocturne.app
       - name: Sign ad hoc
         run: codesign --force --deep --sign - composeApp/build/compose/binaries/main-release/app/Nocturne.app
       - name: Smoke test
@@ -787,7 +793,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Relay round trip
         shell: bash

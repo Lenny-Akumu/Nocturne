@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
@@ -78,20 +79,20 @@ object GlassChrome {
 // Glass material: real backdrop blur when it can sample (outside a glass source), else a clear translucent pane
 // (over the player's gradient or artwork a blur would look the same). [tint] colors the glass (tinted glass).
 @Composable
-fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation: Dp = 10.dp, overlay: Boolean = false): Modifier {
+fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation: Dp = 10.dp, overlay: Boolean = false, press: (GraphicsLayerScope.() -> Unit)? = null): Modifier {
     val state = app.nocturne.ui.glassBlurState()
     val dark = LocalDarkTheme.current
     val surface = MaterialTheme.colorScheme.surface
     val inSource = LocalInGlassSource.current
     val layer = app.nocturne.ui.glassLayer()
     if (layer != null && !overlay && !inSource) {
-        val pane = lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.42f else 0.55f), elevation)
+        val pane = lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.4f else 0.48f), elevation, press = press)
         val tinted = if (tint.isSpecified) pane.drawBehind {
             drawRect(Brush.linearGradient(listOf(tint, tint.copy(alpha = tint.alpha * 0.35f), tint.copy(alpha = tint.alpha * 0.6f)), Offset.Zero, Offset(size.width, size.height)))
         } else pane
         return tinted.glassSheen(shape, dark, rim = false)
     }
-    val base = this
+    val base = (if (press != null) graphicsLayer(press) else this)
         .then(if (elevation > 0.dp) Modifier.shadow(if (app.nocturne.ui.lightEffects()) minOf(elevation, 4.dp) else elevation, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.32f)) else Modifier)
         .clip(shape)
     val fill = if (state != null && (overlay || !inSource)) {
@@ -120,7 +121,7 @@ fun Modifier.glassPane(shape: Shape, tint: Color = Color.Unspecified, elevation:
     return tinted.glassSheen(shape, dark)
 }
 
-// Pressable glass: springs to ~0.95 and brightens while held (iOS 26 glass press response).
+// Pressable glass: swells under the finger, leans after it and lights up where it is touched.
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
@@ -134,8 +135,8 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val src = remember { MutableInteractionSource() }
-    val press = pressAmount(src)
-    val bright = if (LocalDarkTheme.current) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.35f)
+    val touch = rememberGlassGel()
+    val glow = if (LocalDarkTheme.current) 0.24f else 0.36f
     Box(
         // click first: the press shrink must not shrink the area that takes the click
         modifier
@@ -145,11 +146,10 @@ fun GlassSurface(
                 if (onClick != null) Modifier.combinedClickable(
                     interactionSource = src, indication = null, role = Role.Button, onClickLabel = contentDescription,
                     onLongClick = onLongClick, onClick = onClick,
-                ) else Modifier,
+                ).then(touch.watch) else Modifier,
             )
-            .graphicsLayer { val s = 1f - 0.05f * press.value; scaleX = s; scaleY = s }
-            .glassPane(shape, tint, elevation, overlay)
-            .drawBehind { val a = press.value.coerceIn(0f, 1f); if (a > 0f) drawRect(bright, alpha = a) },
+            .glassPane(shape, tint, elevation, overlay, touch.bend)
+            .drawBehind { touch.run { glow(glow) } },
         contentAlignment = Alignment.Center,
         content = content,
     )

@@ -13,6 +13,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -26,11 +28,13 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
 
 // Root haze state; non-null only in the Liquid Glass style.
 val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
@@ -43,27 +47,36 @@ fun glassBlurState(): HazeState? = LocalGlass.current?.takeUnless { lightEffects
 // Kyant's backdrop layer of the screens: real lens refraction for glass over them
 val LocalGlassLayer = staticCompositionLocalOf<LayerBackdrop?> { null }
 
+// The user's wallpaper, drawn under the screens
+val LocalGlassWall = staticCompositionLocalOf<LayerBackdrop?> { null }
+
 @Composable
 fun glassLayer(): LayerBackdrop? =
     LocalGlassLayer.current?.takeIf { glassBlurState() != null && com.kyant.backdrop.isRenderEffectSupported() }
 
-// Liquid glass over the screens layer: lens edges, blur, vibrancy, specular rim, soft shadow.
+// Liquid glass over the screens layer. The blur stays small: a strong one leaves the lens nothing to bend.
 @Composable
-fun Modifier.lensGlass(layer: LayerBackdrop, shape: Shape, fill: Color, elevation: Dp, blur: Dp = 22.dp): Modifier {
+fun Modifier.lensGlass(layer: LayerBackdrop, shape: Shape, fill: Color, elevation: Dp, blur: Dp = 6.dp, press: (GraphicsLayerScope.() -> Unit)? = null): Modifier {
     val lite = lightEffects()
     // the page background sits outside the layer: lay it under the sample
     val under = MaterialTheme.colorScheme.background
+    val wall = LocalGlassWall.current
+    val flat = shape == RectangleShape
     return drawBackdrop(
-        layer,
+        if (wall != null) rememberCombinedBackdrop(wall, layer) else layer,
         shape = { shape },
         effects = {
             vibrancy()
             blur(blur.toPx())
-            val h = minOf(size.minDimension / 2f, 14.dp.toPx())
-            lens(h, h * 2f)
+            if (!flat) {
+                val h = minOf(size.minDimension * 0.42f, 24.dp.toPx())
+                lens(h, h * 1.7f, depthEffect = true)
+            }
         },
-        highlight = { Highlight.Default.copy(alpha = 0.9f) },
+        highlight = if (flat) null else ({ Highlight.Default }),
         shadow = if (elevation > 0.dp) ({ com.kyant.backdrop.shadow.Shadow(radius = if (lite) minOf(elevation, 4.dp) else elevation * 1.6f, color = Color.Black.copy(alpha = 0.16f)) }) else null,
+        innerShadow = if (flat || lite) null else ({ InnerShadow(radius = 10.dp, color = Color.Black.copy(alpha = 0.14f)) }),
+        layerBlock = press,
         onDrawBehind = { drawOutline(shape.createOutline(size, layoutDirection, this), under) },
         onDrawSurface = { drawRect(fill) },
     ).clip(shape)
@@ -91,7 +104,7 @@ fun Modifier.liquidGlass(shape: Shape, elevation: Dp = 16.dp, overlay: Boolean =
     val surface = MaterialTheme.colorScheme.surface
     val layer = glassLayer()
     if (layer != null && !overlay && !LocalInGlassSource.current) {
-        return lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.36f else 0.42f), elevation, 24.dp).glassSheen(shape, dark, rim = false)
+        return lensGlass(layer, shape, surface.copy(alpha = if (dark) 0.4f else 0.48f), elevation).glassSheen(shape, dark, rim = false)
     }
     val base = this
         // big soft shadows are a blur too: keep them small in lite mode

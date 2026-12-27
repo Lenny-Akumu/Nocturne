@@ -9,4 +9,10 @@
 3. Bump `BuildInfo.VERSION`, add the en + uk entry to `data/Changelog.kt`.
 4. Banner `docs/promo/<ver>.html`: left side as before, right side new. Render it with `node render.js <abs html> <abs png>` and commit the `<ver>-1..3.jpg` screenshots.
 5. `docs/promo/<ver>-posts.md`: "🇬🇧 Nocturne <ver>" + bullets, blank line, "🇺🇦 …". No link, under 1024 characters.
-6. Dispatch `build.yml` with `inputs[release]=true`. The "Sign updates" job signs the update files at the end (see `docs/UPDATE_SIGNING.md`).
+6. Test before the drop, always, with separate agents and on the packages CI built from this commit, not a local run:
+   - every package starts on the runtime it ships with: the smoke test says `SMOKE OK` on Linux, Windows and macOS, and no bundled jar needs a newer Java than the bundled one;
+   - file sizes match the previous release, and the iOS app has its executable inside;
+   - the changed screens are looked at in screenshots, in every style they touch;
+   - a fresh pair of eyes reads the diff since the last tag.
+   Anything broken stops the drop.
+7. Dispatch `build.yml` with `inputs[release]=true`. The "Sign updates" job signs the update files at the end (see `docs/UPDATE_SIGNING.md`).

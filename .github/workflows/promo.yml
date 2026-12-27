@@ -19,6 +19,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::no Xcode 26 here"; exit 1; }
+          sudo xcode-select -s "$x"
       - name: Build simulator app
         run: |
           ./gradlew :composeApp:linkReleaseFrameworkIosSimulatorArm64 -q
@@ -87,7 +92,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
       - name: Shoot desktop window
         continue-on-error: true

@@ -49,7 +49,7 @@ actual suspend fun relocateApp(target: String, onStatus: (String) -> Unit) {
         val v = BuildInfo.VERSION
         val setup = File(File(System.getProperty("java.io.tmpdir"), "nocturne-update"), "Nocturne-Setup-$v.exe")
         withContext(Dispatchers.IO) {
-            downloadFile("https://github.com/${BuildInfo.REPO}/releases/download/v$v/Nocturne-Setup-$v.exe", setup) { p -> onStatus(t("Downloading installer…") + " ${(p * 100).toInt()}%") }
+            downloadFile("https://github.com/${BuildInfo.REPO}/releases/download/v$v/Nocturne-Setup.exe", setup) { p -> onStatus(t("Downloading installer…") + " ${(p * 100).toInt()}%") }
         }
         onStatus(t("Installing…"))
         fun q(s: String) = s.replace("'", "''")
