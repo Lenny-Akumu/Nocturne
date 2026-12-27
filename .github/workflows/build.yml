@@ -571,9 +571,15 @@ jobs:
             echo "Monocraft font not found, building without it"
           fi
           exit 0
+      - name: Xcode 26
+        # Compose 1.11 links against iOS 26 classes
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::no Xcode 26 here"; ls /Applications | grep -i xcode; exit 1; }
+          sudo xcode-select -s "$x"
+          xcodebuild -version
       - name: Build app
         run: |
-          set -o pipefail
           brew install xcodegen
           cd iosApp
           # iOS takes at most three numbers; a hotfix shows up in the build number instead
@@ -582,11 +588,12 @@ jobs:
           sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
           xcodegen generate
           xcodebuild -project Nocturne.xcodeproj -target Nocturne -configuration Release -sdk iphoneos \
-            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee xcode.log | grep -E "error:|warning: .*ComposeApp|BUILD" || true
-          test -d build/Release-iphoneos/Nocturne.app
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > xcode.log 2>&1
+          test -s build/Release-iphoneos/Nocturne.app/Nocturne
+          test -s build/Release-iphoneos/Nocturne.app/PlugIns/NocturneWidget.appex/NocturneWidget
       - name: Show Xcode errors
         if: failure()
-        run: grep -E "error:" -A3 iosApp/xcode.log | head -100 || true
+        run: grep -E "error:|Undefined symbols|referenced from|ld: " -A3 iosApp/xcode.log | head -150 || true
       - name: Package IPA
         run: |
           mkdir -p out/Payload
