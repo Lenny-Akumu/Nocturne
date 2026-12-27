@@ -593,7 +593,8 @@ jobs:
           test -s build/Release-iphoneos/Nocturne.app/PlugIns/NocturneWidget.appex/NocturneWidget
       - name: Show Xcode errors
         if: failure()
-        run: grep -E "error:|Undefined symbols|referenced from|ld: " -A3 iosApp/xcode.log | head -150 || true
+        run: |
+          grep -E "error:|Undefined symbols|referenced from|ld: " -A3 iosApp/xcode.log | head -150 || true
       - name: Package IPA
         run: |
           mkdir -p out/Payload
