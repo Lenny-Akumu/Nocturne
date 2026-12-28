@@ -14,7 +14,7 @@ class CoLogTest {
     private fun ids(p: LocalPlaylist) = p.tracks.map { it.id }
 
     private inner class Peer(id: String, var p: LocalPlaylist) {
-        var log = CoLog(CoMarks(id)) { clock += 7; clock }
+        var log = CoLog(CoMarks(id), { clock += 7; clock }, { "new$clock" })
         fun edit(vararg s: String) = send(p.copy(tracks = s.map(::t)))
         fun send(n: LocalPlaylist): CoSnapshot? { p = n; return log.edit(p)?.also { p = p.copy(version = it.v) } }
         fun get(s: CoSnapshot): CoSnapshot? {
@@ -23,7 +23,7 @@ class CoLogTest {
             assertNull(log.edit(p), "what arrived isn't our edit")
             return r.takeIf { out }
         }
-        fun restart() { log = CoLog(log.state) { clock += 7; clock } }
+        fun restart() { log = CoLog(log.state, { clock += 7; clock }, { "new$clock" }) }
     }
 
     private fun pair(): Pair<Peer, Peer> {
@@ -76,30 +76,63 @@ class CoLogTest {
         val s = b.edit("x", "y", "e")!!
         a.get(s)
         assertEquals(setOf("x", "y", "q", "w", "e"), ids(a.p).toSet())
-        b.get(a.log.own(a.p)!!)
+        b.get(a.log.current(a.p)!!)
         assertEquals(ids(a.p), ids(b.p))
     }
 
     @Test
+    fun rejoiningMyOwnListBringsItBack() {
+        val (a, b) = pair()
+        val s = a.edit("x", "y", "z")!!; b.get(s)
+        a.log.prune(emptySet())
+        a.p = LocalPlaylist("9", "Shared playlist", shareCode = "CODE2222")
+        assertNull(a.log.edit(a.p))
+        a.get(s)
+        assertEquals(listOf("x", "y", "z"), ids(a.p))
+        b.get(a.edit("x", "y", "z", "new")!!)
+        assertEquals(listOf("x", "y", "z", "new"), ids(b.p))
+    }
+
+    @Test
+    fun aRestoredPhoneWithTheSameIdStillMerges() {
+        val (a, _) = pair()
+        a.edit("x", "y", "q")
+        val c = Peer("a", a.p).also { it.log = CoLog(a.log.state, { clock += 7; clock }, { "c" }) }
+        a.edit("x", "y", "q", "one")
+        val two = c.edit("x", "y", "q", "two")!!
+        a.get(two)
+        assertEquals(setOf("x", "y", "q", "one", "two"), ids(a.p).toSet())
+    }
+
+    /** Nobody's song disappears unless someone removed it, and all copies end up the same. */
+    @Test
     fun anyOrderEndsTheSame() {
-        repeat(300) { seed ->
-            val rnd = kotlin.random.Random(seed)
-            val (a, b) = pair()
-            val toA = ArrayDeque<CoSnapshot>(); val toB = ArrayDeque<CoSnapshot>()
-            var n = 0
-            fun step(p: Peer, inbox: ArrayDeque<CoSnapshot>, out: ArrayDeque<CoSnapshot>, edits: Boolean) {
-                if (edits && rnd.nextInt(3) == 0) {
-                    val cur = ids(p.p)
-                    val next = if (rnd.nextBoolean() || cur.isEmpty()) cur + "n${n++}" else cur - cur.random(rnd)
-                    p.edit(*next.toTypedArray())?.let(out::addLast)
-                } else inbox.removeFirstOrNull()?.let { s -> p.get(s)?.let(out::addLast) }
-                if (rnd.nextInt(10) == 0) p.restart()
+        for (n in 2..4) repeat(3000) { seed ->
+            val rnd = kotlin.random.Random(seed * 10 + n)
+            val peers = (0 until n).map { Peer("p$it", LocalPlaylist("$it", "Trip", listOf(t("x"), t("y")), shareCode = "CODE2222", version = 900)) }
+            peers.forEach { assertNull(it.log.edit(it.p)) }
+            var relay: CoSnapshot? = null
+            val inbox = peers.map { ArrayDeque<CoSnapshot>() }
+            val online = BooleanArray(n) { true }
+            val removed = mutableSetOf<String>(); val added = mutableSetOf("x", "y")
+            fun out(from: Int, s: CoSnapshot) { if (!online[from]) return; relay = s; for (i in 0 until n) if (online[i]) inbox[i] += s }
+            fun connect(i: Int) { online[i] = true; relay?.let { inbox[i] += it; peers[i].get(it)?.let { m -> out(i, m) } }; peers[i].log.current(peers[i].p)?.let { if (!it.sameEdits(relay)) out(i, it) } }
+            repeat(60) {
+                val i = rnd.nextInt(n); val p = peers[i]
+                when (rnd.nextInt(8)) {
+                    0, 1 -> { val id = "s${added.size}"; added += id; p.edit(*(ids(p.p) + id).toTypedArray())?.let { out(i, it) } }
+                    2 -> ids(p.p).randomOrNull(rnd)?.let { id -> removed += id; p.edit(*(ids(p.p) - id).toTypedArray())?.let { out(i, it) } }
+                    3 -> if (online[i]) { online[i] = false; inbox[i].clear() } else connect(i)
+                    4 -> p.restart()
+                    else -> if (inbox[i].isNotEmpty()) p.get(inbox[i].removeAt(rnd.nextInt(inbox[i].size)))?.let { out(i, it) }
+                }
             }
-            repeat(40) { if (rnd.nextBoolean()) step(a, toA, toB, true) else step(b, toB, toA, true) }
-            var left = 200
-            while ((toA.isNotEmpty() || toB.isNotEmpty()) && left-- > 0) { step(a, toA, toB, false); step(b, toB, toA, false) }
-            assertEquals(ids(a.p), ids(b.p), "seed $seed")
-            assertEquals(true, left > 0, "they keep answering each other, seed $seed")
+            var left = 2000
+            fun settle() { while (inbox.any { it.isNotEmpty() } && left-- > 0) for (i in 0 until n) inbox[i].removeFirstOrNull()?.let { s -> peers[i].get(s)?.let { out(i, it) } } }
+            repeat(2) { for (i in 0 until n) { online[i] = false; inbox[i].clear(); connect(i); settle() } }
+            assertEquals(true, left > 0, "they keep answering each other, $n people, seed $seed")
+            peers.drop(1).forEach { assertEquals(ids(peers[0].p), ids(it.p), "$n people, seed $seed") }
+            assertEquals(emptySet(), added - removed - ids(peers[0].p).toSet(), "lost, $n people, seed $seed")
         }
     }
 

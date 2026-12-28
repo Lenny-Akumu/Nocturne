@@ -22,29 +22,33 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
 
-/** One shared playlist as it travels. [b]: the newest version of someone else's it already includes, [d]: who sent it (both missing from older apps). */
+/** One shared playlist as it travels. [w]: the newest edit by each device that's in it (older apps don't send it). */
 @Serializable
-internal data class CoSnapshot(val v: Long, val n: String, val t: List<Track>, val c: String? = null, val b: Long? = null, val d: String? = null)
+internal data class CoSnapshot(val v: Long, val n: String, val t: List<Track>, val c: String? = null, val w: Map<String, Long>? = null) {
+    // two histories can end up with the same number
+    fun sameEdits(o: CoSnapshot?) = o != null && o.v == v && o.w == w
+}
 
 @Serializable
-internal data class CoPast(val v: Long, val k: List<String>)
+internal data class CoPast(val w: Map<String, Long>, val k: List<String>)
 
-/** What we know about one code. [own]: the current version was made here on top of [b], [seen]: the newest one others have too. */
+/** What we know about one code: the version here, whose edits it has, and a few earlier lists to compare with. */
 @Serializable
-internal data class CoMark(val v: Long = 0, val fp: String = "", val own: Boolean = false, val seen: Long = 0, val b: Long = 0, val past: List<CoPast> = emptyList()) {
-    fun keep(p: CoPast) = copy(past = (past.filter { it.v != p.v } + p).takeLast(24))
+internal data class CoMark(val v: Long = 0, val fp: String = "", val w: Map<String, Long> = emptyMap(), val past: List<CoPast> = emptyList()) {
+    fun keep(p: CoPast) = copy(past = (past.filter { it.w != p.w } + p).takeLast(24))
 }
 
 @Serializable
 internal data class CoMarks(val id: String, val marks: Map<String, CoMark> = emptyMap())
 
-/** Tells our edits from everyone else's, and joins two edits made at the same time. */
-internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMillis) {
+/** Tells our edits from everyone else's, and joins edits made without seeing each other. */
+internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMillis, private val newId: () -> String = ::coId) {
     private val fresh = mutableSetOf<String>()
 
     private fun fingerprint(name: String, tracks: List<Track>, cover: String?) = name + "|" + tracks.joinToString(",") { it.key } + "|" + cover
     private fun keys(t: List<Track>) = t.take(MAX).map { it.key }
     private fun put(code: String, m: CoMark) { state = state.copy(marks = state.marks + (code to m)) }
+    private infix fun Map<String, Long>.has(o: Map<String, Long>) = o.all { (d, v) -> (this[d] ?: 0) >= v }
 
     /** The next look at this code sends it out. */
     fun start(code: String) { fresh += code }
@@ -61,56 +65,72 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         if (m == null && code !in fresh) {
             // just joined: wait for the real list
             if (p.version == 0L && p.tracks.isEmpty()) return null
-            // from a backup, the account or an older version: not an edit
-            if (p.version != 0L) { put(code, CoMark(p.version, fp, false, p.version).keep(CoPast(p.version, keys(p.tracks)))); return null }
+            // from the account or an older version: not an edit
+            if (p.version != 0L) { put(code, CoMark(p.version, fp).keep(CoPast(emptyMap(), keys(p.tracks)))); return null }
         }
         if (m != null && m.fp == fp) return null
         fresh -= code
         val v = maxOf(now(), p.version + 1, (m?.v ?: 0) + 1)
-        val next = (m ?: CoMark()).copy(v = v, fp = fp, own = true, b = m?.seen ?: 0).keep(CoPast(v, keys(p.tracks)))
-        put(code, next)
-        return snapshot(p, next)
+        val w = m?.w.orEmpty() + (state.id to v)
+        put(code, (m ?: CoMark()).copy(v = v, fp = fp, w = w).keep(CoPast(w, keys(p.tracks))))
+        return current(p)
     }
 
-    fun snapshot(p: LocalPlaylist, m: CoMark) =
-        CoSnapshot(m.v, p.name, p.tracks.take(MAX), p.cover?.takeIf { app.nocturne.ui.components.isGeneratedCover(it) }, m.b, state.id)
-
-    /** Ours, to send again after a reconnect. */
-    fun own(p: LocalPlaylist): CoSnapshot? = state.marks[p.shareCode]?.takeIf { it.own }?.let { snapshot(p, it) }
+    /** What's here now, to send again to a relay that lost it. */
+    fun current(p: LocalPlaylist): CoSnapshot? = state.marks[p.shareCode]?.let { m ->
+        CoSnapshot(m.v, p.name, p.tracks.take(MAX), p.cover?.takeIf { app.nocturne.ui.components.isGeneratedCover(it) }, m.w)
+    }
 
     /** What [local] should become after [s] arrived, and whether the result has to go out. Null: nothing new. */
     fun receive(local: LocalPlaylist, s: CoSnapshot): Pair<CoSnapshot, Boolean>? {
         val code = local.shareCode ?: return null
-        if (s.d == state.id) return null
-        val m = state.marks[code] ?: CoMark(v = local.version, seen = local.version)
-        val tie = s.v == m.v
-        if (tie && (!m.own || s.b == null)) return null
-        if (tie && keys(s.t) == keys(local.tracks)) { put(code, m.copy(seen = s.v)); return null }
-        if (!tie && s.v <= m.seen) return null
-        val apart = m.own && s.b != null && s.b < m.v
-        if (!apart) {
+        var m = state.marks[code] ?: CoMark(v = local.version)
+        if (s.w == null) {
             if (s.v <= m.v) return null
-            put(code, m.copy(v = s.v, fp = fingerprint(s.n, s.t, s.c), own = false, seen = s.v).keep(CoPast(s.v, keys(s.t))))
-            return s to false
+            return take(code, m, s, m.w + (OLD to s.v))
         }
-        // edited here and there without seeing each other; both sides come to the same list
-        // the last version one side made and the other saw
-        val from = maxOf(m.b, s.b ?: 0)
-        val base = if (tie) emptyList() else m.past.firstOrNull { it.v == from }?.k ?: emptyList()
-        val oursNewer = m.v > s.v || tie && state.id > s.d.orEmpty()
-        val older = if (oursNewer) s.t else local.tracks
-        val newer = if (oursNewer) local.tracks else s.t
-        val t = CloudMerge.sharedTracks(base, older, newer)
-        val name = if (oursNewer) local.name else s.n
-        val cover = if (oursNewer) local.cover else s.c
-        val v = maxOf(m.v, s.v) + 1
-        val next = m.copy(v = v, fp = fingerprint(name, t, cover), own = true, seen = v, b = s.v).keep(CoPast(s.v, keys(s.t))).keep(CoPast(v, keys(t)))
-        put(code, next)
-        return CoSnapshot(v, name, t, cover, s.v, state.id) to true
+        // a phone restored from a copy has the same id as the old one: go by a new one
+        val mine = m.w[state.id]
+        if (mine != null && (s.w[state.id] ?: 0) > mine) {
+            val id = newId()
+            m = m.copy(w = m.w - state.id + (id to mine), past = emptyList())
+            state = state.copy(id = id)
+            put(code, m)
+        }
+        if (s.w == m.w) {
+            // the same edits joined twice: everyone settles on the same one
+            val same = keys(s.t) == keys(local.tracks) && s.n == local.name
+            if (same) return null
+            if (s.v < m.v || s.v == m.v && order(s.n, s.t) < order(local.name, local.tracks)) return current(local)?.copy(t = local.tracks, c = local.cover)?.let { it to true }
+            return take(code, m, s, s.w)
+        }
+        if (m.w has s.w) return null
+        if (s.w has m.w) return take(code, m, s, s.w)
+        val base = m.past.lastOrNull { s.w has it.w }?.k ?: emptyList()
+        // the same order on every device, whoever does the joining
+        val oursNewer = m.v > s.v || m.v == s.v && order(local.name, local.tracks) > order(s.n, s.t)
+        val t = CloudMerge.sharedTracks(base, if (oursNewer) s.t else local.tracks, if (oursNewer) local.tracks else s.t)
+        val w = (m.w.keys + s.w.keys).associateWith { maxOf(m.w[it] ?: 0, s.w[it] ?: 0) }
+        val both = CoSnapshot(maxOf(m.v, s.v) + 1, if (oursNewer) local.name else s.n, t, if (oursNewer) local.cover else s.c, w)
+        put(code, m.keep(CoPast(s.w, keys(s.t))).keep(CoPast(w, keys(t))).copy(v = both.v, fp = fingerprint(both.n, t, both.c), w = w))
+        return both to true
     }
 
-    companion object { const val MAX = 500 }
+    private fun order(name: String, t: List<Track>) = fingerprint(name, t.take(MAX), null)
+
+    private fun take(code: String, m: CoMark, s: CoSnapshot, w: Map<String, Long>): Pair<CoSnapshot, Boolean> {
+        val v = maxOf(s.v, m.v)
+        put(code, m.copy(v = v, fp = fingerprint(s.n, s.t, s.c), w = w).keep(CoPast(w, keys(s.t))))
+        return s.copy(v = v, w = w) to false
+    }
+
+    companion object {
+        const val MAX = 500
+        private const val OLD = "old"
+    }
 }
+
+private fun coId() = app.nocturne.secureRandomBytes(6).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
 /**
  * Playlists edited together: every copy with the same code listens on a retained relay topic and
@@ -122,12 +142,12 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
     private val lock = SyncLock()
     private val log = CoLog(
         FileStore.read(FILE)?.let { runCatching { json.decodeFromString(CoMarks.serializer(), it) }.getOrNull() }
-            ?: CoMarks(app.nocturne.secureRandomBytes(8).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }),
+            ?: CoMarks(coId()),
     )
     private val saver = Persist(FILE, 800) { json.encodeToString(CoMarks.serializer(), log.state) }
 
     private fun topic(code: String) = "nocturne/playlist/${code.lowercase()}"
-    private fun shared() = graph.library.state.value.playlists.filter { it.shareCode != null }
+    private fun shared() = graph.library.state.value.playlists.filter { it.shareCode != null }.distinctBy { it.shareCode }
     private fun bytes(s: CoSnapshot) = json.encodeToString(CoSnapshot.serializer(), s).encodeToByteArray()
 
     fun start() {
@@ -142,12 +162,13 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
                         var fails = 0
                         while (true) {
                             try {
-                                party.wsHttp.mqtt(r.url, onMessage = { t, b, _ -> receive(t, b) }) {
+                                val there = mutableMapOf<String, CoSnapshot>()
+                                party.wsHttp.mqtt(r.url, onMessage = { t, b, _ -> receive(t, b)?.let { there[t] = it } }) {
                                     codes.forEach { subscribe(topic(it)) }
                                     fails = 0
-                                    // hear what others did first, then resend ours so nothing made offline is lost
+                                    // hear what others did first, then send what this relay doesn't have
                                     delay(1500)
-                                    outgoing.onSubscription { shared().forEach { p -> lock.locked { log.own(p) }?.let { emit(p.shareCode!! to it) } } }
+                                    outgoing.onSubscription { shared().forEach { p -> lock.locked { log.current(p) }?.takeUnless { it.sameEdits(there[topic(p.shareCode!!)]) }?.let { publish(topic(p.shareCode!!), bytes(it), retain = true) } } }
                                         .collect { (code, snap) -> if (code in codes) publish(topic(code), bytes(snap), retain = true) }
                                 }
                             } catch (e: Throwable) {
@@ -161,7 +182,7 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         }
         // our own edits go out
         scope.launch {
-            graph.library.state.map { s -> s.playlists.filter { it.shareCode != null } }.distinctUntilChanged().collect { list ->
+            graph.library.state.map { s -> s.playlists.filter { it.shareCode != null }.distinctBy { it.shareCode } }.distinctUntilChanged().collect { list ->
                 lock.locked { list.forEach { p -> graph.library.playlist(p.id)?.let(::sendEdit) } }
             }
         }
@@ -176,9 +197,10 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         outgoing.tryEmit(code to snap)
     }
 
-    private fun receive(topicName: String, payload: ByteArray) {
-        if (payload.isEmpty()) return
-        val snap = runCatching { json.decodeFromString(CoSnapshot.serializer(), payload.decodeToString()) }.getOrNull() ?: return
+    /** What came, if it could be read. */
+    private fun receive(topicName: String, payload: ByteArray): CoSnapshot? {
+        if (payload.isEmpty()) return null
+        val snap = runCatching { json.decodeFromString(CoSnapshot.serializer(), payload.decodeToString()) }.getOrNull() ?: return null
         lock.locked {
             val find = { shared().firstOrNull { topic(it.shareCode!!) == topicName } }
             sendEdit(find() ?: return@locked)
@@ -188,6 +210,7 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
             graph.library.applySharedPlaylist(local.shareCode!!, result.n, result.t, result.v, result.c)
             if (send) outgoing.tryEmit(local.shareCode to result.copy(t = result.t.take(CoLog.MAX)))
         }
+        return snap
     }
 
     /** Starts co-editing [playlistId]; returns the code to give friends. */

@@ -167,13 +167,14 @@ fun MandatoryUpdate() {
         UpdateState.Idle -> null
     }?.takeIf { it.mandatory } ?: return
     androidx.compose.runtime.LaunchedEffect(i.version) { runCatching { AppGraph.instance.player.pause() } }
-    Box(
-        Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
-            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // behind the card, so it doesn't eat the card's own taps and scrolling
+        Box(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } },
+        )
         Card(
-            modifier = Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth(),
+            modifier = Modifier.padding(24.dp).widthIn(max = 420.dp).fillMaxWidth().pointerInput(Unit) {},
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
         ) {
