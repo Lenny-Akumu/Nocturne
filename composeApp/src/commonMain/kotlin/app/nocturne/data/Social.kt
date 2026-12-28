@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -547,17 +548,15 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         if (song != null) send(o.to, track = song) else send(o.to, o.text)
     }
 
+    private fun outboxFile(user: String) = "social_outbox_$user.json"
+
     private fun saveOutbox(items: List<Outgoing>) {
-        val me = myId ?: return
-        runCatching {
-            if (items.isEmpty()) FileStore.delete(OUTBOX)
-            else FileStore.write(OUTBOX, json.encodeToString(SavedOutbox.serializer(), SavedOutbox(me, items)))
-        }
+        val file = outboxFile(myId ?: return)
+        runCatching { if (items.isEmpty()) FileStore.delete(file) else FileStore.write(file, json.encodeToString(ListSerializer(Outgoing.serializer()), items)) }
     }
 
     private fun loadOutbox(me: String?) {
-        val saved = me?.let { FileStore.read(OUTBOX) }?.let { runCatching { json.decodeFromString(SavedOutbox.serializer(), it) }.getOrNull() }
-        outbox.restore(saved?.takeIf { it.user == me }?.items.orEmpty())
+        outbox.restore(me?.let { FileStore.read(outboxFile(it)) }?.let { runCatching { json.decodeFromString(ListSerializer(Outgoing.serializer()), it) }.getOrNull() }.orEmpty())
     }
 
     fun sendAsync(friend: String, track: Track) {
@@ -580,5 +579,5 @@ class Social(private val graph: AppGraph, private val scope: CoroutineScope) {
         return send(friend, code, kind = "blend") != null
     }
 
-    private companion object { const val DNA_MARK = "social_dna_mark.txt"; const val SEEN = "social_seen.json"; const val OUTBOX = "social_outbox.json" }
+    private companion object { const val DNA_MARK = "social_dna_mark.txt"; const val SEEN = "social_seen.json" }
 }

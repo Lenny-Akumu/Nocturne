@@ -16,7 +16,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
-actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
+actual suspend fun downloadAndInstall(url: String, fileName: String, size: Long, sha256: String?, onProgress: (Float) -> Unit) {
     val ctx = AndroidContext.app
     if (!ctx.packageManager.canRequestPackageInstalls()) {
         askToInstall(ctx)
@@ -28,7 +28,7 @@ actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: Str
     val file = File(dir, if (tag.isEmpty()) fileName else "$tag-$fileName")
     withContext(Dispatchers.IO) {
         dir.listFiles()?.forEach { if (it != file) it.delete() }
-        if (tag.isEmpty() || !isOurApk(ctx, file)) downloadFile(url, file, onProgress)
+        if (tag.isEmpty() || (size > 0 && file.length() != size) || !isOurApk(ctx, file)) downloadFile(url, file, onProgress)
         checkSignedHash(file, sha256)
         if (!isOurApk(ctx, file)) { file.delete(); error(app.nocturne.i18n.t("Download failed")) }
     }

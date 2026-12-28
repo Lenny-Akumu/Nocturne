@@ -8,7 +8,7 @@ import java.awt.Desktop
 import java.io.File
 import kotlin.system.exitProcess
 
-actual suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit) {
+actual suspend fun downloadAndInstall(url: String, fileName: String, size: Long, sha256: String?, onProgress: (Float) -> Unit) {
     val file = File(File(System.getProperty("java.io.tmpdir"), "nocturne-update"), fileName)
     withContext(Dispatchers.IO) {
         downloadFile(url, file, onProgress)

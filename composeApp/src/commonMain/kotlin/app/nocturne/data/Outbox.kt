@@ -18,10 +18,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Outgoing(val id: Long, val to: String, val text: String = "", val track: Track? = null, val failed: Boolean = false)
 
-/** The outbox on disk, tied to the account that wrote it. */
-@Serializable
-data class SavedOutbox(val user: String, val items: List<Outgoing>)
-
 /** Sends chat messages one by one in the order they were written; what fails stays here for a retry. */
 class Outbox(
     private val scope: CoroutineScope,
@@ -34,6 +30,7 @@ class Outbox(
     /** Chat id to the message the server took. */
     val delivered: SharedFlow<Pair<String, ChatMessage>> = _delivered.asSharedFlow()
     private val line = Mutex()
+    private var lastId = 0L
 
     /** What an earlier run left behind: nobody is sending it now, so it waits for a tap. */
     fun restore(list: List<Outgoing>) { _items.value = list.map { it.copy(failed = true) } }
@@ -41,15 +38,21 @@ class Outbox(
     fun post(to: String, text: String = "", track: Track? = null) {
         val body = text.trim().take(2000)
         if (body.isEmpty() && track == null) return
-        val o = Outgoing((_items.value.maxOfOrNull { it.id } ?: 0) + 1, to, body, track)
+        lastId = maxOf(lastId + 1, app.nocturne.nowMillis())
+        val o = Outgoing(lastId, to, body, track)
         change { it + o }
         send(o)
     }
 
+    /** Sends it again, along with everything written after it in that chat. */
     fun retry(id: Long) {
-        val o = _items.value.firstOrNull { it.id == id && it.failed } ?: return
-        change { l -> l.map { if (it.id == id) it.copy(failed = false) else it } }
-        send(o.copy(failed = false))
+        val all = _items.value
+        val at = all.indexOfFirst { it.id == id && it.failed }
+        if (at < 0) return
+        val again = all.drop(at).filter { it.to == all[at].to && it.failed }.map { it.copy(failed = false) }
+        val ids = again.map { it.id }.toSet()
+        change { l -> l.map { if (it.id in ids) it.copy(failed = false) else it } }
+        again.forEach(::send)
     }
 
     fun discard(id: Long) = change { l -> l.filterNot { it.id == id && it.failed } }
@@ -62,10 +65,11 @@ class Outbox(
     private fun send(o: Outgoing) {
         scope.launch {
             line.withLock {
-                // signed out while it waited
-                if (_items.value.none { it.id == o.id && it.to == o.to }) return@withLock
-                val m = deliver(o)
-                if (m == null) change { l -> l.map { if (it.id == o.id) it.copy(failed = true) else it } }
+                // signed out while it waited, or one before it didn't go through
+                if (_items.value.none { it.id == o.id && !it.failed }) return@withLock
+                val m = try { deliver(o) } catch (e: Exception) { if (e.isCancellation()) throw e; null }
+                // the rest of this chat waits too, or the order would change
+                if (m == null) change { l -> l.map { if (it.to == o.to && it.id >= o.id) it.copy(failed = true) else it } }
                 else {
                     _delivered.tryEmit(o.to to m)
                     change { l -> l.filterNot { it.id == o.id } }

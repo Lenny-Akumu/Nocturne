@@ -534,7 +534,7 @@ fun ChatScreen(friendId: String, padding: PaddingValues) {
     }
     // came in while another window was in front: read once this one is looked at
     val focused = app.nocturne.ui.Perf.focused
-    LaunchedEffect(focused, unseen) { if (focused && unseen) { unseen = false; graph.social.markRead(friendId, freshIncoming = true) } }
+    LaunchedEffect(focused, unseen) { if (focused && unseen) { unseen = false; graph.scope.launch { graph.social.markRead(friendId, freshIncoming = true) } } }
     val outgoing = graph.social.outbox.items.collectAsState().value.filter { it.to == friendId }
     LaunchedEffect(friendId) {
         graph.social.outbox.delivered.collect { (to, m) ->

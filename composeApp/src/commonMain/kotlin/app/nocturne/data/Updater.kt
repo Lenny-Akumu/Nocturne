@@ -36,7 +36,7 @@ sealed interface UpdateState {
 }
 
 /** [sha256]: the signed hash the download must match before it's run; null = signatures are off. */
-expect suspend fun downloadAndInstall(url: String, fileName: String, sha256: String?, onProgress: (Float) -> Unit)
+expect suspend fun downloadAndInstall(url: String, fileName: String, size: Long, sha256: String?, onProgress: (Float) -> Unit)
 
 /** Release asset listing every file with its hash, for patch updates; null where only full installs exist. */
 expect val patchListName: String?
@@ -116,7 +116,7 @@ class Updater(private val http: HttpClient, private val settings: SettingsStore)
             } ?: false
             if (patched) return@runCatching
             val hash = signedHash(info.sigUrl, info.version)
-            downloadAndInstall(info.url, info.fileName, hash) { p ->
+            downloadAndInstall(info.url, info.fileName, info.size, hash) { p ->
                 _state.value = UpdateState.Downloading(info, p)
                 val step = (p * 50).toInt()
                 if (step != lastStep) {

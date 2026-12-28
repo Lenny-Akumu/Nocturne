@@ -60,6 +60,14 @@ internal object CloudMerge {
         return local.filter { it.key in r || it.key !in b } + remote.filter { it.key !in b && it.key !in l }
     }
 
+    /** Two edits of a shared playlist that both started from the songs in [base]. */
+    fun sharedTracks(base: List<String>, older: List<Track>, newer: List<Track>): List<Track> {
+        val b = base.toHashSet()
+        val o = older.mapTo(HashSet()) { it.key }
+        val n = newer.mapTo(HashSet()) { it.key }
+        return newer.filter { it.key in o || it.key !in b } + older.filter { it.key !in b && it.key !in n }
+    }
+
     private fun playlists(base: List<LocalPlaylist>?, local: List<LocalPlaylist>, remote: List<LocalPlaylist>): List<LocalPlaylist> {
         val b = base?.associateBy { it.id }
         val l = local.associateBy { it.id }

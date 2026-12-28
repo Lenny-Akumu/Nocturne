@@ -43,6 +43,22 @@ class OutboxTest {
     }
 
     @Test
+    fun onesAfterAFailureWaitForIt() = runBlocking(Dispatchers.Unconfined) {
+        val gate = CompletableDeferred<Unit>()
+        var fail = true
+        val sent = mutableListOf<String>()
+        val box = Outbox(CoroutineScope(coroutineContext), {}) { o -> gate.await(); if (fail && o.text == "one") { fail = false; error("boom") }; sent += o.text; msg(o, sent.size.toLong()) }
+        box.post("a", "one"); box.post("a", "two"); box.post("b", "other")
+        gate.complete(Unit)
+        repeat(20) { yield() }
+        assertEquals(listOf("other"), sent)
+        assertTrue(box.items.value.all { it.failed })
+        box.retry(box.items.value.first().id)
+        repeat(20) { yield() }
+        assertEquals(listOf("other", "one", "two"), sent)
+    }
+
+    @Test
     fun restoredOnesWaitForATapAndCanBeDiscarded() = runBlocking(Dispatchers.Unconfined) {
         val box = Outbox(CoroutineScope(coroutineContext), {}) { null }
         box.restore(listOf(Outgoing(4, "a", "old")))
