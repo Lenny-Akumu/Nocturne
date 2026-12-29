@@ -255,7 +255,7 @@ class Library(private val settings: SettingsStore) {
         d.copy(playlists = d.playlists.map { p ->
             if (p.id != id) p
             else if (p.tracks.map { it.key } == tracks.map { it.key }) p.copy(syncedAt = nowMillis())
-            else p.copy(tracks = tracks, syncedAt = nowMillis(), version = nowMillis())
+            else p.copy(tracks = tracks, syncedAt = nowMillis())
         })
     }
 

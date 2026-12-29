@@ -167,20 +167,29 @@ class CoLogTest {
     }
 
     @Test
-    fun aNewerCopyFromTheAccountJoinsOurs() {
+    fun anotherCopyJoinsOursNewerOrOlder() {
+        for (off in listOf(5L, -5L)) {
+            val (a, b) = pair()
+            a.get(b.edit("x", "y", "friend")!!)
+            val copy = LocalPlaylist("7", "Shared playlist", listOf(t("early")), shareCode = "CODE2222", version = a.p.version + off)
+            assertEquals(a.p, a.log.ours(listOf(copy, a.p)))
+            b.get(a.get(a.log.fromCopy(copy))!!)
+            assertEquals(setOf("x", "y", "friend", "early"), ids(a.p).toSet())
+            assertEquals(ids(a.p), ids(b.p))
+            // the same copy again brings nothing
+            assertNull(a.get(a.log.fromCopy(copy)))
+        }
+    }
+
+    @Test
+    fun aListTheAccountReplacedDoesNotSpeakForFriends() {
         val (a, b) = pair()
         a.get(b.edit("x", "y", "friend")!!)
-        val copy = LocalPlaylist("7", "Shared playlist", listOf(t("early")), shareCode = "CODE2222", version = a.p.version + 5)
-        val newest = a.log.pick(listOf(a.p, copy))!!
-        assertEquals(copy, newest)
-        assertEquals(a.p, a.log.foreign(listOf(a.p, copy), newest))
-        val m = a.get(a.log.fromCopy(newest))!!
-        b.get(m)
-        assertEquals(setOf("x", "y", "friend", "early"), ids(a.p).toSet())
-        assertEquals(ids(a.p), ids(b.p))
-        // our own change keeps the version it had: still an edit
-        val changed = a.p.copy(tracks = a.p.tracks + t("more"))
-        assertNull(a.log.foreign(listOf(changed, a.p.copy(id = "8")), changed))
+        val s = a.send(a.p.copy(tracks = listOf(t("early")), version = a.p.version + 5))!!
+        val m = b.get(s)!!
+        a.get(m)
+        assertEquals(setOf("x", "y", "friend", "early"), ids(b.p).toSet())
+        assertEquals(ids(b.p), ids(a.p))
     }
 
     @Test

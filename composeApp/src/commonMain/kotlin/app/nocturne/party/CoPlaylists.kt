@@ -66,15 +66,21 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         return top.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != fp } ?: top.first()
     }
 
-    /** [p] is a copy from elsewhere (the account), newer than the one here: joined with ours, not taken for our edit. */
-    fun foreign(copies: List<LocalPlaylist>, p: LocalPlaylist): LocalPlaylist? {
-        val m = state.marks[p.shareCode] ?: return null
-        if (p.version <= m.v) return null
-        val ours = copies.filter { it.id != p.id && it.version == m.v }
-        return ours.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != m.fp } ?: ours.firstOrNull()
+    /** The copy that's really from here: still at the noted version, the one just changed first. */
+    fun ours(copies: List<LocalPlaylist>): LocalPlaylist? {
+        val m = state.marks[copies.first().shareCode] ?: return null
+        val same = copies.filter { it.version == m.v }
+        return same.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != m.fp } ?: same.firstOrNull()
     }
 
-    fun fromCopy(p: LocalPlaylist) = CoSnapshot(p.version, p.name, p.tracks, p.cover, mapOf("copy" to p.version))
+    /** Another copy had a higher version: ours has to reach it, or the copies never become the same. */
+    fun raise(code: String, v: Long) { state.marks[code]?.let { if (v > it.v) put(code, it.copy(v = v)) } }
+
+    /** An earlier state of the list, nothing in it is news. */
+    fun known(p: LocalPlaylist) = keys(p.tracks).let { k -> state.marks[p.shareCode]?.past.orEmpty().any { it.k == k } }
+
+    /** Another copy as something that came from outside: joined with ours, never sent as our edit. */
+    fun fromCopy(p: LocalPlaylist) = CoSnapshot(p.version, p.name, p.tracks, p.cover, mapOf("copy " + p.id to p.version))
 
     /** Our version of [p] if it was changed here since the last look. */
     fun edit(p: LocalPlaylist): CoSnapshot? {
@@ -82,9 +88,10 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         val fp = fingerprint(p.name, p.tracks, p.cover)
         // older than what was noted here (a crash before saving, an old copy from the account): start over from it, the relays have the rest
         val had = state.marks[code]
-        val m = had?.takeUnless { it.fp != fp && p.version < it.v }
+        val m = had?.takeUnless { it.fp != fp && p.version != it.v }
         if (had != null && m == null) state = state.copy(marks = state.marks - code)
-        if (m == null && code !in fresh) {
+        // newer than what was noted: the account put it here, goes out without claiming to have everyone's edits
+        if (m == null && code !in fresh && (had == null || p.version < had.v)) {
             // just joined: wait for the real list
             if (p.version == 0L && p.tracks.isEmpty()) return null
             // from the account or an older version: not an edit
@@ -223,17 +230,22 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
 
     /** Sends what changed here, then makes every copy of the list the same. */
     private fun look(copies: List<LocalPlaylist>) {
-        val p = log.pick(copies) ?: return
-        val ours = log.foreign(copies, p)
-        if (ours == null) sendEdit(p)
-        else log.receive(ours, log.fromCopy(p))?.let { (r, send) ->
+        val p = log.ours(copies) ?: log.pick(copies) ?: return
+        sendEdit(p)
+        for (c in copies) {
+            if (c.id == p.id || c.tracks.isEmpty() || log.known(c)) continue
+            val (r, send) = log.receive(graph.library.playlist(p.id) ?: return, log.fromCopy(c)) ?: continue
             saver.schedule()
             graph.library.applySharedPlaylist(p.shareCode!!, r.n, r.t, r.v, r.c)
             if (send) outgoing.tryEmit(p.shareCode to r.copy(t = r.t.take(CoLog.MAX)))
         }
         val q = graph.library.playlist(p.id) ?: return
-        if (graph.library.state.value.playlists.any { it.shareCode == q.shareCode && (it.version != q.version || it.tracks != q.tracks || it.name != q.name || it.cover != q.cover) })
-            graph.library.applySharedPlaylist(q.shareCode!!, q.name, q.tracks, q.version, q.cover)
+        if (graph.library.state.value.playlists.any { it.shareCode == q.shareCode && (it.version != q.version || it.tracks != q.tracks || it.name != q.name || it.cover != q.cover) }) {
+            val v = graph.library.state.value.playlists.filter { it.shareCode == q.shareCode }.maxOf { it.version }
+            log.raise(q.shareCode!!, v)
+            saver.schedule()
+            graph.library.applySharedPlaylist(q.shareCode, q.name, q.tracks, v, q.cover)
+        }
     }
 
     private fun sendEdit(p: LocalPlaylist) {
