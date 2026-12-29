@@ -129,6 +129,32 @@ class CoLogTest {
     }
 
     @Test
+    fun anEmptyLeftoverCopyDoesNotSpeakForTheList() {
+        val (a, b) = pair()
+        val s = b.send(b.p.copy(name = "Chill", tracks = listOf("x", "y", "z").map(::t)))!!
+        a.get(s)
+        a.p = LocalPlaylist("8", "Shared playlist", shareCode = "CODE2222")
+        assertNull(a.log.edit(a.p))
+        assertNull(a.log.current(a.p))
+        assertNull(a.get(s))
+        assertEquals(listOf("x", "y", "z"), ids(a.p))
+    }
+
+    @Test
+    fun aSongAddedToALeftoverOldCopyJoinsTheList() {
+        val (a, b) = pair()
+        val old = a.p.copy(id = "7", tracks = listOf(t("x")))
+        b.get(a.edit("x", "y", "z", "mine")!!)
+        a.p = old
+        assertNull(a.log.edit(a.p))
+        val e = a.edit("x", "new")!!
+        val m = b.get(e)!!
+        a.get(m)
+        assertEquals(setOf("x", "y", "z", "mine", "new"), ids(b.p).toSet())
+        assertEquals(ids(b.p), ids(a.p))
+    }
+
+    @Test
     fun aSongAddedBeforeTheListCameJoinsIt() {
         val (a, b) = pair()
         val c = Peer("c", LocalPlaylist("5", "Shared playlist", shareCode = "CODE2222"))

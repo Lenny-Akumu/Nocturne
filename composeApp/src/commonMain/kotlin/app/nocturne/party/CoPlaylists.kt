@@ -70,12 +70,18 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         val code = p.shareCode ?: return null
         val fp = fingerprint(p.name, p.tracks, p.cover)
         // older than what was noted here (a crash before saving, an old copy from the account): start over from it, the relays have the rest
-        val m = state.marks[code]?.takeUnless { it.fp != fp && p.version < it.v }
+        val had = state.marks[code]
+        val m = had?.takeUnless { it.fp != fp && p.version < it.v }
+        if (had != null && m == null) state = state.copy(marks = state.marks - code)
         if (m == null && code !in fresh) {
             // just joined: wait for the real list
             if (p.version == 0L && p.tracks.isEmpty()) return null
             // from the account or an older version: not an edit
-            if (p.version != 0L) { put(code, CoMark(p.version, fp, START).keep(CoPast(START, keys(p.tracks)))); return null }
+            if (p.version != 0L) {
+                val w = if (had == null) START else emptyMap()
+                put(code, CoMark(p.version, fp, w).keep(CoPast(w, keys(p.tracks))))
+                return null
+            }
         }
         if (m != null && m.fp == fp) return null
         // joined and changed before the list came: it doesn't have what's in there, so it gets joined with it
@@ -198,9 +204,15 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         // our own edits go out
         scope.launch {
             graph.library.state.map { s -> s.playlists.filter { it.shareCode != null } }.distinctUntilChanged().collect {
-                lock.locked { shared().forEach(::sendEdit) }
+                lock.locked { shared().forEach(::sendEdit); evenOut() }
             }
         }
+    }
+
+    /** Two copies of one list here: both show the same. */
+    private fun evenOut() = shared().forEach { p ->
+        if (graph.library.state.value.playlists.any { it.shareCode == p.shareCode && (it.version != p.version || it.tracks != p.tracks || it.name != p.name || it.cover != p.cover) })
+            graph.library.applySharedPlaylist(p.shareCode!!, p.name, p.tracks, p.version, p.cover)
     }
 
     private fun sendEdit(p: LocalPlaylist) {
