@@ -104,6 +104,41 @@ class CoLogTest {
         assertEquals(setOf("x", "y", "q", "one", "two"), ids(a.p).toSet())
     }
 
+    @Test
+    fun anOldSecondCopyDoesNotWin() {
+        val (a, b) = pair()
+        val stale = a.p.copy(id = "0", tracks = listOf(t("x")))
+        a.get(b.edit("x", "y", "f1", "f2")!!)
+        assertEquals(a.p, a.log.pick(listOf(stale, a.p)))
+        assertNull(a.log.edit(a.log.pick(listOf(stale, a.p))!!))
+        // same version, one of them just changed
+        val changed = a.p.copy(id = "3", tracks = a.p.tracks + t("new"))
+        assertEquals(changed, a.log.pick(listOf(a.p, changed)))
+    }
+
+    @Test
+    fun aCopyOlderThanItsMarkIsNotAnEdit() {
+        val (a, b) = pair()
+        val old = a.p
+        val s = b.edit("x", "y", "f1")!!
+        a.get(s)
+        a.p = old
+        assertNull(a.log.edit(a.p))
+        a.get(s)
+        assertEquals(listOf("x", "y", "f1"), ids(a.p))
+    }
+
+    @Test
+    fun aSongAddedBeforeTheListCameJoinsIt() {
+        val (a, b) = pair()
+        val c = Peer("c", LocalPlaylist("5", "Shared playlist", shareCode = "CODE2222"))
+        assertNull(c.log.edit(c.p))
+        val first = c.edit("new")!!
+        val m = c.get(b.log.current(b.p)!!)!!
+        a.get(first); a.get(m); b.get(m)
+        for (p in listOf(a, b, c)) assertEquals(setOf("x", "y", "new"), ids(p.p).toSet())
+    }
+
     /** Nobody's song disappears unless someone removed it, and all copies end up the same. */
     @Test
     fun anyOrderEndsTheSame() {

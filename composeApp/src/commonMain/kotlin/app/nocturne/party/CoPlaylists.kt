@@ -57,21 +57,32 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         if (state.marks.keys.any { it !in codes }) state = state.copy(marks = state.marks.filterKeys { it in codes })
     }
 
+    /** The same list can be here twice (joined on two devices, then one account): the newest copy counts, or the one just changed. */
+    fun pick(copies: List<LocalPlaylist>): LocalPlaylist? {
+        val newest = copies.maxOfOrNull { it.version } ?: return null
+        val top = copies.filter { it.version == newest }
+        val fp = state.marks[top.first().shareCode]?.fp
+        return top.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != fp } ?: top.first()
+    }
+
     /** Our version of [p] if it was changed here since the last look. */
     fun edit(p: LocalPlaylist): CoSnapshot? {
         val code = p.shareCode ?: return null
         val fp = fingerprint(p.name, p.tracks, p.cover)
-        val m = state.marks[code]
+        // older than what was noted here (a crash before saving, an old copy from the account): start over from it, the relays have the rest
+        val m = state.marks[code]?.takeUnless { it.fp != fp && p.version < it.v }
         if (m == null && code !in fresh) {
             // just joined: wait for the real list
             if (p.version == 0L && p.tracks.isEmpty()) return null
             // from the account or an older version: not an edit
-            if (p.version != 0L) { put(code, CoMark(p.version, fp).keep(CoPast(emptyMap(), keys(p.tracks)))); return null }
+            if (p.version != 0L) { put(code, CoMark(p.version, fp, START).keep(CoPast(START, keys(p.tracks)))); return null }
         }
         if (m != null && m.fp == fp) return null
+        // joined and changed before the list came: it doesn't have what's in there, so it gets joined with it
+        val from = m?.w ?: if (code in fresh) START else emptyMap()
         fresh -= code
         val v = maxOf(now(), p.version + 1, (m?.v ?: 0) + 1)
-        val w = m?.w.orEmpty() + (state.id to v)
+        val w = from + (state.id to v)
         put(code, (m ?: CoMark()).copy(v = v, fp = fp, w = w).keep(CoPast(w, keys(p.tracks))))
         return current(p)
     }
@@ -111,10 +122,13 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
         val oursNewer = m.v > s.v || m.v == s.v && order(local.name, local.tracks) > order(s.n, s.t)
         val t = CloudMerge.sharedTracks(base, if (oursNewer) s.t else local.tracks, if (oursNewer) local.tracks else s.t)
         val w = (m.w.keys + s.w.keys).associateWith { maxOf(m.w[it] ?: 0, s.w[it] ?: 0) }
-        val both = CoSnapshot(maxOf(m.v, s.v) + 1, if (oursNewer) local.name else s.n, t, if (oursNewer) local.cover else s.c, w)
+        val both = CoSnapshot(maxOf(m.v, s.v) + 1 + spread(w), if (oursNewer) local.name else s.n, t, if (oursNewer) local.cover else s.c, w)
         put(code, m.keep(CoPast(s.w, keys(s.t))).keep(CoPast(w, keys(t))).copy(v = both.v, fp = fingerprint(both.n, t, both.c), w = w))
         return both to true
     }
+
+    // older apps ignore a version they already have, so different joins shouldn't end up with the same one
+    private fun spread(w: Map<String, Long>) = w.entries.sumOf { (d, v) -> (d.hashCode() * 31L + v) and 0xffff } and 0xff
 
     private fun order(name: String, t: List<Track>) = fingerprint(name, t.take(MAX), null)
 
@@ -127,6 +141,7 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
     companion object {
         const val MAX = 500
         private const val OLD = "old"
+        private val START = mapOf(OLD to 1L)
     }
 }
 
@@ -147,7 +162,7 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
     private val saver = Persist(FILE, 800) { json.encodeToString(CoMarks.serializer(), log.state) }
 
     private fun topic(code: String) = "nocturne/playlist/${code.lowercase()}"
-    private fun shared() = graph.library.state.value.playlists.filter { it.shareCode != null }.distinctBy { it.shareCode }
+    private fun shared() = graph.library.state.value.playlists.filter { it.shareCode != null }.groupBy { it.shareCode }.values.mapNotNull(log::pick)
     private fun bytes(s: CoSnapshot) = json.encodeToString(CoSnapshot.serializer(), s).encodeToByteArray()
 
     fun start() {
@@ -182,8 +197,8 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         }
         // our own edits go out
         scope.launch {
-            graph.library.state.map { s -> s.playlists.filter { it.shareCode != null }.distinctBy { it.shareCode } }.distinctUntilChanged().collect { list ->
-                lock.locked { list.forEach { p -> graph.library.playlist(p.id)?.let(::sendEdit) } }
+            graph.library.state.map { s -> s.playlists.filter { it.shareCode != null } }.distinctUntilChanged().collect {
+                lock.locked { shared().forEach(::sendEdit) }
             }
         }
     }
@@ -193,7 +208,7 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         val snap = log.edit(p)
         saver.schedule()
         snap ?: return
-        graph.library.setPlaylistShare(p.id, code, snap.v)
+        graph.library.applySharedPlaylist(code, p.name, p.tracks, snap.v, p.cover)
         outgoing.tryEmit(code to snap)
     }
 
