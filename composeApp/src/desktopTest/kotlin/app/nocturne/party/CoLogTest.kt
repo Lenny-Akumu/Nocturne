@@ -155,6 +155,35 @@ class CoLogTest {
     }
 
     @Test
+    fun withNothingNotedTheFullerCopyWins() {
+        val (a, _) = pair()
+        a.log.prune(emptySet())
+        val fuller = a.p.copy(id = "6", tracks = a.p.tracks + t("mine"))
+        assertEquals(fuller, a.log.pick(listOf(a.p, fuller)))
+        assertEquals(fuller, a.log.pick(listOf(fuller, a.p)))
+        val empty = LocalPlaylist("1", "Shared playlist", shareCode = "CODE2222")
+        val added = empty.copy(id = "2", tracks = listOf(t("new")))
+        assertEquals(added, a.log.pick(listOf(empty, added)))
+    }
+
+    @Test
+    fun aNewerCopyFromTheAccountJoinsOurs() {
+        val (a, b) = pair()
+        a.get(b.edit("x", "y", "friend")!!)
+        val copy = LocalPlaylist("7", "Shared playlist", listOf(t("early")), shareCode = "CODE2222", version = a.p.version + 5)
+        val newest = a.log.pick(listOf(a.p, copy))!!
+        assertEquals(copy, newest)
+        assertEquals(a.p, a.log.foreign(listOf(a.p, copy), newest))
+        val m = a.get(a.log.fromCopy(newest))!!
+        b.get(m)
+        assertEquals(setOf("x", "y", "friend", "early"), ids(a.p).toSet())
+        assertEquals(ids(a.p), ids(b.p))
+        // our own change keeps the version it had: still an edit
+        val changed = a.p.copy(tracks = a.p.tracks + t("more"))
+        assertNull(a.log.foreign(listOf(changed, a.p.copy(id = "8")), changed))
+    }
+
+    @Test
     fun aSongAddedBeforeTheListCameJoinsIt() {
         val (a, b) = pair()
         val c = Peer("c", LocalPlaylist("5", "Shared playlist", shareCode = "CODE2222"))

@@ -61,9 +61,20 @@ internal class CoLog(var state: CoMarks, private val now: () -> Long = ::nowMill
     fun pick(copies: List<LocalPlaylist>): LocalPlaylist? {
         val newest = copies.maxOfOrNull { it.version } ?: return null
         val top = copies.filter { it.version == newest }
-        val fp = state.marks[top.first().shareCode]?.fp
+        // nothing noted yet: can't tell which one changed, so the fuller one
+        val fp = state.marks[top.first().shareCode]?.fp ?: return top.maxBy { it.tracks.size }
         return top.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != fp } ?: top.first()
     }
+
+    /** [p] is a copy from elsewhere (the account), newer than the one here: joined with ours, not taken for our edit. */
+    fun foreign(copies: List<LocalPlaylist>, p: LocalPlaylist): LocalPlaylist? {
+        val m = state.marks[p.shareCode] ?: return null
+        if (p.version <= m.v) return null
+        val ours = copies.filter { it.id != p.id && it.version == m.v }
+        return ours.firstOrNull { fingerprint(it.name, it.tracks, it.cover) != m.fp } ?: ours.firstOrNull()
+    }
+
+    fun fromCopy(p: LocalPlaylist) = CoSnapshot(p.version, p.name, p.tracks, p.cover, mapOf("copy" to p.version))
 
     /** Our version of [p] if it was changed here since the last look. */
     fun edit(p: LocalPlaylist): CoSnapshot? {
@@ -168,7 +179,8 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
     private val saver = Persist(FILE, 800) { json.encodeToString(CoMarks.serializer(), log.state) }
 
     private fun topic(code: String) = "nocturne/playlist/${code.lowercase()}"
-    private fun shared() = graph.library.state.value.playlists.filter { it.shareCode != null }.groupBy { it.shareCode }.values.mapNotNull(log::pick)
+    private fun groups() = graph.library.state.value.playlists.filter { it.shareCode != null }.groupBy { it.shareCode }.values
+    private fun shared() = groups().mapNotNull(log::pick)
     private fun bytes(s: CoSnapshot) = json.encodeToString(CoSnapshot.serializer(), s).encodeToByteArray()
 
     fun start() {
@@ -204,15 +216,24 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         // our own edits go out
         scope.launch {
             graph.library.state.map { s -> s.playlists.filter { it.shareCode != null } }.distinctUntilChanged().collect {
-                lock.locked { shared().forEach(::sendEdit); evenOut() }
+                lock.locked { groups().forEach(::look) }
             }
         }
     }
 
-    /** Two copies of one list here: both show the same. */
-    private fun evenOut() = shared().forEach { p ->
-        if (graph.library.state.value.playlists.any { it.shareCode == p.shareCode && (it.version != p.version || it.tracks != p.tracks || it.name != p.name || it.cover != p.cover) })
-            graph.library.applySharedPlaylist(p.shareCode!!, p.name, p.tracks, p.version, p.cover)
+    /** Sends what changed here, then makes every copy of the list the same. */
+    private fun look(copies: List<LocalPlaylist>) {
+        val p = log.pick(copies) ?: return
+        val ours = log.foreign(copies, p)
+        if (ours == null) sendEdit(p)
+        else log.receive(ours, log.fromCopy(p))?.let { (r, send) ->
+            saver.schedule()
+            graph.library.applySharedPlaylist(p.shareCode!!, r.n, r.t, r.v, r.c)
+            if (send) outgoing.tryEmit(p.shareCode to r.copy(t = r.t.take(CoLog.MAX)))
+        }
+        val q = graph.library.playlist(p.id) ?: return
+        if (graph.library.state.value.playlists.any { it.shareCode == q.shareCode && (it.version != q.version || it.tracks != q.tracks || it.name != q.name || it.cover != q.cover) })
+            graph.library.applySharedPlaylist(q.shareCode!!, q.name, q.tracks, q.version, q.cover)
     }
 
     private fun sendEdit(p: LocalPlaylist) {
@@ -230,7 +251,7 @@ class CoPlaylists(private val graph: AppGraph, private val scope: CoroutineScope
         val snap = runCatching { json.decodeFromString(CoSnapshot.serializer(), payload.decodeToString()) }.getOrNull() ?: return null
         lock.locked {
             val find = { shared().firstOrNull { topic(it.shareCode!!) == topicName } }
-            sendEdit(find() ?: return@locked)
+            groups().firstOrNull { topic(it.first().shareCode!!) == topicName }?.let(::look) ?: return@locked
             val local = find() ?: return@locked
             val (result, send) = log.receive(local, snap) ?: return@locked
             saver.schedule()
