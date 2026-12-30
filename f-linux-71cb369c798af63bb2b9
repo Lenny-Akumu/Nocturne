@@ -1,0 +1,7 @@
+<?xml version="1.0" ?>
+<jpackage-state version="21.0.13.1" platform="linux">
+  <app-version>2.1.7</app-version>
+  <main-launcher>Nocturne</main-launcher>
+  <main-class>app.nocturne.MainKt</main-class>
+  <signed>false</signed>
+  <app-store>false</app-store></jpackage-state>
